@@ -4,6 +4,8 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, Play, Swords } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
+import Avatar from './cartoon-avatar/avatar/Avatar';
+import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
 
 export function BrandBrief({
@@ -39,11 +41,26 @@ export function BrandBrief({
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl bg-[var(--jam)] text-white border-[2.5px] border-[var(--console-ink)] p-3 flex items-center gap-2.5 shadow-[0_4px_0_#111114]"
+            className="rounded-xl bg-[var(--jam)] text-white border-[2.5px] border-[var(--console-ink)] p-2.5 flex items-center gap-2.5 shadow-[0_4px_0_#111114]"
           >
-            <Swords className="w-5 h-5 shrink-0" />
-            <div className="text-xs leading-snug">
-              <div className="font-mono-hud font-bold uppercase text-[10px] opacity-90">
+            <div className="w-11 h-11 rounded-full bg-white/15 border border-white/40 overflow-hidden shrink-0 flex items-center justify-center">
+              <Avatar
+                settings={seedFounderAvatar(
+                  referralChallenge.by,
+                  referralChallenge.score >= 4
+                    ? 'ceo'
+                    : referralChallenge.score === 3
+                      ? 'md'
+                      : referralChallenge.score === 2
+                        ? 'probation'
+                        : 'intern'
+                )}
+                className="w-11 h-11"
+              />
+            </div>
+            <div className="text-xs leading-snug flex-1">
+              <div className="font-mono-hud font-bold uppercase text-[10px] opacity-90 flex items-center gap-1">
+                <Swords className="w-3 h-3" />
                 DIRECT FRIEND CHALLENGE
               </div>
               <div className="font-bold">

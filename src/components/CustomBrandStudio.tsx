@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, Cpu, Sparkles } from 'lucide-react';
+import { ArrowLeft, Cpu, Dices, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/iconicBrands';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
+import Avatar from './cartoon-avatar/avatar/Avatar';
+import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
 
 const PRESET_COLORS = ['#D7192F', '#D97706', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
@@ -22,6 +24,7 @@ export function CustomBrandStudio({
   const [pitch, setPitch] = useState('');
   const [storeUrl, setStoreUrl] = useState('');
   const [perkCode, setPerkCode] = useState('');
+  const [founderRoll, setFounderRoll] = useState(0);
   const [scanning, setScanning] = useState(false);
   const [scanStep, setScanStep] = useState(0);
 
@@ -96,18 +99,42 @@ export function CustomBrandStudio({
         </div>
 
         <div className="flex items-center gap-3.5">
-          <div className="w-20 h-20 rounded-xl bg-[#16181F] border border-[#2A2E39] flex items-center justify-center shrink-0">
-            <BrandSprite
-              slug={mascotBody}
-              emotion={scanning ? 'hyped' : 'sprint'}
-              accentColor={accentColor}
-              alt={brandName || 'Custom Mascot'}
-              className="w-16 h-16"
-            />
+          <div className="relative shrink-0">
+            <div className="w-20 h-20 rounded-xl bg-[#16181F] border border-[#2A2E39] flex items-center justify-center">
+              <BrandSprite
+                slug={mascotBody}
+                emotion={scanning ? 'hyped' : 'sprint'}
+                accentColor={accentColor}
+                alt={brandName || 'Custom Mascot'}
+                className="w-16 h-16"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setFounderRoll((r) => r + 1)}
+              aria-label="Shuffle founder avatar"
+              title="Shuffle Founder Avatar"
+              className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-[#1E2028] border-2 border-white/30 overflow-hidden flex items-center justify-center shadow"
+            >
+              <Avatar
+                settings={seedFounderAvatar(`${brandName || 'brand'}-${founderRoll}`, 'neutral')}
+                className="w-8 h-8"
+              />
+            </button>
           </div>
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="font-display font-extrabold text-lg truncate">
-              {brandName.trim() || 'YOUR BRAND NAME'}
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-display font-extrabold text-lg truncate">
+                {brandName.trim() || 'YOUR BRAND NAME'}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFounderRoll((r) => r + 1)}
+                className="font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#CBD5E1] flex items-center gap-1 shrink-0"
+              >
+                <Dices className="w-3 h-3" />
+                AVATAR
+              </button>
             </div>
             {scanning ? (
               <div className="space-y-1 font-mono-hud text-[10px] text-[#CBD5E1]">

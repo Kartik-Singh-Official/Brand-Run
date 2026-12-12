@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Copy, Download, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Dices, Download, Laugh, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
 import { exportShareCardPng, type GatePlayResult } from '@/lib/canvasExporter';
 import { buildChallengeShareUrl } from '@/lib/urlCodec';
+import Avatar from './cartoon-avatar/avatar/Avatar';
+import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, HardwareButton } from './ui/ConsolePrimitives';
 
 export function VerdictPlaybook({
@@ -28,11 +30,35 @@ export function VerdictPlaybook({
 }) {
   const [cardFormat, setCardFormat] = useState<'ig' | 'linkedin'>('ig');
   const [playerName, setPlayerName] = useState('');
+  const [avatarRoll, setAvatarRoll] = useState(0);
+  const [roast, setRoast] = useState<string>('Loading an office roast from JokeAPI...');
+  const [loadingRoast, setLoadingRoast] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportedImageUrl, setExportedImageUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const emotion = verdict.score >= 3 ? 'hyped' : verdict.score === 2 ? 'sprint' : 'panicked';
+  const founderAvatar = seedFounderAvatar(
+    `${playerName.trim() || brand.slug}-${avatarRoll}`,
+    verdict.tierKey
+  );
+
+  const loadRoast = async () => {
+    setLoadingRoast(true);
+    try {
+      const res = await fetch('/api/joke', { cache: 'no-store' });
+      const data = (await res.json()) as { joke?: string };
+      if (data.joke) setRoast(data.joke);
+    } catch {
+      setRoast('If a rival can paste their logo onto your headline, delete the draft.');
+    } finally {
+      setLoadingRoast(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadRoast();
+  }, [brand.slug, verdict.score]);
 
   const getChallengeUrl = () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -116,24 +142,63 @@ export function VerdictPlaybook({
 
   return (
     <div className="space-y-4">
-      {/* Console Winner Header */}
+      {/* Console Winner Header + Mood-Reactive Founder Cartoon Avatar */}
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-        className="rounded-[18px] bg-[var(--console-ink)] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] space-y-1.5"
+        className="rounded-[18px] bg-[#111114] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] flex items-center gap-3"
       >
-        <div className="flex items-center justify-between font-mono-hud text-[10px]">
-          <span className="text-[var(--mint)] font-bold">● SYS // RUN COMPLETE</span>
-          <span className="font-bold" style={{ color: verdict.badgeColor }}>
-            {verdict.score}/4 GATES
-          </span>
+        <div className="relative shrink-0">
+          <div className="w-16 h-16 rounded-2xl bg-[#1E2028] border-2 border-white/20 overflow-hidden flex items-center justify-center">
+            <Avatar settings={founderAvatar} className="w-16 h-16" />
+          </div>
+          <button
+            type="button"
+            onClick={() => setAvatarRoll((r) => r + 1)}
+            aria-label="Shuffle founder cartoon avatar"
+            title="Shuffle avatar"
+            className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[var(--jam)] text-white border border-black flex items-center justify-center shadow active:scale-90"
+          >
+            <Dices className="w-3.5 h-3.5" />
+          </button>
         </div>
-        <h2 className="font-display font-extrabold text-xl leading-tight tracking-tight">
-          {verdict.title}
-        </h2>
-        <p className="text-xs text-[#CBD5E1]">{verdict.shareHook}</p>
+
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center justify-between font-mono-hud text-[10px]">
+            <span className="text-[var(--mint)] font-bold">● SYS // VERDICT</span>
+            <span className="font-bold" style={{ color: verdict.badgeColor }}>
+              {verdict.score}/4 GATES
+            </span>
+          </div>
+          <h2 className="font-display font-extrabold text-lg leading-tight tracking-tight">
+            {verdict.title}
+          </h2>
+          <p className="text-[11px] text-[#CBD5E1] leading-snug">{verdict.shareHook}</p>
+        </div>
       </motion.div>
+
+      {/* Live JokeAPI Office Roast Card */}
+      <div className="rounded-[14px] bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2.5 flex items-start justify-between gap-2.5 shadow-[0_3px_0_#111114]">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="font-mono-hud text-[9px] font-bold text-[var(--jam)] flex items-center gap-1">
+            <Laugh className="w-3 h-3" />
+            OFFICE ROAST // JOKEAPI
+          </div>
+          <p className="text-xs font-medium leading-snug text-[var(--console-ink)]">
+            {roast}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadRoast}
+          disabled={loadingRoast}
+          aria-label="Get another joke"
+          className="console-bevel shrink-0 px-2 py-1.5 rounded-lg bg-[var(--console-bg)] font-mono-hud text-[10px] font-bold"
+        >
+          {loadingRoast ? '...' : '🎲 ROAST'}
+        </button>
+      </div>
 
       {/* Winner-Only Perk Reveal (Slot #7 Brands when 4/4) */}
       {brand.perkCode && verdict.score === 4 && (
