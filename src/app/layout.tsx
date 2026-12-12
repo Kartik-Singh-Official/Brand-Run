@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans, Syne } from 'next/font/google';
+import {
+  Hanken_Grotesk,
+  Instrument_Serif,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Sofia_Sans_Extra_Condensed,
+  Syne,
+} from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 
@@ -26,6 +33,18 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['500', '700'],
   variable: '--font-mono',
+});
+
+const hankenGrotesk = Hanken_Grotesk({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-hanken',
+});
+
+const sofiaExtraCondensed = Sofia_Sans_Extra_Condensed({
+  subsets: ['latin'],
+  weight: ['800', '900'],
+  variable: '--font-sofia',
 });
 
 export const viewport: Viewport = {
@@ -66,7 +85,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${syne.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${syne.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${hankenGrotesk.variable} ${sofiaExtraCondensed.variable}`}
     >
       <body className="antialiased" suppressHydrationWarning>
         {children}
