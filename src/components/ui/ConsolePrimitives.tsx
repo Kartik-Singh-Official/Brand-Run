@@ -10,12 +10,10 @@ export function ConsoleShell({
   children,
   accentColor,
   theme = 'light',
-  wide = false,
 }: {
   children: React.ReactNode;
   accentColor?: string;
   theme?: 'light' | 'dark';
-  wide?: boolean;
 }) {
   return (
     <div
@@ -24,183 +22,9 @@ export function ConsoleShell({
       style={accentColor ? ({ '--brand-color': accentColor } as React.CSSProperties) : undefined}
       className="min-h-[100dvh] w-full bg-[#16161B] flex justify-center md:py-5 md:px-4"
     >
-      <div
-        className={`w-full ${
-          wide ? 'max-w-[430px] md:max-w-[1100px]' : 'max-w-[430px]'
-        } min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom)] flex flex-col overflow-x-hidden relative transition-colors duration-200`}
-      >
+      <div className="w-full max-w-[430px] min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom)] flex flex-col overflow-x-hidden relative transition-colors duration-200">
         {children}
       </div>
-    </div>
-  );
-}
-
-export interface AudioMixerProps {
-  muted: boolean;
-  onToggleMute: () => void;
-  masterVolume?: number;
-  onChangeMasterVolume?: (v: number) => void;
-  voiceEnabled?: boolean;
-  onToggleVoice?: () => void;
-  voiceVolume?: number;
-  onChangeVoiceVolume?: (v: number) => void;
-  isAudioLive?: boolean;
-  compact?: boolean;
-}
-
-export function AudioMixerControl({
-  muted,
-  onToggleMute,
-  masterVolume = 0.75,
-  onChangeMasterVolume,
-  voiceEnabled = true,
-  onToggleVoice,
-  voiceVolume = 0.85,
-  onChangeVoiceVolume,
-  isAudioLive = false,
-  compact = false,
-}: AudioMixerProps) {
-  const [volOpen, setVolOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <div className="flex items-center">
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Turn sound effects ON' : 'Turn sound effects OFF'}
-          className={`console-bevel ${
-            compact ? 'h-8 pl-2 pr-1.5 rounded-l-full' : 'h-9 pl-2 pr-1.5 rounded-l-xl'
-          } bg-[var(--console-surface)] flex items-center justify-center gap-1 border-r-0`}
-        >
-          {muted || masterVolume <= 0 ? (
-            <VolumeX className="w-3.5 h-3.5 text-[var(--console-muted)]" />
-          ) : (
-            <Volume2 className="w-3.5 h-3.5" />
-          )}
-          {isAudioLive && (!muted || voiceEnabled) && masterVolume > 0 && (
-            <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-1.5" style={{ animationDelay: '240ms' }} />
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            audioSynth.playClick('soft');
-            setVolOpen((o) => !o);
-          }}
-          aria-label="Open audio settings"
-          aria-expanded={volOpen}
-          className={`console-bevel ${
-            compact ? 'h-8 px-1.5 rounded-r-full' : 'h-9 px-1 rounded-r-xl'
-          } bg-[var(--console-surface)] flex items-center justify-center`}
-        >
-          <ChevronDown className={`w-3 h-3 transition-transform ${volOpen ? 'rotate-180' : ''}`} />
-        </button>
-      </div>
-
-      {volOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setVolOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute right-0 top-10 z-50 w-60 max-w-[calc(100vw-24px)] rounded-xl bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5 text-[var(--console-ink)]">
-            <div className="flex items-center justify-between border-b border-[var(--console-ink)]/15 pb-1.5">
-              <span className="font-mono-hud text-[10px] font-bold">AUDIO MIXER</span>
-              <button
-                type="button"
-                onClick={() => {
-                  audioSynth.playClick('soft');
-                  setVolOpen(false);
-                }}
-                className="font-mono-hud text-[9px] font-bold text-[var(--console-muted)] underline"
-              >
-                CLOSE
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleMute}
-                className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
-                  !muted ? 'bg-[#111114] text-[#10B981]' : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
-                }`}
-              >
-                <span className="flex items-center gap-1">
-                  {muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-                  SFX
-                </span>
-                <span>{muted ? 'OFF' : 'ON'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleVoice}
-                className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
-                  voiceEnabled
-                    ? 'bg-[#111114] text-[#F59E0B]'
-                    : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
-                }`}
-              >
-                <span className="flex items-center gap-1">
-                  {voiceEnabled ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
-                  VOICE
-                </span>
-                <span>{voiceEnabled ? 'ON' : 'OFF'}</span>
-              </button>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
-                <span>MASTER VOL</span>
-                <span className="text-[var(--jam)]">{Math.round(masterVolume * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={Math.round(masterVolume * 100)}
-                aria-label="Master volume"
-                onChange={(e) => {
-                  const pct = Number(e.target.value) / 100;
-                  onChangeMasterVolume?.(pct);
-                  if (pct > 0) audioSynth.playVolumeTick();
-                }}
-                className="w-full accent-[var(--jam)] cursor-pointer"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
-                <span>VOICE VOL</span>
-                <span className="text-[var(--amber)]">
-                  {voiceEnabled ? `${Math.round(voiceVolume * 100)}%` : 'OFF'}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={voiceEnabled ? Math.round(voiceVolume * 100) : 0}
-                aria-label="Announcer voice volume"
-                onChange={(e) => {
-                  const pct = Number(e.target.value) / 100;
-                  onChangeVoiceVolume?.(pct);
-                }}
-                className="w-full accent-[var(--amber)] cursor-pointer"
-              />
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }
@@ -236,6 +60,8 @@ export function ConsoleHeader({
   rightBadge?: string;
   isAudioLive?: boolean;
 }) {
+  const [volOpen, setVolOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 bg-[var(--console-bg)]/95 backdrop-blur-sm border-b-[2.5px] border-[var(--console-ink)] px-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
       <button
@@ -282,22 +108,150 @@ export function ConsoleHeader({
           </button>
         )}
 
-        <AudioMixerControl
-          muted={muted}
-          onToggleMute={onToggleMute}
-          masterVolume={masterVolume}
-          onChangeMasterVolume={onChangeMasterVolume}
-          voiceEnabled={voiceEnabled}
-          onToggleVoice={onToggleVoice}
-          voiceVolume={voiceVolume}
-          onChangeVoiceVolume={onChangeVoiceVolume}
-          isAudioLive={isAudioLive}
-        />
+        <div className="relative">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Turn sound effects ON' : 'Turn sound effects OFF'}
+              className="console-bevel h-9 pl-2 pr-1.5 rounded-l-xl bg-[var(--console-surface)] flex items-center justify-center gap-1 border-r-0"
+            >
+              {muted || masterVolume <= 0 ? (
+                <VolumeX className="w-4 h-4 text-[var(--console-muted)]" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
+              {isAudioLive && (!muted || voiceEnabled) && masterVolume > 0 && (
+                <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-1.5" style={{ animationDelay: '240ms' }} />
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioSynth.playClick('soft');
+                setVolOpen((o) => !o);
+              }}
+              aria-label="Open audio settings"
+              aria-expanded={volOpen}
+              className="console-bevel h-9 px-1 rounded-r-xl bg-[var(--console-surface)] flex items-center justify-center"
+            >
+              <ChevronDown className={`w-3 h-3 transition-transform ${volOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+
+          {volOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setVolOpen(false)}
+                aria-hidden="true"
+              />
+              <div className="absolute right-0 top-11 z-40 w-60 max-w-[calc(100vw-24px)] rounded-xl bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5">
+                <div className="flex items-center justify-between border-b border-[var(--console-ink)]/15 pb-1.5">
+                  <span className="font-mono-hud text-[10px] font-bold">AUDIO MIXER</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioSynth.playClick('soft');
+                      setVolOpen(false);
+                    }}
+                    className="font-mono-hud text-[9px] font-bold text-[var(--console-muted)] underline"
+                  >
+                    CLOSE
+                  </button>
+                </div>
+
+                {/* Independent SFX vs Announcer Voice Toggles */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onToggleMute}
+                    className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
+                      !muted ? 'bg-[#111114] text-[#10B981]' : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1">
+                      {muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                      SFX
+                    </span>
+                    <span>{muted ? 'OFF' : 'ON'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onToggleVoice}
+                    className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
+                      voiceEnabled
+                        ? 'bg-[#111114] text-[#F59E0B]'
+                        : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1">
+                      {voiceEnabled ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
+                      VOICE
+                    </span>
+                    <span>{voiceEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+
+                {/* Master Volume */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
+                    <span>MASTER VOL</span>
+                    <span className="text-[var(--jam)]">{Math.round(masterVolume * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(masterVolume * 100)}
+                    aria-label="Master volume"
+                    onChange={(e) => {
+                      const pct = Number(e.target.value) / 100;
+                      onChangeMasterVolume?.(pct);
+                      if (pct > 0) audioSynth.playVolumeTick();
+                    }}
+                    className="w-full accent-[var(--jam)] cursor-pointer"
+                  />
+                </div>
+
+                {/* Coqui Announcer Voice Volume */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
+                    <span>VOICE VOL</span>
+                    <span className="text-[var(--amber)]">
+                      {voiceEnabled ? `${Math.round(voiceVolume * 100)}%` : 'OFF'}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={voiceEnabled ? Math.round(voiceVolume * 100) : 0}
+                    aria-label="Announcer voice volume"
+                    onChange={(e) => {
+                      const pct = Number(e.target.value) / 100;
+                      onChangeVoiceVolume?.(pct);
+                    }}
+                    className="w-full accent-[var(--amber)] cursor-pointer"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={() => {
             audioSynth.playMenu(true);
+            setVolOpen(false);
             onOpenStats();
           }}
           className="console-bevel h-9 px-2.5 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold tracking-tight text-[var(--jam)]"

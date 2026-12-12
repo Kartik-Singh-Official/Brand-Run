@@ -310,8 +310,8 @@ export function RunMyBrandApp({
   };
 
   return (
-    <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme} wide={phase === 'lobby'}>
-      {phase !== 'lobby' && phase !== 'runner' && (
+    <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme}>
+      {phase !== 'runner' && (
         <ConsoleHeader
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -325,7 +325,7 @@ export function RunMyBrandApp({
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
           onOpenStats={() => setJudgeOpen(true)}
           onGoHome={handleBackToLobby}
-          rightBadge={activeBrand ? activeBrand.romCode : undefined}
+          rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}
           isAudioLive={false}
         />
       )}
@@ -350,17 +350,6 @@ export function RunMyBrandApp({
               }}
               onSelectChallenger={handleSelectChallenger}
               onOpenStudio={() => setPhase('studio')}
-              muted={muted}
-              onToggleMute={handleToggleMute}
-              masterVolume={masterVolume}
-              onChangeMasterVolume={handleChangeMasterVolume}
-              voiceEnabled={voiceEnabled}
-              onToggleVoice={handleToggleVoice}
-              voiceVolume={voiceVolume}
-              onChangeVoiceVolume={handleChangeVoiceVolume}
-              theme={theme}
-              onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              onOpenStats={() => setJudgeOpen(true)}
             />
           )}
 
