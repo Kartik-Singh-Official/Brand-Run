@@ -52,6 +52,10 @@ const MinimalistIndexExperience = dynamic(
   () => import('./games/MinimalistIndexExperience').then((m) => m.MinimalistIndexExperience),
   { ssr: false, loading: PhaseFallback }
 );
+const CredStatementZero = dynamic(
+  () => import('./games/CredStatementZero').then((m) => m.CredStatementZero),
+  { ssr: false, loading: PhaseFallback }
+);
 const VerdictPlaybook = dynamic(
   () => import('./VerdictPlaybook').then((m) => m.VerdictPlaybook),
   { ssr: false, loading: PhaseFallback }
@@ -97,7 +101,9 @@ export function RunMyBrandApp({
     initialBrand
       ? initialBrand.slug === 'minimalist'
         ? 'minimalist-index'
-        : 'brief'
+        : initialBrand.slug === 'cred'
+          ? 'runner'
+          : 'brief'
       : 'lobby'
   );
   const [activeBrand, setActiveBrand] = useState<BrandDefinition | null>(initialBrand);
@@ -251,7 +257,14 @@ export function RunMyBrandApp({
     voiceManager.resetDedupeSession();
     setActiveBrand(brand);
     setWallSummary(null);
-    setPhase(brand.slug === 'minimalist' ? 'minimalist-index' : 'brief');
+    if (brand.slug === 'minimalist') {
+      setPhase('minimalist-index');
+    } else if (brand.slug === 'cred') {
+      setRunNonce((n) => n + 1);
+      setPhase('runner');
+    } else {
+      setPhase('brief');
+    }
   };
 
   const handleSelectChallenger = async (item: ChallengerItem) => {
@@ -316,6 +329,18 @@ export function RunMyBrandApp({
   const handleRematch = () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    setChallengeSeed(undefined);
+    setWallSummary(null);
+    setRunNonce((n) => n + 1);
+    if (activeBrand.slug === 'cred') {
+      setPhase('runner');
+      trackEvent({
+        eventType: 'run_started',
+        brandSlug: activeBrand.slug,
+        isCustomBrand: activeBrand.isCustom,
+      });
+      return;
+    }
     voiceManager.unlock();
     voiceManager.resetDedupeSession();
     audioSynth.playRunStart();
@@ -323,11 +348,8 @@ export function RunMyBrandApp({
       delayMs: 170,
       dedupeToken: `rematch-${activeBrand.slug}-${Date.now()}`,
     });
-    setChallengeSeed(undefined);
-    setWallSummary(null);
     setPreparedGates(prepareRunGates(activeBrand.gates, activeBrand.questionBank));
     void bgmManager.start();
-    setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
       eventType: 'run_started',
@@ -484,6 +506,16 @@ export function RunMyBrandApp({
                     missedGate: rivalId,
                   })
                 }
+              />
+            ) : activeBrand.slug === 'cred' ? (
+              <CredStatementZero
+                key={`cred-statement-${runNonce}`}
+                brand={activeBrand}
+                muted={muted}
+                onToggleMute={handleToggleMute}
+                onQuitToHome={handleBackToLobby}
+                onComplete={handleCompleteRun}
+                onTrackEvent={(payload) => trackEvent(payload)}
               />
             ) : (
               <BulletTimeHUD
