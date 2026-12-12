@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   getExecutiveVerdict,
@@ -17,11 +19,35 @@ import { decodeCustomBrandPayload } from '@/lib/urlCodec';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
 import { ArcadeLobby } from './ArcadeLobby';
 import { BrandBrief } from './BrandBrief';
-import { BulletTimeHUD } from './BulletTimeHUD';
-import { VerdictPlaybook } from './VerdictPlaybook';
-import { WaitlistBridge } from './WaitlistBridge';
-import { CustomBrandStudio } from './CustomBrandStudio';
-import { JudgeDrawer } from './JudgeDrawer';
+
+const PhaseFallback = () => (
+  <div className="px-4 py-8 flex-1 flex items-center justify-center">
+    <div className="rounded-xl bg-[#111114] text-[#10B981] border-2 border-[var(--console-ink)] px-4 py-2 font-mono-hud text-xs font-bold animate-pulse">
+      LOADING CARTRIDGE...
+    </div>
+  </div>
+);
+
+const CustomBrandStudio = dynamic(
+  () => import('./CustomBrandStudio').then((m) => m.CustomBrandStudio),
+  { ssr: false, loading: PhaseFallback }
+);
+const BulletTimeHUD = dynamic(
+  () => import('./BulletTimeHUD').then((m) => m.BulletTimeHUD),
+  { ssr: false, loading: PhaseFallback }
+);
+const VerdictPlaybook = dynamic(
+  () => import('./VerdictPlaybook').then((m) => m.VerdictPlaybook),
+  { ssr: false, loading: PhaseFallback }
+);
+const WaitlistBridge = dynamic(
+  () => import('./WaitlistBridge').then((m) => m.WaitlistBridge),
+  { ssr: false }
+);
+const JudgeDrawer = dynamic(
+  () => import('./JudgeDrawer').then((m) => m.JudgeDrawer),
+  { ssr: false }
+);
 
 type ScreenPhase = 'lobby' | 'studio' | 'brief' | 'runner' | 'verdict';
 
@@ -50,6 +76,7 @@ export function RunMyBrandApp({
   founderMode = false,
   refSource = 'direct',
 }: RunMyBrandAppProps) {
+  const router = useRouter();
   const [phase, setPhase] = useState<ScreenPhase>(initialBrand ? 'brief' : 'lobby');
   const [activeBrand, setActiveBrand] = useState<BrandDefinition | null>(initialBrand);
   const [preparedGates, setPreparedGates] = useState<PreparedGate[]>(() =>
@@ -113,7 +140,7 @@ export function RunMyBrandApp({
       trackEvent({ eventType: 'landing_visit' });
     }
 
-    fetch('/api/stats', { cache: 'no-store' })
+    fetch('/api/stats')
       .then((r) => r.json())
       .then((data: { benchmark?: typeof benchmark; challengers?: ChallengerItem[] }) => {
         if (data.benchmark) setBenchmark(data.benchmark);
@@ -163,7 +190,7 @@ export function RunMyBrandApp({
         return;
       }
     }
-    window.location.href = `/play/${encodeURIComponent(item.slug)}`;
+    router.push(`/play/${encodeURIComponent(item.slug)}`);
   };
 
   const handleStartRun = () => {

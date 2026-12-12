@@ -60,12 +60,12 @@ export function CustomBrandStudio({
         throw new Error(data.error || 'Generation failed');
       }
 
-      // Give user a crisp moment to read the Cold-Read scan before entering Brief
+      // Give user a snappy visual beat on the Cold-Read scan before entering Brief
       setTimeout(() => {
         clearInterval(stepTimer);
         setScanning(false);
         onCreated(data.brand!);
-      }, 1200);
+      }, 180);
     } catch {
       clearInterval(stepTimer);
       setScanning(false);

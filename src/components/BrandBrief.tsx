@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, Play, Swords } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
+import { preloadBrandSprites } from '@/lib/spriteResolver';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
@@ -19,6 +20,10 @@ export function BrandBrief({
   onStartRun: () => void;
   onBack: () => void;
 }) {
+  useEffect(() => {
+    preloadBrandSprites(brand.mascotSlug, brand.accentColor);
+  }, [brand.mascotSlug, brand.accentColor]);
+
   return (
     <div className="px-3.5 py-4 flex-1 flex flex-col justify-between gap-4">
       <div className="space-y-3.5">

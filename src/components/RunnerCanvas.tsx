@@ -89,6 +89,9 @@ export function RunnerCanvas({
     buzzwords: [] as BuzzwordBubble[],
     ghosts: [] as GhostPoint[],
     dustTimer: 0,
+    gradientKey: '',
+    spotlightGrad: null as CanvasGradient | null,
+    laneBeamGrad: null as CanvasGradient | null,
   });
 
   stateRef.current = {
@@ -201,14 +204,26 @@ export function RunnerCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Deep Stage + Ambient Spotlight
+      // 1. Deep Stage + Ambient Spotlight (cached across frames)
       ctx.fillStyle = '#0B0B0F';
       ctx.fillRect(0, 0, w, h);
 
-      const spotlight = ctx.createRadialGradient(w / 2, h * 0.58, 20, w / 2, h * 0.58, w * 0.72);
-      spotlight.addColorStop(0, `${s.accentColor}2A`);
-      spotlight.addColorStop(1, 'transparent');
-      ctx.fillStyle = spotlight;
+      const gradKey = `${w}x${h}-${s.accentColor}`;
+      if (a.gradientKey !== gradKey || !a.spotlightGrad || !a.laneBeamGrad) {
+        a.gradientKey = gradKey;
+        const spotlight = ctx.createRadialGradient(w / 2, h * 0.58, 20, w / 2, h * 0.58, w * 0.72);
+        spotlight.addColorStop(0, `${s.accentColor}2A`);
+        spotlight.addColorStop(1, 'transparent');
+        a.spotlightGrad = spotlight;
+
+        const beam = ctx.createLinearGradient(0, 0, 0, h);
+        beam.addColorStop(0, `${s.accentColor}08`);
+        beam.addColorStop(0.65, `${s.accentColor}26`);
+        beam.addColorStop(1, `${s.accentColor}10`);
+        a.laneBeamGrad = beam;
+      }
+
+      ctx.fillStyle = a.spotlightGrad;
       ctx.fillRect(0, 0, w, h);
 
       // 2. Perspective 3-Lane Highway Geometry
@@ -222,11 +237,7 @@ export function RunnerCanvas({
       const activeBotL = botLeft + (s.activeLane / 3) * (botRight - botLeft);
       const activeBotR = botLeft + ((s.activeLane + 1) / 3) * (botRight - botLeft);
 
-      const laneBeam = ctx.createLinearGradient(0, 0, 0, h);
-      laneBeam.addColorStop(0, `${s.accentColor}08`);
-      laneBeam.addColorStop(0.65, `${s.accentColor}26`);
-      laneBeam.addColorStop(1, `${s.accentColor}10`);
-      ctx.fillStyle = laneBeam;
+      ctx.fillStyle = a.laneBeamGrad;
       ctx.beginPath();
       ctx.moveTo(activeTopL, 0);
       ctx.lineTo(activeTopR, 0);

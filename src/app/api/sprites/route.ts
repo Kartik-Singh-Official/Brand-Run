@@ -32,5 +32,13 @@ export async function GET() {
     // Safe empty manifest fallback
   }
 
-  return NextResponse.json({ files }, { status: 200 });
+  return NextResponse.json(
+    { files },
+    {
+      status: 200,
+      headers: {
+        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      },
+    }
+  );
 }

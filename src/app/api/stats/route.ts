@@ -39,7 +39,13 @@ const SAMPLE_CHALLENGERS: ChallengerItem[] = [
   },
 ];
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const isFresh = searchParams.get('fresh') === '1';
+  const cacheHeaders = isFresh
+    ? { 'Cache-Control': 'no-store' }
+    : { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120' };
+
   const supabase = getSupabaseServerClient();
 
   if (!supabase) {
@@ -67,21 +73,24 @@ export async function GET() {
         customBrandsCount: 0,
       },
       challengers: SAMPLE_CHALLENGERS,
-    });
+    }, { headers: cacheHeaders });
   }
 
   try {
-    const [{ data: events }, { data: customBrands }] = await Promise.all([
+    const [{ data: events }, { data: customBrands }, { count: customBrandsTotal }] = await Promise.all([
       supabase
         .from('events')
         .select('session_id, event_type, score, ref_source')
         .order('created_at', { ascending: false })
-        .limit(5000),
+        .limit(1200),
       supabase
         .from('custom_brands')
         .select('slug, brand_name, mascot_body, accent_color, play_count')
         .order('created_at', { ascending: false })
         .limit(12),
+      supabase
+        .from('custom_brands')
+        .select('id', { count: 'exact', head: true }),
     ]);
 
     const rows = events || [];
@@ -170,10 +179,10 @@ export async function GET() {
         viralK,
         waitlistRate,
         completionRate,
-        customBrandsCount: customBrands?.length ?? 0,
+        customBrandsCount: customBrandsTotal ?? customBrands?.length ?? 0,
       },
       challengers,
-    });
+    }, { headers: cacheHeaders });
   } catch {
     return NextResponse.json({
       connected: false,
@@ -181,6 +190,6 @@ export async function GET() {
       funnel: [],
       kpis: { viralK: 0, waitlistRate: 0, completionRate: 0, customBrandsCount: 0 },
       challengers: SAMPLE_CHALLENGERS,
-    });
+    }, { headers: { 'Cache-Control': 'no-store' } });
   }
 }

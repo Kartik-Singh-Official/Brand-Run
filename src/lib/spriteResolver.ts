@@ -13,24 +13,24 @@ export interface SpriteAssetManifest {
 
 const DEFAULT_MANIFEST: SpriteAssetManifest = {
   files: {
-    'nothing/sprint': '/sprites/nothing/sprint.png',
-    'nothing/hyped': '/sprites/nothing/hyped.png',
-    'nothing/panicked': '/sprites/nothing/panicked.png',
-    'cred/sprint': '/sprites/cred/sprint.png',
-    'cred/hyped': '/sprites/cred/hyped.png',
-    'cred/panicked': '/sprites/cred/panicked.png',
-    'rapido/sprint': '/sprites/rapido/sprint.png',
-    'rapido/hyped': '/sprites/rapido/hyped.png',
-    'rapido/panicked': '/sprites/rapido/panicked.png',
-    'zomato/sprint': '/sprites/zomato/sprint.png',
-    'zomato/hyped': '/sprites/zomato/hyped.png',
-    'zomato/panicked': '/sprites/zomato/panicked.png',
-    'minimalist/sprint': '/sprites/minimalist/sprint.png',
-    'minimalist/hyped': '/sprites/minimalist/hyped.png',
-    'minimalist/panicked': '/sprites/minimalist/panicked.png',
-    'netflix/sprint': '/sprites/netflix/sprint.png',
-    'netflix/hyped': '/sprites/netflix/hyped.png',
-    'netflix/panicked': '/sprites/netflix/panicked.png',
+    'nothing/sprint': '/sprites/nothing/sprint.webp',
+    'nothing/hyped': '/sprites/nothing/hyped.webp',
+    'nothing/panicked': '/sprites/nothing/panicked.webp',
+    'cred/sprint': '/sprites/cred/sprint.webp',
+    'cred/hyped': '/sprites/cred/hyped.webp',
+    'cred/panicked': '/sprites/cred/panicked.webp',
+    'rapido/sprint': '/sprites/rapido/sprint.webp',
+    'rapido/hyped': '/sprites/rapido/hyped.webp',
+    'rapido/panicked': '/sprites/rapido/panicked.webp',
+    'zomato/sprint': '/sprites/zomato/sprint.webp',
+    'zomato/hyped': '/sprites/zomato/hyped.webp',
+    'zomato/panicked': '/sprites/zomato/panicked.webp',
+    'minimalist/sprint': '/sprites/minimalist/sprint.webp',
+    'minimalist/hyped': '/sprites/minimalist/hyped.webp',
+    'minimalist/panicked': '/sprites/minimalist/panicked.webp',
+    'netflix/sprint': '/sprites/netflix/sprint.webp',
+    'netflix/hyped': '/sprites/netflix/hyped.webp',
+    'netflix/panicked': '/sprites/netflix/panicked.webp',
   },
 };
 let activeManifest: SpriteAssetManifest = DEFAULT_MANIFEST;
@@ -45,14 +45,14 @@ export function registerSpriteManifest(manifest: SpriteAssetManifest): void {
 }
 
 /**
- * Fetches /api/sprites once per session so dropped Nano Banana files in
- * /public/sprites/[slug]/[emotion].{webp,png} activate automatically with zero code edits.
+ * Resolves instantly from the built-in manifest so page load never waits on an extra serverless
+ * round-trip; pass forceRefresh=true only when explicitly scanning new local files.
  */
-export async function syncSpriteManifest(): Promise<SpriteAssetManifest> {
-  if (typeof window === 'undefined') return activeManifest;
+export async function syncSpriteManifest(forceRefresh = false): Promise<SpriteAssetManifest> {
+  if (typeof window === 'undefined' || !forceRefresh) return activeManifest;
   if (manifestLoadPromise) return manifestLoadPromise;
 
-  manifestLoadPromise = fetch('/api/sprites', { cache: 'no-store' })
+  manifestLoadPromise = fetch('/api/sprites')
     .then(async (res) => {
       if (!res.ok) return activeManifest;
       const data = (await res.json()) as SpriteAssetManifest;
@@ -69,6 +69,19 @@ export async function syncSpriteManifest(): Promise<SpriteAssetManifest> {
     .catch(() => activeManifest);
 
   return manifestLoadPromise;
+}
+
+/**
+ * Eagerly warms sprint, hyped, panicked, and ai-slop frames in browser memory before Gate 1 starts.
+ */
+export function preloadBrandSprites(slug: SpriteSlug, accentColor?: string): void {
+  if (typeof window === 'undefined') return;
+  void Promise.allSettled([
+    getSpriteImage(slug, 'sprint', { accentColor }),
+    getSpriteImage(slug, 'hyped', { accentColor }),
+    getSpriteImage(slug, 'panicked', { accentColor }),
+    getSpriteImage('ai-slop', 'sprint', {}),
+  ]);
 }
 
 /**

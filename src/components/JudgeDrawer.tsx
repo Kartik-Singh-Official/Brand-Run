@@ -29,7 +29,7 @@ export function JudgeDrawer({
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/stats', { cache: 'no-store' });
+      const res = await fetch('/api/stats?fresh=1', { cache: 'no-store' });
       const data = (await res.json()) as StatsPayload;
       setStats(data);
     } catch {
@@ -91,7 +91,7 @@ export function JudgeDrawer({
               </div>
             </div>
 
-            <div className="rounded-xl bg-[var(--console-ink)] text-[#F6F3EC] px-3 py-2 font-mono-hud text-[10px] flex items-center justify-between">
+            <div className="rounded-xl bg-[#111114] text-[#F6F3EC] border border-[#2C313A] px-3 py-2 font-mono-hud text-[10px] flex items-center justify-between">
               <span className={stats?.connected ? 'text-[var(--mint)] font-bold' : 'text-[var(--amber)] font-bold'}>
                 {stats?.connected
                   ? '● SUPABASE LIVE STREAM'

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import { getSupabaseServerClient } from '@/lib/supabase';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ by?: string; score?: string; ref?: string }>;
 
-async function loadCustomBrand(slug: string): Promise<BrandDefinition | null> {
+const loadCustomBrand = cache(async (slug: string): Promise<BrandDefinition | null> => {
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
 
@@ -26,7 +27,7 @@ async function loadCustomBrand(slug: string): Promise<BrandDefinition | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function generateMetadata({
   params,
