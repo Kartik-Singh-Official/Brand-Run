@@ -511,7 +511,7 @@ export function BulletTimeHUD({
           className="pointer-events-auto rounded-2xl overflow-hidden border-[2.5px] border-[#111114] shadow-[0_6px_0_#111114] bg-[#F6F3EC] text-[#111114]"
         >
           {/* Question Header */}
-          <div className="px-3 pt-2.5 pb-2 space-y-1">
+          <div className="px-3 pt-2 pb-1.5 space-y-1">
             <div className="flex items-center justify-between gap-2 font-mono-hud text-[9px] font-bold">
               <span
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-white"
@@ -562,7 +562,7 @@ export function BulletTimeHUD({
                   key={lane}
                   type="button"
                   onClick={() => handleLaneCardTap(lane)}
-                  className={`relative px-2 py-2.5 min-h-[76px] flex flex-col justify-start text-left transition-colors duration-150 ${
+                  className={`relative px-2 py-2 min-h-[66px] flex flex-col justify-start text-left transition-colors duration-150 ${
                     isSelected
                       ? 'bg-white text-[#111114]'
                       : 'bg-[#E7E1D5]/90 text-[#111114]/80 hover:bg-white/65'
@@ -585,7 +585,7 @@ export function BulletTimeHUD({
                     {isSelected && phase === 'bullet' && (
                       <span
                         className={`inline-flex items-center gap-0.5 font-mono-hud text-[8px] font-extrabold px-1 py-0.5 rounded ${
-                          isUrgent ? 'bg-[#E63946] text-white animate-pulse' : 'bg-[#FDE047] text-[#111114]'
+                          isUrgent ? 'bg-[#E63946] text-white' : 'bg-[#FDE047] text-[#111114]'
                         }`}
                       >
                         LOCK

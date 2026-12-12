@@ -445,19 +445,19 @@ export class JammieCitySceneState {
     ctx.closePath();
     ctx.fill();
 
-    // Kinetic scrolling Chevron Strips inside active lane floor
+    // Kinetic scrolling Chevron Strips strictly on the approach floor (never below mascot!)
     ctx.strokeStyle = mood === 'hit' ? '#FCA5A5' : '#FDE047';
-    ctx.globalAlpha = 0.45;
-    for (let i = 0; i < 5; i++) {
-      const z = ((scrollOffset / 64 + i * 1.4) / 5) % 1;
+    ctx.globalAlpha = 0.28;
+    for (let i = 0; i < 4; i++) {
+      const z = ((scrollOffset / 64 + i * 1.4) / 4) % 0.68;
       const p = z * z;
       const cy = horizonY + p * (h - horizonY);
       const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf);
       const lw = (rHalf * 2) / 3;
       const cx = w / 2 - rHalf + (activeLane + 0.5) * lw;
-      const cw = lw * 0.28;
-      const ch = 4 + p * 8;
-      ctx.lineWidth = 1.4 + p * 1.6;
+      const cw = lw * 0.24;
+      const ch = 3 + p * 6;
+      ctx.lineWidth = 1.2 + p * 1.2;
       ctx.beginPath();
       ctx.moveTo(cx - cw, cy + ch);
       ctx.lineTo(cx, cy);
@@ -539,14 +539,14 @@ export class JammieCitySceneState {
       const innerB = w / 2 + blk.side * (curbB + 6 * pB);
       const innerF = w / 2 + blk.side * (curbF + 6 * pF);
 
-      const scB = 0.24 + pB * 1.05;
-      const scF = 0.24 + pF * 1.05;
-      const baseH = 48 + blk.heightTier * 20;
+      const scB = 0.22 + pB * 0.92;
+      const scF = 0.22 + pF * 0.92;
+      const baseH = 28 + blk.heightTier * 11;
       const hB = baseH * scB;
       const hF = baseH * scF;
 
       const outerEdge = blk.side < 0 ? -4 : w + 4;
-      const outerBackX = blk.side < 0 ? Math.max(-4, innerB - 58 * scB) : Math.min(w + 4, innerB + 58 * scB);
+      const outerBackX = outerEdge;
 
       const frontColor =
         mood === 'hit'
@@ -642,19 +642,8 @@ export class JammieCitySceneState {
       ctx.lineTo(frontLeft + frontW, yF - hF);
       ctx.stroke();
 
-      // Upright Storefront Billboard / Reactive Strip Face on the visible front wall
-      if (frontW > 22 && scF > 0.36) {
-        const signW = Math.min(frontW - 6, 46 * scF);
-        const signH = 18 * scF;
-        const signX = blk.side < 0 ? innerF - signW - 4 : innerF + 4;
-        const signY = yF - hF * 0.72;
-
-        ctx.fillStyle = '#0B0D14';
-        ctx.strokeStyle = trimColor;
-        ctx.lineWidth = 1.3;
-        ctx.fillRect(signX, signY, signW, signH);
-        ctx.strokeRect(signX, signY, signW, signH);
-
+      // Upright Storefront Billboard / Reactive Strip Face (sized & clipped strictly inside front wall!)
+      if (frontW > 26 && scF > 0.42) {
         const label =
           mood === 'streak'
             ? '^◡^ FIRE'
@@ -662,11 +651,29 @@ export class JammieCitySceneState {
               ? 'X_X SLOP'
               : zone.stripBadges[(blk.symbolIdx + Math.floor(this.stripCycle * 0.4)) % zone.stripBadges.length];
 
+        const fontSize = Math.max(6.5, Math.round(7.5 * scF));
+        ctx.font = `800 ${fontSize}px "JetBrains Mono", monospace`;
+        const measured = ctx.measureText(label).width + 10;
+        const signW = Math.min(frontW - 8, Math.max(26, measured));
+        const signH = 16 * scF;
+        const signX = blk.side < 0 ? innerF - signW - 4 : innerF + 4;
+        const signY = yF - hF * 0.68;
+
+        ctx.save();
+        ctx.fillStyle = '#0B0D14';
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 1.3;
+        ctx.fillRect(signX, signY, signW, signH);
+        ctx.strokeRect(signX, signY, signW, signH);
+
+        ctx.beginPath();
+        ctx.rect(signX + 1, signY + 1, signW - 2, signH - 2);
+        ctx.clip();
         ctx.fillStyle = mood === 'hit' ? '#FCA5A5' : mood === 'streak' ? '#FDE047' : '#F6F3EC';
-        ctx.font = `800 ${Math.max(6.5, Math.round(7.5 * scF))}px "JetBrains Mono", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, signX + signW / 2, signY + signH / 2);
+        ctx.restore();
       }
     }
   }
@@ -690,48 +697,45 @@ export class JammieCitySceneState {
     const roadBotHalf = w * 0.44;
     let collectedThisFrame = 0;
 
-    // 1) Overhead neon tunnel gantries sweeping past camera
+    // 1) Faint perspective horizon rib frames (kept delicate so track stays uncluttered)
     for (const arch of this.arches) {
       if (!reducedMotion) {
         arch.z += dt * worldSpeedNorm * 0.36;
         if (arch.z > 1.05) arch.z -= 1.0;
       }
-      if (arch.z < 0.06 || arch.z > 0.96) continue;
+      if (arch.z < 0.08 || arch.z > 0.62) continue;
       const p = arch.z * arch.z;
       const ay = horizonY + p * (h - horizonY);
-      const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf) + 12 * (0.3 + p);
-      const beamH = 42 + p * 68;
+      const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf) + 8 * (0.3 + p);
+      const beamH = 32 + p * 44;
 
       ctx.save();
-      ctx.globalAlpha = Math.min(0.65, 0.2 + p * 0.55);
+      ctx.globalAlpha = 0.22;
       ctx.strokeStyle = zone.horizonGlow;
-      ctx.lineWidth = 1.5 + p * 2.5;
+      ctx.lineWidth = 1.2 + p * 1.4;
       ctx.beginPath();
       ctx.moveTo(w / 2 - rHalf, ay);
       ctx.lineTo(w / 2 - rHalf, ay - beamH);
       ctx.lineTo(w / 2 + rHalf, ay - beamH);
       ctx.lineTo(w / 2 + rHalf, ay);
       ctx.stroke();
-
-      // Blinking truss pods
-      ctx.fillStyle = Math.sin(nowSec * 5 + arch.z * 6) > 0 ? brand.primary : '#FACC15';
-      ctx.fillRect(w / 2 - 14 * (0.4 + p), ay - beamH - 2, 28 * (0.4 + p), 4);
       ctx.restore();
     }
 
-    // 2) Collectible Hype Coins / Bolts scrolling smoothly down the 3 lanes
+    // 2) Collectible Hype Coins / Bolts scrolling smoothly down approach road (hidden below mascot)
     for (const tok of this.tokens) {
       if (!reducedMotion) {
         tok.z += dt * worldSpeedNorm * 0.48;
-        if (tok.z > 1.02) {
-          tok.z -= 0.96;
+        if (tok.z > 0.86) {
+          tok.z -= 0.78;
           tok.lane = ((tok.lane + 1) % 3) as 0 | 1 | 2;
           tok.collectedAtZoneCycle = 0;
         }
       }
-      if (tok.z < 0.08 || tok.z > 0.98) continue;
+      if (tok.z < 0.08 || tok.z > 0.84) continue;
       const p = tok.z * tok.z;
       const ty = horizonY + p * (h - horizonY);
+      if (ty > playerY + 6) continue;
 
       // Detect playful pickup right as token passes mascot in matching lane
       if (
