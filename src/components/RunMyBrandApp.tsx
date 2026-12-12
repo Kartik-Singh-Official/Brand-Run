@@ -6,10 +6,14 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   getIconicBrand,
+  prepareRunGates,
   type BrandDefinition,
+  type PreparedGate,
 } from '@/data/iconicBrands';
 import type { ChallengerItem } from '@/app/api/stats/route';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
+import type { GatePlayResult } from '@/lib/canvasExporter';
+import { buildSummaryFrom4Gates } from '@/lib/fourGateSummary';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
@@ -30,8 +34,8 @@ const CustomBrandStudio = dynamic(
   () => import('./CustomBrandStudio').then((m) => m.CustomBrandStudio),
   { ssr: false, loading: PhaseFallback }
 );
-const BreakThroughGame = dynamic(
-  () => import('./BreakThroughGame').then((m) => m.BreakThroughGame),
+const BulletTimeHUD = dynamic(
+  () => import('./BulletTimeHUD').then((m) => m.BulletTimeHUD),
   { ssr: false, loading: PhaseFallback }
 );
 const VerdictPlaybook = dynamic(
@@ -79,6 +83,7 @@ export function RunMyBrandApp({
   const [activeBrand, setActiveBrand] = useState<BrandDefinition | null>(initialBrand);
   const [challengeSeed, setChallengeSeed] = useState<number | undefined>(undefined);
   const [runNonce, setRunNonce] = useState(0);
+  const [preparedGates, setPreparedGates] = useState<PreparedGate[]>([]);
   const [wallSummary, setWallSummary] = useState<WallRunSummary | null>(null);
   const [muted, setMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(0.75);
@@ -248,6 +253,7 @@ export function RunMyBrandApp({
       dedupeToken: `run-start-${activeBrand.slug}-${Date.now()}`,
     });
     setWallSummary(null);
+    setPreparedGates(prepareRunGates(activeBrand.gates));
     setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
@@ -282,6 +288,7 @@ export function RunMyBrandApp({
     });
     setChallengeSeed(undefined);
     setWallSummary(null);
+    setPreparedGates(prepareRunGates(activeBrand.gates));
     setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
@@ -304,7 +311,7 @@ export function RunMyBrandApp({
 
   return (
     <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme} wide={phase === 'lobby'}>
-      {phase !== 'lobby' && (
+      {phase !== 'lobby' && phase !== 'runner' && (
         <ConsoleHeader
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -319,7 +326,7 @@ export function RunMyBrandApp({
           onOpenStats={() => setJudgeOpen(true)}
           onGoHome={handleBackToLobby}
           rightBadge={activeBrand ? activeBrand.romCode : undefined}
-          isAudioLive={(!muted || voiceEnabled) && phase === 'runner'}
+          isAudioLive={false}
         />
       )}
 
@@ -380,11 +387,21 @@ export function RunMyBrandApp({
           )}
 
           {phase === 'runner' && activeBrand && (
-            <BreakThroughGame
+            <BulletTimeHUD
               key={`${activeBrand.slug}-${runNonce}`}
               brand={activeBrand}
-              challengeSeed={challengeSeed}
-              onComplete={handleCompleteRun}
+              gates={
+                preparedGates.length > 0
+                  ? preparedGates
+                  : prepareRunGates(activeBrand.gates)
+              }
+              muted={muted}
+              voiceEnabled={voiceEnabled}
+              onToggleMute={handleToggleMute}
+              onToggleVoice={handleToggleVoice}
+              onComplete={(results) =>
+                handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))
+              }
             />
           )}
 
