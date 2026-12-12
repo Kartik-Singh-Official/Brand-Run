@@ -9,6 +9,15 @@ import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { getCachedSpriteImage, syncSpriteManifest } from '@/lib/spriteResolver';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
 
+const ATTRACT_MASCOTS = [
+  { slug: 'nothing', accent: '#E5E7EB', name: 'NOTHING' },
+  { slug: 'cred', accent: '#D4AF37', name: 'CRED' },
+  { slug: 'rapido', accent: '#F9C935', name: 'RAPIDO' },
+  { slug: 'zomato', accent: '#E23744', name: 'ZOMATO' },
+  { slug: 'minimalist', accent: '#CBD5E1', name: 'MINIMALIST' },
+  { slug: 'netflix', accent: '#E50914', name: 'NETFLIX' },
+] as const;
+
 function MiniTrackPreview() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -22,7 +31,7 @@ function MiniTrackPreview() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
-    let start = performance.now();
+    const start = performance.now();
 
     const render = (now: number) => {
       const t = (now - start) / 1000;
@@ -39,11 +48,14 @@ function MiniTrackPreview() {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
+      const heroIdx = Math.floor(t / 2.2) % ATTRACT_MASCOTS.length;
+      const activeHero = ATTRACT_MASCOTS[heroIdx];
+
       // Subtle track stripes
       ctx.fillStyle = '#0B0B0F';
       ctx.fillRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(249, 201, 53, 0.25)';
+      ctx.strokeStyle = `${activeHero.accent}44`;
       ctx.lineWidth = 2;
       ctx.setLineDash([12, 12]);
       ctx.lineDashOffset = reducedMotion ? 0 : t * 70;
@@ -62,20 +74,20 @@ function MiniTrackPreview() {
         ctx.drawImage(cloudImg, 10, cloudY, 84, 46);
       }
 
-      // Sprinting mascot dodging lanes on right
-      const laneOffset = reducedMotion ? 0 : Math.sin(t * 1.8) * 14;
-      const heroImg = getCachedSpriteImage('rapido', 'sprint', {
-        accentColor: '#F9C935',
-        stride: (t * 3) % 1,
+      // Cycling iconic mascot dodging lanes on right
+      const laneOffset = reducedMotion ? 0 : Math.sin(t * 2.1) * 14;
+      const heroImg = getCachedSpriteImage(activeHero.slug, 'sprint', {
+        accentColor: activeHero.accent,
+        stride: (t * 3.2) % 1,
       });
       if (heroImg) {
         ctx.drawImage(heroImg, w - 74, h / 2 - 26 + laneOffset, 52, 52);
       }
 
-      // Center speed spark
+      // Center speed spark + cycling brand tag
       ctx.fillStyle = '#10B981';
       ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillText('OUTRUN AI SLOP →', 108, h / 2 + 4);
+      ctx.fillText(`OUTRUN AI SLOP · ${activeHero.name} →`, 102, h / 2 + 4);
 
       ctx.restore();
       if (!reducedMotion) {
@@ -180,28 +192,31 @@ export function ArcadeLobby({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {challengers.map((item) => (
-            <button
-              key={item.slug}
-              type="button"
-              onClick={() => onSelectChallenger(item)}
-              className="console-bevel shrink-0 bg-[var(--console-surface)] rounded-full px-3 py-1.5 flex items-center gap-2 min-h-[38px]"
-            >
-              <BrandSprite
-                slug={(item.mascotBody as ArchetypeSlug) || 'coffee-cup'}
-                accentColor={item.accentColor}
-                alt={item.brandName}
-                className="w-5 h-5"
-              />
-              <span className="font-mono-hud text-[11px] font-bold whitespace-nowrap">
-                {item.brandName}
-              </span>
-              <span className="font-mono-hud text-[10px] text-[var(--console-muted)] whitespace-nowrap">
-                · {item.playCount} runs
-              </span>
-            </button>
-          ))}
+        <div className="relative">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pr-6">
+            {challengers.map((item) => (
+              <button
+                key={item.slug}
+                type="button"
+                onClick={() => onSelectChallenger(item)}
+                className="console-bevel shrink-0 bg-[var(--console-surface)] rounded-full px-3 py-1.5 flex items-center gap-2 min-h-[38px]"
+              >
+                <BrandSprite
+                  slug={(item.mascotBody as ArchetypeSlug) || 'coffee-cup'}
+                  accentColor={item.accentColor}
+                  alt={item.brandName}
+                  className="w-5 h-5"
+                />
+                <span className="font-mono-hud text-[11px] font-bold whitespace-nowrap">
+                  {item.brandName}
+                </span>
+                <span className="font-mono-hud text-[10px] text-[var(--console-muted)] whitespace-nowrap">
+                  · {item.playCount} runs
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[var(--console-bg)] to-transparent" />
         </div>
       </section>
 

@@ -114,11 +114,11 @@ export function CustomBrandStudio({
               onClick={() => setFounderRoll((r) => r + 1)}
               aria-label="Shuffle founder avatar"
               title="Shuffle Founder Avatar"
-              className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-[#1E2028] border-2 border-white/30 overflow-hidden flex items-center justify-center shadow"
+              className="absolute -bottom-2.5 -right-2.5 w-10 h-10 rounded-full bg-[#1E2028] border-2 border-white/30 overflow-hidden flex items-center justify-center shadow active:scale-95"
             >
               <Avatar
                 settings={seedFounderAvatar(`${brandName || 'brand'}-${founderRoll}`, 'neutral')}
-                className="w-8 h-8"
+                className="w-9 h-9"
               />
             </button>
           </div>
@@ -178,7 +178,7 @@ export function CustomBrandStudio({
                   }}
                   className={`rounded-xl p-1.5 border-[2px] flex flex-col items-center gap-1 transition-transform active:scale-95 ${
                     active
-                      ? 'bg-[var(--console-ink)] text-white border-[var(--console-ink)]'
+                      ? 'bg-[#111114] text-[#F6F3EC] border-[var(--console-ink)]'
                       : 'bg-[var(--console-bg)] text-[var(--console-ink)] border-transparent'
                   }`}
                 >
@@ -201,18 +201,22 @@ export function CustomBrandStudio({
             <span className="font-mono-hud text-[10px] font-bold text-[var(--console-muted)]">
               TRACK ACCENT
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {PRESET_COLORS.map((hex) => (
                 <button
                   key={hex}
                   type="button"
                   aria-label={`Color ${hex}`}
                   onClick={() => setAccentColor(hex)}
-                  className={`w-6 h-6 rounded-full border-2 ${
-                    accentColor === hex ? 'border-[var(--console-ink)] scale-110' : 'border-transparent'
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
+                  className="w-9 h-9 rounded-full flex items-center justify-center active:scale-95"
+                >
+                  <span
+                    className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                      accentColor === hex ? 'border-[var(--console-ink)] scale-115' : 'border-transparent'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                </button>
               ))}
             </div>
           </div>
@@ -278,10 +282,12 @@ export function CustomBrandStudio({
           </div>
         </div>
 
-        <HardwareButton type="submit" disabled={scanning} variant="crimson" className="w-full py-3.5">
-          {scanning ? <Cpu className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-          <span>{scanning ? 'MINTING BRAND TRACK...' : 'MINT MY 25s BRAND RUN →'}</span>
-        </HardwareButton>
+        <div className="sticky bottom-0 z-20 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
+          <HardwareButton type="submit" disabled={scanning} variant="crimson" className="w-full py-3.5">
+            {scanning ? <Cpu className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            <span>{scanning ? 'MINTING BRAND TRACK...' : 'MINT MY 25s BRAND RUN →'}</span>
+          </HardwareButton>
+        </div>
       </form>
     </div>
   );

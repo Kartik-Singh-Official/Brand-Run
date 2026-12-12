@@ -36,6 +36,23 @@ export function VerdictPlaybook({
   const [exporting, setExporting] = useState(false);
   const [exportedImageUrl, setExportedImageUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 30 });
+
+  const handleCardTiltMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setCardTilt({
+      rotateX: (0.5 - py) * 7,
+      rotateY: (px - 0.5) * 7,
+      glareX: Math.round(px * 100),
+      glareY: Math.round(py * 100),
+    });
+  };
+
+  const resetCardTilt = () => {
+    setCardTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 30 });
+  };
 
   const emotion = verdict.score >= 3 ? 'hyped' : verdict.score === 2 ? 'sprint' : 'panicked';
   const founderAvatar = seedFounderAvatar(
@@ -208,7 +225,7 @@ export function VerdictPlaybook({
             4/4 CEO WINNER PERK UNLOCKED
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-hud text-base font-extrabold tracking-wider bg-[var(--console-ink)] text-[#FACC15] px-2.5 py-1 rounded-lg">
+            <span className="font-mono-hud text-base font-extrabold tracking-wider bg-[#111114] text-[#FACC15] px-2.5 py-1 rounded-lg">
               {brand.perkCode}
             </span>
             {brand.storeUrl && (
@@ -257,15 +274,28 @@ export function VerdictPlaybook({
         </button>
       </div>
 
-      {/* Live Collectible Cartridge Share Card Preview */}
+      {/* Live Collectible Cartridge Share Card Preview with Interactive 3D Foil Tilt */}
       {cardFormat === 'ig' ? (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+          onPointerMove={handleCardTiltMove}
+          onPointerLeave={resetCardTilt}
+          onPointerCancel={resetCardTilt}
+          style={{
+            transform: `perspective(900px) rotateX(${cardTilt.rotateX.toFixed(2)}deg) rotateY(${cardTilt.rotateY.toFixed(2)}deg)`,
+            transition: 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
+          }}
           className="relative overflow-hidden rounded-[22px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5"
         >
-          {/* Animated Holographic Foil Sweep */}
+          {/* Reactive Foil Spotlight + Diagonal Sweep */}
+          <div
+            className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-200"
+            style={{
+              background: `radial-gradient(circle at ${cardTilt.glareX}% ${cardTilt.glareY}%, rgba(255,255,255,0.22), transparent 55%)`,
+            }}
+          />
           <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
             <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/25 to-transparent animate-holo-sweep" />
           </div>

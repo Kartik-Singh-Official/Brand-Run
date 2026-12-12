@@ -123,6 +123,14 @@ export function RunMyBrandApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Sync browser chrome theme-color meta tag with Light / Midnight Console
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#121418' : '#F6F3EC');
+    }
+  }, [theme]);
+
   const handleToggleMute = () => {
     const next = !muted;
     setMuted(next);
@@ -222,6 +230,7 @@ export function RunMyBrandApp({
         onOpenStats={() => setJudgeOpen(true)}
         onGoHome={handleBackToLobby}
         rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}
+        isAudioLive={!muted && phase === 'runner'}
       />
 
       <AnimatePresence mode="wait">

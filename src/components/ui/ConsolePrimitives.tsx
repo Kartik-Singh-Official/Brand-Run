@@ -21,7 +21,7 @@ export function ConsoleShell({
       style={accentColor ? ({ '--brand-color': accentColor } as React.CSSProperties) : undefined}
       className="min-h-[100dvh] w-full bg-[#16161B] flex justify-center md:py-5 md:px-4"
     >
-      <div className="w-full max-w-[430px] min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] flex flex-col overflow-x-hidden relative transition-colors duration-200">
+      <div className="w-full max-w-[430px] min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom)] flex flex-col overflow-x-hidden relative transition-colors duration-200">
         {children}
       </div>
     </div>
@@ -36,6 +36,7 @@ export function ConsoleHeader({
   onOpenStats,
   onGoHome,
   rightBadge,
+  isAudioLive = false,
 }: {
   muted: boolean;
   onToggleMute: () => void;
@@ -44,9 +45,10 @@ export function ConsoleHeader({
   onOpenStats: () => void;
   onGoHome?: () => void;
   rightBadge?: string;
+  isAudioLive?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-30 bg-[var(--console-bg)]/95 backdrop-blur-sm border-b-[2.5px] border-[var(--console-ink)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-30 bg-[var(--console-bg)]/95 backdrop-blur-sm border-b-[2.5px] border-[var(--console-ink)] px-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
       <button
         type="button"
         onClick={onGoHome}
@@ -88,9 +90,16 @@ export function ConsoleHeader({
           type="button"
           onClick={onToggleMute}
           aria-label={muted ? 'Unmute retro sound' : 'Mute retro sound'}
-          className="console-bevel w-9 h-9 rounded-xl bg-[var(--console-surface)] flex items-center justify-center"
+          className="console-bevel h-9 px-2 rounded-xl bg-[var(--console-surface)] flex items-center justify-center gap-1"
         >
           {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          {isAudioLive && !muted && (
+            <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
+              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
+              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-1.5" style={{ animationDelay: '240ms' }} />
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -141,7 +150,7 @@ export function HardwareButton({
 }) {
   const palette: Record<typeof variant, string> = {
     crimson: 'bg-[var(--jam)] text-white',
-    ink: 'bg-[var(--console-ink)] text-[#F6F3EC]',
+    ink: 'bg-[#111114] text-[#F6F3EC]',
     cream: 'bg-[var(--console-surface)] text-[var(--console-ink)]',
     mint: 'bg-[#0D7A56] text-white',
   };
@@ -150,7 +159,12 @@ export function HardwareButton({
     <button
       type={type}
       disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+          navigator.vibrate(8);
+        }
+        onClick?.();
+      }}
       className={`console-bevel min-h-[46px] px-4 py-2.5 rounded-[14px] font-mono-hud font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 ${palette[variant]} ${className}`}
     >
       {children}

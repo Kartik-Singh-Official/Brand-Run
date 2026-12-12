@@ -56,7 +56,7 @@ export function WaitlistBridge({
 
       {/* Slot #7 Guest Session Escalator */}
       {brand.isCustom && (
-        <div className="rounded-lg bg-[var(--console-ink)] text-[#F6F3EC] px-2.5 py-1.5 font-mono-hud text-[10px] flex items-center justify-between gap-2">
+        <div className="rounded-lg bg-[#111114] text-[#F6F3EC] border border-[#2C313A] px-2.5 py-1.5 font-mono-hud text-[10px] flex items-center justify-between gap-2">
           <span className="text-[var(--amber)] font-bold">● GUEST SESSION · LOCAL TAB</span>
           <span>SAVE {brand.name.toUpperCase()}</span>
         </div>

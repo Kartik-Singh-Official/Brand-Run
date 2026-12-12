@@ -136,8 +136,8 @@ export function BrandBrief({
         </div>
       </div>
 
-      {/* Tactile Launch Button */}
-      <div className="space-y-1.5 pt-1">
+      {/* Sticky Thumb-Zone Launch Button */}
+      <div className="sticky bottom-0 z-20 space-y-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
         <HardwareButton onClick={onStartRun} variant="crimson" className="w-full py-3.5 text-sm">
           <Play className="w-4 h-4 fill-current" />
           <span>START 25s RUN →</span>
