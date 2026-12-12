@@ -1,0 +1,48 @@
+/* ==========================================================================
+   RUN MY BRAND x JAMMIE — Upgradeable Design System Tokens
+   Default Skin: Option B ("retro-console")
+   Swap [data-skin="..."] overrides below to restyle the entire app cleanly.
+   ========================================================================== */
+
+:root,
+[data-skin='retro-console'] {
+  /* Core Surfaces */
+  --console-bg: #F6F3EC;
+  --console-surface: #FFFFFF;
+  --console-surface-muted: #EFECE3;
+  --console-ink: #111114;
+  --console-muted: #474C55;
+  --console-crt: #0B0B0F;
+  --console-crt-border: #1C1D24;
+
+  /* Brand & Semantic Accents (Jammie Design Tokens) */
+  --jam: #D7192F;
+  --jam-deep: #9E0F1F;
+  --jam-signal: #E63946;
+  --mint: #10B981;
+  --amber: #F59E0B;
+  --brand-color: #D7192F;
+
+  /* Hardware Geometry & Tactile Shadows */
+  --console-border-w: 2.5px;
+  --console-radius-shell: 22px;
+  --console-radius-card: 14px;
+  --console-radius-pill: 999px;
+  --console-shadow-resting: 0 4px 0 #111114;
+  --console-shadow-pressed: 0 1px 0 #111114;
+  --console-shadow-flash: 6px 8px 0 rgba(17, 17, 20, 0.18);
+
+  /* Motion (Emil Kowalski Ease & Timing Tokens) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 100ms;
+  --dur-enter: 240ms;
+  --dur-toast: 320ms;
+}
+
+/* Optional Future Upgrade Skin Example (Editorial Zine / Clean Studio)
+[data-skin='editorial-zine'] {
+  --console-radius-card: 4px;
+  --console-shadow-resting: 5px 5px 0 #111114;
+}
+*/

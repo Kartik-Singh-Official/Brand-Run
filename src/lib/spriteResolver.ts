@@ -1,0 +1,122 @@
+import {
+  getCaricatureSvg,
+  svgToDataUri,
+  type CaricatureOptions,
+  type SpriteEmotion,
+  type SpriteSlug,
+} from './caricatureSvg';
+
+export interface SpriteAssetManifest {
+  // Maps "<slug>/<emotion>" (e.g. "cred/sprint") -> public URL (e.g. "/sprites/cred/sprint.png")
+  files: Record<string, string>;
+}
+
+const DEFAULT_MANIFEST: SpriteAssetManifest = { files: {} };
+let activeManifest: SpriteAssetManifest = DEFAULT_MANIFEST;
+let manifestLoadPromise: Promise<SpriteAssetManifest> | null = null;
+const imageCache = new Map<string, HTMLImageElement>();
+
+/**
+ * Registers a pre-scanned list of drop-in Nano Banana PNG/WebP files from /public/sprites/.
+ */
+export function registerSpriteManifest(manifest: SpriteAssetManifest): void {
+  activeManifest = manifest;
+}
+
+/**
+ * Fetches /api/sprites once per session so dropped Nano Banana files in
+ * /public/sprites/[slug]/[emotion].{webp,png} activate automatically with zero code edits.
+ */
+export async function syncSpriteManifest(): Promise<SpriteAssetManifest> {
+  if (typeof window === 'undefined') return activeManifest;
+  if (manifestLoadPromise) return manifestLoadPromise;
+
+  manifestLoadPromise = fetch('/api/sprites', { cache: 'no-store' })
+    .then(async (res) => {
+      if (!res.ok) return activeManifest;
+      const data = (await res.json()) as SpriteAssetManifest;
+      if (data && typeof data.files === 'object') {
+        activeManifest = data;
+      }
+      return activeManifest;
+    })
+    .catch(() => activeManifest);
+
+  return manifestLoadPromise;
+}
+
+/**
+ * Resolves the image src for any brand/archetype + emotion:
+ * 1) Custom Nano Banana PNG/WebP in /public/sprites/[slug]/[emotion].(webp|png) if present.
+ * 2) Built-in funky 2D SVG editorial caricature fallback.
+ */
+export function resolveSpriteSrc(
+  slug: SpriteSlug,
+  emotion: SpriteEmotion = 'sprint',
+  options: CaricatureOptions = {}
+): string {
+  const key = slug === 'ai-slop' ? 'ai-slop/cloud' : `${slug}/${emotion}`;
+  const customFile = activeManifest.files[key];
+  if (customFile) return customFile;
+
+  return svgToDataUri(getCaricatureSvg(slug, emotion, options));
+}
+
+/**
+ * Returns true if a custom Nano Banana raster file is backing this sprite slot.
+ */
+export function hasCustomSprite(slug: SpriteSlug, emotion: SpriteEmotion = 'sprint'): boolean {
+  const key = slug === 'ai-slop' ? 'ai-slop/cloud' : `${slug}/${emotion}`;
+  return Boolean(activeManifest.files[key]);
+}
+
+/**
+ * Preloads & caches an HTMLImageElement for 60fps RunnerCanvas and offscreen 1080x1920 Share Card export.
+ */
+export function getSpriteImage(
+  slug: SpriteSlug,
+  emotion: SpriteEmotion = 'sprint',
+  options: CaricatureOptions = {}
+): Promise<HTMLImageElement> {
+  const src = resolveSpriteSrc(slug, emotion, options);
+  const cached = imageCache.get(src);
+  if (cached && cached.complete) {
+    return Promise.resolve(cached);
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      imageCache.set(src, img);
+      resolve(img);
+    };
+    img.onerror = (err) => reject(err);
+    img.src = src;
+  });
+}
+
+/**
+ * Synchronous lookup for hot 60fps canvas render loops; kicks off background decode on cache miss.
+ */
+export function getCachedSpriteImage(
+  slug: SpriteSlug,
+  emotion: SpriteEmotion = 'sprint',
+  options: CaricatureOptions = {}
+): HTMLImageElement | null {
+  const src = resolveSpriteSrc(slug, emotion, options);
+  const cached = imageCache.get(src);
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    return cached;
+  }
+
+  if (typeof window !== 'undefined' && !imageCache.has(src)) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => imageCache.set(src, img);
+    img.src = src;
+    imageCache.set(src, img);
+  }
+
+  return null;
+}

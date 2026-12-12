@@ -1,0 +1,371 @@
+'use client';
+
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { Check, Copy, Download, RotateCcw, Sparkles, X } from 'lucide-react';
+import { toast } from 'sonner';
+import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
+import { exportShareCardPng, type GatePlayResult } from '@/lib/canvasExporter';
+import { buildChallengeShareUrl } from '@/lib/urlCodec';
+import { BrandSprite, HardwareButton } from './ui/ConsolePrimitives';
+
+export function VerdictPlaybook({
+  brand,
+  verdict,
+  results,
+  onSaveCardEvent,
+  onRematch,
+  onBackToLobby,
+  onOpenStudio,
+}: {
+  brand: BrandDefinition;
+  verdict: ExecutiveVerdict;
+  results: GatePlayResult[];
+  onSaveCardEvent: () => void;
+  onRematch: () => void;
+  onBackToLobby: () => void;
+  onOpenStudio: () => void;
+}) {
+  const [cardFormat, setCardFormat] = useState<'ig' | 'linkedin'>('ig');
+  const [exporting, setExporting] = useState(false);
+  const [exportedImageUrl, setExportedImageUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const emotion = verdict.score >= 3 ? 'hyped' : verdict.score === 2 ? 'sprint' : 'panicked';
+
+  const handleSaveAndShare = async () => {
+    setExporting(true);
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const challengeUrl = buildChallengeShareUrl({
+        origin,
+        brand,
+        score: verdict.score,
+      });
+
+      const exported = await exportShareCardPng({
+        format: cardFormat,
+        brand,
+        verdict,
+        results,
+      });
+      setExportedImageUrl(exported.dataUrl);
+
+      // Trigger PNG download
+      const a = document.createElement('a');
+      a.href = exported.dataUrl;
+      a.download = exported.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      // Auto-copy challenge URL
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
+        setCopiedLink(true);
+      }
+
+      onSaveCardEvent();
+      toast.success(`Card saved! Tag ${brand.handle} + @jammie.ai`, {
+        description: 'Challenge link copied—paste it as your IG Link Sticker.',
+      });
+    } catch {
+      toast.error('Could not export card—long-press the preview image instead.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleCopyOnly = async () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const challengeUrl = buildChallengeShareUrl({ origin, brand, score: verdict.score });
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
+      setCopiedLink(true);
+      toast.success('Challenge link copied!');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Console Winner Header */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+        className="rounded-[18px] bg-[var(--console-ink)] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] space-y-1.5"
+      >
+        <div className="flex items-center justify-between font-mono-hud text-[10px]">
+          <span className="text-[var(--mint)] font-bold">● SYS // RUN COMPLETE</span>
+          <span className="font-bold" style={{ color: verdict.badgeColor }}>
+            {verdict.score}/4 GATES
+          </span>
+        </div>
+        <h2 className="font-display font-extrabold text-xl leading-tight tracking-tight">
+          {verdict.title}
+        </h2>
+        <p className="text-xs text-[#CBD5E1]">{verdict.shareHook}</p>
+      </motion.div>
+
+      {/* Winner-Only Perk Reveal (Slot #7 Brands when 4/4) */}
+      {brand.perkCode && verdict.score === 4 && (
+        <div className="rounded-[16px] bg-[#FFFBEB] border-[2.5px] border-[var(--console-ink)] p-3 space-y-1.5 shadow-[0_4px_0_#111114]">
+          <div className="font-mono-hud text-[10px] font-bold text-[#9A5200] flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5" />
+            4/4 CEO WINNER PERK UNLOCKED
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono-hud text-base font-extrabold tracking-wider bg-[var(--console-ink)] text-[#FACC15] px-2.5 py-1 rounded-lg">
+              {brand.perkCode}
+            </span>
+            {brand.storeUrl && (
+              <a
+                href={brand.storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-hud text-xs font-bold underline text-[var(--jam)]"
+              >
+                Redeem at Store →
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2-Tab Card Switcher */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setCardFormat('ig');
+            setExportedImageUrl(null);
+          }}
+          className={`console-bevel py-2 rounded-xl font-mono-hud text-[11px] font-bold ${
+            cardFormat === 'ig'
+              ? 'bg-[var(--jam)] text-white'
+              : 'bg-[var(--console-surface)] text-[var(--console-ink)]'
+          }`}
+        >
+          ● 9:16 IG STORY
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCardFormat('linkedin');
+            setExportedImageUrl(null);
+          }}
+          className={`console-bevel py-2 rounded-xl font-mono-hud text-[11px] font-bold ${
+            cardFormat === 'linkedin'
+              ? 'bg-[var(--jam)] text-white'
+              : 'bg-[var(--console-surface)] text-[var(--console-ink)]'
+          }`}
+        >
+          ● 4:5 LINKEDIN
+        </button>
+      </div>
+
+      {/* Live Cartridge Share Card Preview */}
+      {cardFormat === 'ig' ? (
+        <div className="rounded-[20px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_5px_0_#111114] space-y-2.5">
+          <div className="flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)]">
+            <span className="flex items-center gap-1.5 font-bold text-[var(--console-ink)]">
+              <span className="w-2 h-2 rounded-full bg-[var(--jam)]" />
+              {brand.romCode} // IG STORY CARD
+            </span>
+            <span className="font-bold text-[var(--jam)]">{verdict.shortTier}</span>
+          </div>
+
+          <div className="rounded-2xl bg-[#0B0B0F] text-[#F6F3EC] border-[2px] border-[var(--console-ink)] p-4 text-center space-y-3 relative overflow-hidden">
+            <div
+              className="w-36 h-36 rounded-full blur-2xl opacity-25 mx-auto absolute left-1/2 -translate-x-1/2 top-4"
+              style={{ backgroundColor: brand.accentColor }}
+            />
+            <div className="relative z-10 flex flex-col items-center space-y-2">
+              <BrandSprite
+                slug={brand.mascotSlug}
+                emotion={emotion}
+                accentColor={brand.accentColor}
+                alt={brand.name}
+                className="w-24 h-24"
+              />
+              <div
+                className="font-mono-hud text-[11px] font-extrabold px-3 py-0.5 rounded-full text-[#111114]"
+                style={{ backgroundColor: verdict.badgeColor }}
+              >
+                {verdict.score}/4 · {verdict.shortTier}
+              </div>
+              <div className="font-display font-extrabold text-lg leading-tight">
+                {verdict.title}
+              </div>
+              <div
+                className="w-full rounded-xl border-2 border-dashed py-2 px-2.5 font-mono-hud text-[10px] font-bold"
+                style={{ borderColor: brand.accentColor }}
+              >
+                DROP IG LINK STICKER HERE → BEAT MY {verdict.score}/4
+              </div>
+            </div>
+          </div>
+
+          {/* Uncroppable Metallic Barcode Seal */}
+          <div className="rounded-lg bg-[#E5E7EB] border-[2px] border-[var(--console-ink)] px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono-hud text-[10px] font-bold">
+            <span className="tracking-tighter">║║│║│║│</span>
+            <span className="truncate">MADE WITH JAMMIE · JOIN THE WAITLIST</span>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-[20px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-4 shadow-[0_5px_0_#111114] space-y-3">
+          <div className="flex items-center justify-between font-mono-hud text-[10px] pb-2 border-b-2 border-[var(--console-ink)]">
+            <span className="font-bold">RUN MY BRAND // {brand.name}</span>
+            <span className="font-bold text-[var(--jam)]">{verdict.score}/4 GATES</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <BrandSprite
+              slug={brand.mascotSlug}
+              emotion={emotion}
+              accentColor={brand.accentColor}
+              alt={brand.name}
+              className="w-16 h-16 shrink-0"
+            />
+            <div>
+              <div className="font-mono-hud text-[10px] font-bold text-[var(--jam)]">
+                VERDICT · {verdict.shortTier}
+              </div>
+              <div className="font-display font-extrabold text-base leading-tight">
+                {verdict.title}
+              </div>
+            </div>
+          </div>
+          <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1.5 text-xs">
+            {results.slice(0, 2).map((r) => (
+              <div key={r.gate.id} className="leading-snug">
+                <span className="font-mono-hud text-[10px] font-bold mr-1.5">
+                  {r.isCorrect ? '✓' : '✕'} {r.gate.dimensionLabel}:
+                </span>
+                <span className="font-editorial italic text-[13px]">{r.gate.founderTip}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between font-mono-hud text-[10px] pt-1">
+            <span className="font-bold">Made with Jammie. Join the waitlist.</span>
+            <span className="text-[var(--jam)] font-bold">jammie.ai</span>
+          </div>
+        </div>
+      )}
+
+      {/* Save + Copy + Rematch Actions */}
+      <div className="space-y-2">
+        <HardwareButton
+          onClick={handleSaveAndShare}
+          disabled={exporting}
+          variant="crimson"
+          className="w-full"
+        >
+          <Download className="w-4 h-4" />
+          <span>{exporting ? 'RENDERING HIGH-DPI PNG...' : 'SAVE CARD & COPY CHALLENGE LINK'}</span>
+        </HardwareButton>
+
+        <div className="grid grid-cols-2 gap-2">
+          <HardwareButton onClick={onRematch} variant="ink">
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{verdict.score < 4 ? 'REMATCH 4/4' : 'RUN AGAIN'}</span>
+          </HardwareButton>
+          <HardwareButton onClick={handleCopyOnly} variant="cream">
+            <Copy className="w-3.5 h-3.5" />
+            <span>{copiedLink ? 'LINK COPIED!' : 'COPY LINK'}</span>
+          </HardwareButton>
+        </div>
+
+        <p className="text-center font-mono-hud text-[10px] text-[var(--console-muted)]">
+          Tag <strong className="text-[var(--console-ink)]">{brand.handle}</strong> +{' '}
+          <strong className="text-[var(--jam)]">@jammie.ai</strong> on Stories
+        </p>
+      </div>
+
+      {/* Live Long-Pressable <img> Fallback for Instagram In-App Browser */}
+      {exportedImageUrl && (
+        <div className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1.5 text-center">
+          <div className="font-mono-hud text-[10px] font-bold text-[var(--jam)]">
+            ON INSTAGRAM IN-APP BROWSER? LONG-PRESS IMAGE TO SAVE
+          </div>
+          <img
+            src={exportedImageUrl}
+            alt="Exported Share Card"
+            className="w-44 mx-auto rounded-lg border border-[var(--console-ink)]"
+          />
+        </div>
+      )}
+
+      {/* Full 4-Gate Right-vs-Wrong Founder Playbook */}
+      <section className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="font-mono-hud text-[11px] font-bold uppercase tracking-wider">
+            4-GATE FOUNDER PLAYBOOK
+          </h3>
+          <button
+            type="button"
+            onClick={onBackToLobby}
+            className="font-mono-hud text-[10px] font-bold text-[var(--jam)] underline"
+          >
+            TRY ANOTHER BRAND
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {results.map((item, idx) => {
+            const picked = item.gate.options[item.pickedIndex];
+            const right = item.gate.options.find((o) => o.kind === 'correct');
+            return (
+              <div
+                key={item.gate.id}
+                className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-hud text-[10px] font-bold">
+                    G{idx + 1} · {item.gate.dimensionLabel.toUpperCase()}
+                  </span>
+                  <span
+                    className={`font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded-full border border-[var(--console-ink)] flex items-center gap-1 ${
+                      item.isCorrect
+                        ? 'bg-[#A7F3D0] text-[#064E3B]'
+                        : 'bg-[#FECACA] text-[#7F1D1D]'
+                    }`}
+                  >
+                    {item.isCorrect ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                    {item.isCorrect ? '+1 ON-BRAND' : '0 · MISSED'}
+                  </span>
+                </div>
+
+                <div className="font-semibold leading-snug">{item.gate.crisis}</div>
+
+                <div className="grid grid-cols-1 gap-1 pt-0.5 font-mono-hud text-[11px]">
+                  <div>
+                    <span className="text-[var(--console-muted)]">Your pick: </span>
+                    <span className={item.isCorrect ? 'font-bold text-[#065F46]' : 'font-bold text-[var(--jam)]'}>
+                      {picked?.label}
+                    </span>
+                  </div>
+                  {!item.isCorrect && right && (
+                    <div>
+                      <span className="text-[var(--console-muted)]">Right call (+1): </span>
+                      <span className="font-bold text-[#065F46]">{right.label}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="font-editorial italic text-[13px] text-[var(--console-muted)] border-t border-[var(--console-ink)]/15 pt-1">
+                  “{item.gate.founderTip}”
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {!brand.isCustom && (
+          <HardwareButton onClick={onOpenStudio} variant="cream" className="w-full mt-1">
+            <span>NOW PUT YOUR OWN BRAND ON THE TRACK (25s) →</span>
+          </HardwareButton>
+        )}
+      </section>
+    </div>
+  );
+}

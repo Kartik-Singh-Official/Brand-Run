@@ -1,0 +1,134 @@
+'use client';
+
+import React from 'react';
+import { motion } from 'motion/react';
+import { ArrowLeft, Play, Swords } from 'lucide-react';
+import type { BrandDefinition } from '@/data/iconicBrands';
+import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
+
+export function BrandBrief({
+  brand,
+  referralChallenge,
+  onStartRun,
+  onBack,
+}: {
+  brand: BrandDefinition;
+  referralChallenge?: { by: string; score: number } | null;
+  onStartRun: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="px-3.5 py-4 flex-1 flex flex-col justify-between gap-4">
+      <div className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="console-bevel h-9 px-3 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>DECK</span>
+          </button>
+          <span className="font-mono-hud text-[11px] font-bold px-2.5 py-1 rounded-full bg-[var(--console-surface)] border border-[var(--console-ink)]">
+            {brand.romCode} · {brand.handle}
+          </span>
+        </div>
+
+        {/* Inbound Referral Challenge Header */}
+        {referralChallenge && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-xl bg-[var(--jam)] text-white border-[2.5px] border-[var(--console-ink)] p-3 flex items-center gap-2.5 shadow-[0_4px_0_#111114]"
+          >
+            <Swords className="w-5 h-5 shrink-0" />
+            <div className="text-xs leading-snug">
+              <div className="font-mono-hud font-bold uppercase text-[10px] opacity-90">
+                DIRECT FRIEND CHALLENGE
+              </div>
+              <div className="font-bold">
+                {referralChallenge.by} scored {referralChallenge.score}/4 — Think you can beat it?
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* CRT Mascot Spotlight */}
+        <CrtScreen className="p-4 text-center space-y-2.5">
+          <div className="flex items-center justify-between font-mono-hud text-[10px]">
+            <span className="text-[var(--mint)] font-bold">● 3-SECOND BRIEF</span>
+            <span className="text-[#CBD5E1]">READY IN GATE 1</span>
+          </div>
+
+          <div className="relative h-[132px] flex items-center justify-center">
+            <div
+              className="absolute w-28 h-28 rounded-full blur-2xl opacity-35"
+              style={{ backgroundColor: brand.accentColor }}
+            />
+            <motion.div
+              animate={{ y: [0, -5, 0] }}
+              transition={{ duration: 0.75, repeat: Infinity, ease: 'easeInOut' }}
+              className="relative z-10"
+            >
+              <BrandSprite
+                slug={brand.mascotSlug}
+                emotion="sprint"
+                accentColor={brand.accentColor}
+                alt={brand.name}
+                className="w-28 h-28"
+              />
+            </motion.div>
+          </div>
+
+          <h2 className="font-display font-extrabold text-2xl tracking-tight text-[#F6F3EC]">
+            {brand.name}
+          </h2>
+          <p className="text-[11px] font-mono-hud text-[#9CA3AF]">
+            Outrun GENERIC AI SLOP across 4 gates · 6s per call
+          </p>
+        </CrtScreen>
+
+        {/* 3-Bullet Brand Brain Cheat Sheet */}
+        <div className="bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] rounded-[16px] p-3.5 space-y-2.5 shadow-[0_4px_0_#111114]">
+          <div className="font-mono-hud text-[10px] font-bold uppercase tracking-wider text-[var(--console-muted)]">
+            MEMORIZE BEFORE YOU RUN
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex items-start gap-2">
+              <span className="font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--console-ink)] text-[#F6F3EC] shrink-0 mt-0.5">
+                FOR
+              </span>
+              <span className="font-semibold leading-snug">{brand.brief.forWho}</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <span
+                className="font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded text-[var(--console-ink)] border border-[var(--console-ink)] shrink-0 mt-0.5"
+                style={{ backgroundColor: brand.accentColor }}
+              >
+                VOICE
+              </span>
+              <span className="font-semibold leading-snug">{brand.brief.voice}</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--jam-signal)] text-white shrink-0 mt-0.5">
+                ENEMY
+              </span>
+              <span className="font-semibold leading-snug">{brand.brief.enemy}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tactile Launch Button */}
+      <div className="space-y-1.5 pt-1">
+        <HardwareButton onClick={onStartRun} variant="crimson" className="w-full py-3.5 text-sm">
+          <Play className="w-4 h-4 fill-current" />
+          <span>START 25s RUN →</span>
+        </HardwareButton>
+        <p className="text-center font-mono-hud text-[10px] text-[var(--console-muted)]">
+          SWIPE, TAP LANE CARDS, OR PRESS ← ↑ → / A W D
+        </p>
+      </div>
+    </div>
+  );
+}

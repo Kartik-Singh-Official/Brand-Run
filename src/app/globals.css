@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "../styles/theme.css";
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    background-color: #16161B;
+    color: var(--console-ink);
+  }
+
+  body {
+    font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #16161B;
+    color: var(--console-ink);
+    min-height: 100dvh;
+    margin: 0;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-syne), sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-hud {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Console Cartridge & Hardware Button Mechanics */
+.console-bevel {
+  border: var(--console-border-w) solid var(--console-ink);
+  box-shadow: var(--console-shadow-resting);
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.console-bevel:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: var(--console-shadow-pressed);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-bevel:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .console-bevel:active:not(:disabled) {
+    transform: translateY(3px);
+  }
+}
+
+/* Subtle CRT Scanlines inside the recessed 2D Runner Viewport */
+.crt-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Speaker Grille Dots */
+.speaker-dots {
+  background-image: radial-gradient(var(--console-ink) 1.5px, transparent 1.5px);
+  background-size: 7px 7px;
+}
+
+/* Custom thin horizontal scrollbars for Challenger Strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+}

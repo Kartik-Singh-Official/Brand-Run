@@ -1,0 +1,259 @@
+'use client';
+
+import React, { useState } from 'react';
+import { ArrowLeft, Cpu, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
+import { SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/iconicBrands';
+import type { ArchetypeSlug } from '@/lib/caricatureSvg';
+import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
+
+const PRESET_COLORS = ['#D7192F', '#D97706', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
+
+export function CustomBrandStudio({
+  onCreated,
+  onBack,
+}: {
+  onCreated: (brand: BrandDefinition) => void;
+  onBack: () => void;
+}) {
+  const [mascotBody, setMascotBody] = useState<ArchetypeSlug>('coffee-cup');
+  const [accentColor, setAccentColor] = useState('#D97706');
+  const [brandName, setBrandName] = useState('');
+  const [pitch, setPitch] = useState('');
+  const [storeUrl, setStoreUrl] = useState('');
+  const [perkCode, setPerkCode] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [scanStep, setScanStep] = useState(0);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!brandName.trim()) {
+      toast.error('Enter your brand name first');
+      return;
+    }
+
+    setScanning(true);
+    setScanStep(1);
+    const stepTimer = setInterval(() => {
+      setScanStep((s) => (s < 3 ? s + 1 : 3));
+    }, 950);
+
+    try {
+      const res = await fetch('/api/generate-brand', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brandName: brandName.trim(),
+          pitch: pitch.trim(),
+          mascotBody,
+          accentColor,
+          storeUrl: storeUrl.trim() || undefined,
+          perkCode: perkCode.trim() || undefined,
+        }),
+      });
+
+      const data = (await res.json()) as { brand?: BrandDefinition; error?: string };
+      if (!res.ok || !data.brand) {
+        throw new Error(data.error || 'Generation failed');
+      }
+
+      // Give user a crisp moment to read the Cold-Read scan before entering Brief
+      setTimeout(() => {
+        clearInterval(stepTimer);
+        setScanning(false);
+        onCreated(data.brand!);
+      }, 1200);
+    } catch {
+      clearInterval(stepTimer);
+      setScanning(false);
+      toast.error('Could not mint your brand right now—try again.');
+    }
+  };
+
+  return (
+    <div className="px-3.5 py-3.5 space-y-3.5 pb-8">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBack}
+          className="console-bevel h-9 px-3 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>DECK</span>
+        </button>
+        <span className="font-mono-hud text-[10px] font-bold px-2.5 py-1 rounded-full bg-[var(--jam)] text-white border border-[var(--console-ink)]">
+          SLOT #07 · CUSTOM STUDIO
+        </span>
+      </div>
+
+      {/* Live Mascot Preview / Cold-Read Scanner */}
+      <CrtScreen className="p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between font-mono-hud text-[10px]">
+          <span className="text-[var(--mint)] font-bold">
+            {scanning ? '● COLD-READ BRAND BRAIN SCAN...' : '● MASCOT PREVIEW'}
+          </span>
+          <span className="text-[var(--amber)] font-bold">GEMINI 2.5 FLASH</span>
+        </div>
+
+        <div className="flex items-center gap-3.5">
+          <div className="w-20 h-20 rounded-xl bg-[#16181F] border border-[#2A2E39] flex items-center justify-center shrink-0">
+            <BrandSprite
+              slug={mascotBody}
+              emotion={scanning ? 'hyped' : 'sprint'}
+              accentColor={accentColor}
+              alt={brandName || 'Custom Mascot'}
+              className="w-16 h-16"
+            />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="font-display font-extrabold text-lg truncate">
+              {brandName.trim() || 'YOUR BRAND NAME'}
+            </div>
+            {scanning ? (
+              <div className="space-y-1 font-mono-hud text-[10px] text-[#CBD5E1]">
+                <div className={scanStep >= 1 ? 'text-[var(--mint)]' : 'opacity-40'}>
+                  ✓ Mapping Target Buyer DNA...
+                </div>
+                <div className={scanStep >= 2 ? 'text-[var(--amber)]' : 'opacity-40'}>
+                  ✓ Flagging AI Slop Clichés to Kill...
+                </div>
+                <div className={scanStep >= 3 ? 'text-white' : 'opacity-40'}>
+                  ✓ Minting 4 Bullet-Time Gates...
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                Pick a caricature body, color &amp; 1-line pitch—we generate 4 custom gates in seconds.
+              </p>
+            )}
+          </div>
+        </div>
+      </CrtScreen>
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        {/* 8 Mascot Archetypes */}
+        <div className="bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] rounded-[16px] p-3 space-y-2 shadow-[0_4px_0_#111114]">
+          <div className="font-mono-hud text-[10px] font-bold uppercase text-[var(--console-muted)]">
+            1. PICK MASCOT BODY (8 ARCHETYPES)
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {SLOT7_ARCHETYPES.map((arch) => {
+              const active = mascotBody === arch.slug;
+              return (
+                <button
+                  key={arch.slug}
+                  type="button"
+                  onClick={() => {
+                    setMascotBody(arch.slug);
+                    setAccentColor(arch.defaultColor);
+                  }}
+                  className={`rounded-xl p-1.5 border-[2px] flex flex-col items-center gap-1 transition-transform active:scale-95 ${
+                    active
+                      ? 'bg-[var(--console-ink)] text-white border-[var(--console-ink)]'
+                      : 'bg-[var(--console-bg)] text-[var(--console-ink)] border-transparent'
+                  }`}
+                >
+                  <BrandSprite
+                    slug={arch.slug}
+                    accentColor={active ? accentColor : arch.defaultColor}
+                    alt={arch.label}
+                    className="w-10 h-10"
+                  />
+                  <span className="font-mono-hud text-[9px] font-bold leading-none truncate w-full text-center">
+                    {arch.label.split(' ')[0]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Color Swatches */}
+          <div className="flex items-center justify-between pt-1.5 border-t border-[var(--console-ink)]/15">
+            <span className="font-mono-hud text-[10px] font-bold text-[var(--console-muted)]">
+              TRACK ACCENT
+            </span>
+            <div className="flex items-center gap-1.5">
+              {PRESET_COLORS.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  aria-label={`Color ${hex}`}
+                  onClick={() => setAccentColor(hex)}
+                  className={`w-6 h-6 rounded-full border-2 ${
+                    accentColor === hex ? 'border-[var(--console-ink)] scale-110' : 'border-transparent'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Brand Name & Pitch */}
+        <div className="bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] rounded-[16px] p-3 space-y-2.5 shadow-[0_4px_0_#111114]">
+          <div>
+            <label className="block font-mono-hud text-[10px] font-bold text-[var(--console-muted)] mb-1">
+              2. BRAND NAME *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={32}
+              value={brandName}
+              onChange={(e) => setBrandName(e.target.value)}
+              placeholder="e.g. Kopi House"
+              className="w-full rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] px-3 py-2 text-base font-semibold outline-none focus:border-[var(--jam)]"
+            />
+          </div>
+
+          <div>
+            <label className="block font-mono-hud text-[10px] font-bold text-[var(--console-muted)] mb-1">
+              3. 1-LINE PITCH OR URL
+            </label>
+            <input
+              type="text"
+              maxLength={140}
+              value={pitch}
+              onChange={(e) => setPitch(e.target.value)}
+              placeholder="Small-batch South Indian filter coffee in cans"
+              className="w-full rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] px-3 py-2 text-base outline-none focus:border-[var(--jam)]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <div>
+              <label className="block font-mono-hud text-[10px] font-bold text-[var(--console-muted)] mb-1">
+                STORE URL (OPT)
+              </label>
+              <input
+                type="url"
+                value={storeUrl}
+                onChange={(e) => setStoreUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] px-2.5 py-2 text-base outline-none focus:border-[var(--jam)]"
+              />
+            </div>
+            <div>
+              <label className="block font-mono-hud text-[10px] font-bold text-[var(--console-muted)] mb-1">
+                4/4 PERK CODE (OPT)
+              </label>
+              <input
+                type="text"
+                maxLength={16}
+                value={perkCode}
+                onChange={(e) => setPerkCode(e.target.value.toUpperCase())}
+                placeholder="CEO10"
+                className="w-full rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] px-2.5 py-2 text-base font-mono-hud uppercase outline-none focus:border-[var(--jam)]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <HardwareButton type="submit" disabled={scanning} variant="crimson" className="w-full py-3.5">
+          {scanning ? <Cpu className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          <span>{scanning ? 'MINTING BRAND TRACK...' : 'MINT MY 25s BRAND RUN →'}</span>
+        </HardwareButton>
+      </form>
+    </div>
+  );
+}
