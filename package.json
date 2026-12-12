@@ -10,8 +10,6 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.120.0",
     "@zzfx-studio/zzfxm": "^0.1.5",
     "lucide-react": "^1.91.0",
@@ -22,7 +20,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "three": "^0.187.0",
     "zzfx": "^1.4.0"
   },
   "devDependencies": {
@@ -30,7 +27,6 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.187.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.8.0"
   }

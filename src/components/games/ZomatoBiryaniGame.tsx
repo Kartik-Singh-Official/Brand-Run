@@ -104,6 +104,9 @@ export function ZomatoBiryaniGame({
   const beginRun = useCallback(async () => {
     const ctrl = controllerRef.current;
     if (!ctrl) return;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     audioSynth.unlock();
     setPaused(false);
     setScreen('playing');
@@ -142,7 +145,7 @@ export function ZomatoBiryaniGame({
 
   return (
     <div
-      className="relative w-full min-h-[100dvh] md:min-h-[820px] h-[100dvh] md:h-[min(90dvh,840px)] bg-[#0B0D22] text-[#EAF2FF] overflow-hidden select-none"
+      className="relative flex-1 min-h-0 w-full h-[calc(100dvh-env(safe-area-inset-bottom,0px))] md:min-h-[820px] md:h-[min(90dvh,840px)] bg-[#0B0D22] text-[#EAF2FF] overflow-hidden select-none"
       style={{ fontFamily: 'var(--font-baloo), "Baloo 2", sans-serif' }}
     >
       {/* Live Pseudo-3D Monsoon Delivery Canvas Mount */}

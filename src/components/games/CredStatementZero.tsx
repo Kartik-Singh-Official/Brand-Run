@@ -175,6 +175,13 @@ export function CredStatementZero({
     []
   );
 
+  // Clear active reaction timer on unmount to prevent post-unmount state updates
+  useEffect(() => {
+    return () => {
+      if (reactionTimeoutRef.current) clearTimeout(reactionTimeoutRef.current);
+    };
+  }, []);
+
   // Cycle CRED Sprite Quote Shower lines naturally while active
   useEffect(() => {
     if (paused) return;

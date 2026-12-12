@@ -1197,6 +1197,16 @@ export function mountBiryaniRun(
   window.addEventListener('deviceorientation', onDeviceOrientation, true);
 
   function onKeyDown(e: KeyboardEvent) {
+    if (
+      state.phase === 'playing' &&
+      !isPaused &&
+      (e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'Space')
+    ) {
+      e.preventDefault();
+    }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyLeft = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keyRight = true;
     if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') keyBrake = true;
@@ -1206,8 +1216,24 @@ export function mountBiryaniRun(
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keyRight = false;
     if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') keyBrake = false;
   }
+  function clearAllInputs() {
+    keyLeft = false;
+    keyRight = false;
+    keyBrake = false;
+    touchLeft = false;
+    touchRight = false;
+    touchBrake = false;
+    for (const k of Object.keys(activePointers)) delete activePointers[Number(k)];
+  }
+  function onVisibilityChange() {
+    if (document.hidden && state.phase === 'playing' && !isPaused) {
+      clearAllInputs();
+      sound.updateLoop(false, state.speedFactor, state.rainLevel);
+    }
+  }
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   function updateTouchFromPointers() {
     touchLeft = false;
@@ -2656,11 +2682,14 @@ export function mountBiryaniRun(
 
   function reset() {
     isPaused = false;
+    clearAllInputs();
     resetRunState();
   }
 
   function setPaused(p: boolean) {
+    if (p && state.phase !== 'playing') return;
     isPaused = p;
+    if (p) clearAllInputs();
     if (!p) lastFrameTime = performance.now();
     sound.updateLoop(state.phase === 'playing' && !isPaused, state.speedFactor, state.rainLevel);
   }
@@ -2675,6 +2704,7 @@ export function mountBiryaniRun(
     window.removeEventListener('deviceorientation', onDeviceOrientation, true);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     window.removeEventListener('resize', handleResize);
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
