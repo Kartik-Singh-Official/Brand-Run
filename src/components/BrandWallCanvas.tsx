@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import type { LaneIndex } from '@/data/iconicBrands';
+import type { GateDimension, LaneIndex } from '@/data/iconicBrands';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { getCachedSpriteImage } from '@/lib/spriteResolver';
 import { WALL_STYLES, type GameState, type WallType } from '@/engine/brandWallsTypes';
+import {
+  BrandCityRenderer,
+  getBrandCityTheme,
+  resolveWorldZone,
+} from '@/engine/brandCityWorld';
 
 export interface CanvasImpactBurst {
   id: number;
@@ -21,6 +26,7 @@ export interface BrandWallCanvasProps {
   gameState: GameState;
   activeLane: LaneIndex;
   wallType: WallType;
+  dimension: GateDimension;
   wallIndex: number;
   combo: number;
   approachProgressRef: React.MutableRefObject<number>;
@@ -61,13 +67,13 @@ interface GhostFrame {
   alpha: number;
 }
 
-const MAX_SHARDS = 48;
-const MAX_SPARKS = 44;
+const MAX_SHARDS = 56;
+const MAX_SPARKS = 56;
 
 function laneXAtY(lane: number, y: number, w: number, h: number): { x: number; laneW: number } {
-  const horizonY = h * 0.22;
+  const horizonY = h * 0.24;
   const t = Math.max(0, Math.min(1, (y - horizonY) / Math.max(1, h - horizonY)));
-  const roadW = w * (0.28 + t * 0.7);
+  const roadW = w * (0.3 + t * 0.66);
   const left = (w - roadW) / 2;
   const laneW = roadW / 3;
   return { x: left + (lane + 0.5) * laneW, laneW };
@@ -79,18 +85,25 @@ export function BrandWallCanvas({
   gameState,
   activeLane,
   wallType,
+  dimension,
   wallIndex,
   combo,
   approachProgressRef,
   impactBurst,
 }: BrandWallCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cityRef = useRef<BrandCityRenderer | null>(null);
+  if (!cityRef.current) {
+    cityRef.current = new BrandCityRenderer();
+  }
+
   const stateRef = useRef({
     mascotSlug,
     accentColor,
     gameState,
     activeLane,
     wallType,
+    dimension,
     wallIndex,
     combo,
   });
@@ -101,6 +114,7 @@ export function BrandWallCanvas({
     gameState,
     activeLane,
     wallType,
+    dimension,
     wallIndex,
     combo,
   };
@@ -152,11 +166,6 @@ export function BrandWallCanvas({
       color: '#FACC15',
       life: 0,
       maxLife: 1,
-    })),
-    ambientStars: Array.from({ length: 18 }, (_, i) => ({
-      laneFrac: (i % 6) / 6,
-      depth: (i * 0.055) % 1,
-      side: i % 2 === 0 ? -1 : 1,
     })),
   });
 
@@ -212,20 +221,23 @@ export function BrandWallCanvas({
         spawned++;
       }
 
-      // Burst sparks
+      // Burst sparks + Boss finish-line multicolor confetti fountain!
+      const isBoss = impactBurst.wallType === 'boss';
+      const confettiPalette = ['#10B981', '#FACC15', '#E63946', '#38BDF8', '#EC4899'];
       let sCount = 0;
-      for (let i = 0; i < fx.sparks.length && sCount < 24; i++) {
+      const targetSparks = isBoss ? 48 : 26;
+      for (let i = 0; i < fx.sparks.length && sCount < targetSparks; i++) {
         const sp = fx.sparks[i];
         sp.active = true;
-        sp.x = impactX;
-        sp.y = playerY - 24;
+        sp.x = isBoss ? w * (0.15 + Math.random() * 0.7) : impactX;
+        sp.y = isBoss ? h * 0.25 + Math.random() * 90 : playerY - 24;
         const a = Math.random() * Math.PI * 2;
-        const spd = 90 + Math.random() * 190;
+        const spd = (isBoss ? 140 : 90) + Math.random() * 210;
         sp.vx = Math.cos(a) * spd;
-        sp.vy = Math.sin(a) * spd - 40;
-        sp.size = 2.5 + Math.random() * 3.5;
-        sp.color = sCount % 2 === 0 ? '#10B981' : '#FACC15';
-        sp.maxLife = 0.55 + Math.random() * 0.2;
+        sp.vy = Math.sin(a) * spd - (isBoss ? 110 : 40);
+        sp.size = isBoss ? 3.5 + Math.random() * 4 : 2.5 + Math.random() * 3.5;
+        sp.color = isBoss ? confettiPalette[sCount % confettiPalette.length] : sCount % 2 === 0 ? '#10B981' : '#FACC15';
+        sp.maxLife = isBoss ? 0.95 : 0.55 + Math.random() * 0.2;
         sp.life = sp.maxLife;
         sCount++;
       }
@@ -278,6 +290,9 @@ export function BrandWallCanvas({
       const s = stateRef.current;
       const fx = fxRef.current;
       const wallStyle = WALL_STYLES[s.wallType];
+      const zone = resolveWorldZone(s.wallIndex, s.dimension, s.wallType);
+      const brandTheme = getBrandCityTheme(s.mascotSlug, s.accentColor);
+      const city = cityRef.current!;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth || 360;
@@ -295,20 +310,24 @@ export function BrandWallCanvas({
       const velocityX = (fx.laneX - fx.prevLaneX) / Math.max(dt, 0.001);
       const leanRad = reducedMotion ? 0 : Math.max(-0.26, Math.min(0.26, velocityX * 0.036));
 
-      // Speed shifts cleanly by gameplay state
+      // World forward speed adapts gracefully during decision reading vs dash impact
       const isActiveDash = s.gameState === 'DECISION_LOCKED' || s.gameState === 'WALL_BREAKING';
       const isPausedImpact = s.gameState === 'WALL_COLLISION' || s.gameState === 'FEEDBACK';
+      const isSlowReading = s.gameState === 'WALL_APPROACHING' || s.gameState === 'FINAL_CHALLENGE';
       const trackSpeed = reducedMotion
         ? 0
         : isActiveDash
-          ? 520
+          ? 560
           : isPausedImpact
-            ? 35
+            ? 30
             : s.gameState === 'COUNTDOWN'
-              ? 140
-              : 270 + s.combo * 18;
+              ? 180
+              : isSlowReading
+                ? 240 + s.combo * 14
+                : 330 + s.combo * 18;
 
       fx.scrollOffset = (fx.scrollOffset + trackSpeed * dt) % 64;
+      city.step(dt, trackSpeed, reducedMotion);
 
       if (fx.shakeTime > 0) fx.shakeTime = Math.max(0, fx.shakeTime - dt);
       if (fx.flashAlpha > 0) fx.flashAlpha = Math.max(0, fx.flashAlpha - dt * 1.4);
@@ -328,118 +347,24 @@ export function BrandWallCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Futuristic Stage Sky & Environmental Progression
-      const horizonY = h * 0.22;
-      ctx.fillStyle = '#07080C';
-      ctx.fillRect(0, 0, w, h);
-
-      const envTint =
-        s.wallType === 'boss'
-          ? 'rgba(212, 175, 55, 0.22)'
-          : s.wallType === 'crisis'
-            ? 'rgba(230, 57, 70, 0.22)'
-            : s.wallIndex >= 5
-              ? 'rgba(168, 85, 247, 0.16)'
-              : `${s.accentColor}20`;
-
-      const skyGlow = ctx.createRadialGradient(w / 2, horizonY, 10, w / 2, horizonY, w * 0.8);
-      skyGlow.addColorStop(0, envTint);
-      skyGlow.addColorStop(1, 'transparent');
-      ctx.fillStyle = skyGlow;
-      ctx.fillRect(0, 0, w, h);
-
-      // Perspective horizon grid / distant skyline silhouette
-      ctx.strokeStyle = `${wallStyle.accentHex}26`;
-      ctx.lineWidth = 1;
-      for (let gx = -3; gx <= 3; gx++) {
-        ctx.beginPath();
-        ctx.moveTo(w / 2 + gx * 28, 0);
-        ctx.lineTo(w / 2 + gx * 78, horizonY);
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.moveTo(0, horizonY);
-      ctx.lineTo(w, horizonY);
-      ctx.strokeStyle = `${wallStyle.accentHex}55`;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // 2. Parallax Roadside Light Pylons & Speed Streaks
-      if (!reducedMotion) {
-        for (const st of fx.ambientStars) {
-          st.depth = (st.depth + dt * (isActiveDash ? 1.4 : 0.65)) % 1;
-          const p = st.depth * st.depth;
-          const sy = horizonY + p * (h - horizonY);
-          const roadHalf = (w * (0.28 + p * 0.7)) / 2;
-          const sx = w / 2 + st.side * (roadHalf + 14 + p * 26);
-          const pillarH = 6 + p * 28;
-          ctx.fillStyle = st.side < 0 ? `${wallStyle.accentHex}66` : 'rgba(246, 243, 236, 0.35)';
-          ctx.fillRect(sx - 2, sy - pillarH, 3 + p * 2, pillarH);
-        }
-      }
-
-      // 3. 3-Lane Perspective Track Corridor
-      const topL = w * 0.36;
-      const topR = w * 0.64;
-      const botL = w * 0.01;
-      const botR = w * 0.99;
-
-      // Dark asphalt track trapezoid
-      ctx.fillStyle = '#0D0F16';
-      ctx.beginPath();
-      ctx.moveTo(topL, horizonY);
-      ctx.lineTo(topR, horizonY);
-      ctx.lineTo(botR, h);
-      ctx.lineTo(botL, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Active lane neon beam glow
-      const laneTopL = topL + (s.activeLane / 3) * (topR - topL);
-      const laneTopR = topL + ((s.activeLane + 1) / 3) * (topR - topL);
-      const laneBotL = botL + (s.activeLane / 3) * (botR - botL);
-      const laneBotR = botL + ((s.activeLane + 1) / 3) * (botR - botL);
-
-      const beam = ctx.createLinearGradient(0, horizonY, 0, h);
-      beam.addColorStop(0, `${wallStyle.accentHex}0D`);
-      beam.addColorStop(0.65, `${wallStyle.accentHex}38`);
-      beam.addColorStop(1, `${wallStyle.accentHex}18`);
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(laneTopL, horizonY);
-      ctx.lineTo(laneTopR, horizonY);
-      ctx.lineTo(laneBotR, h);
-      ctx.lineTo(laneBotL, h);
-      ctx.closePath();
-      ctx.fill();
-
-      // Outer crimson/brand rails
-      ctx.strokeStyle = wallStyle.accentHex;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(topL, horizonY);
-      ctx.lineTo(botL, h);
-      ctx.moveTo(topR, horizonY);
-      ctx.lineTo(botR, h);
-      ctx.stroke();
-
-      // Perspective dashed lane dividers
-      ctx.strokeStyle = 'rgba(246, 243, 236, 0.38)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([20, 22]);
-      ctx.lineDashOffset = -fx.scrollOffset;
-      for (const frac of [1 / 3, 2 / 3]) {
-        const tx = topL + frac * (topR - topL);
-        const bx = botL + frac * (botR - botL);
-        ctx.beginPath();
-        ctx.moveTo(tx, horizonY);
-        ctx.lineTo(bx, h);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
+      // LAYERS 1, 2, 3 & 4 TRACK BASE: 5-Layer 2.5D JAMMIE BRAND CITY World
+      const horizonY = h * 0.24;
+      const ap = Math.max(0, Math.min(1, approachProgressRef.current));
+      city.renderBackgroundAndTrack(
+        ctx,
+        w,
+        h,
+        now / 1000,
+        zone,
+        brandTheme,
+        s.activeLane,
+        s.wallType === 'boss',
+        ap,
+        fx.leapTime > 0,
+        reducedMotion
+      );
 
       // Ground shadow projected by the approaching wall onto the track
-      const ap = Math.max(0, Math.min(1, approachProgressRef.current));
       if (
         s.gameState === 'WALL_APPROACHING' ||
         s.gameState === 'FINAL_CHALLENGE' ||
@@ -563,6 +488,15 @@ export function BrandWallCanvas({
         ctx.restore();
       }
 
+      // Zone-matched environmental rim lighting aura behind the mascot
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = zone.rimLight;
+      ctx.beginPath();
+      ctx.arc(playerX, playerBaseY + extraY, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.save();
       ctx.translate(playerX, playerBaseY + extraY);
       ctx.rotate(leanRad + extraRot);
@@ -590,7 +524,10 @@ export function BrandWallCanvas({
         }
       }
 
-      // 5. Render Pooled Wall Fragments (Physical Shatter Destruction!)
+      // LAYER 5: Foreground Atmospheric Speed Streaks, Motes & Destruction Shards
+      city.renderForegroundAtmosphere(ctx, w, h, zone, isActiveDash || s.combo >= 3, reducedMotion);
+
+      // 5B. Render Pooled Wall Fragments (Physical Shatter Destruction!)
       for (let i = 0; i < fx.shards.length; i++) {
         const sh = fx.shards[i];
         if (!sh.active) continue;

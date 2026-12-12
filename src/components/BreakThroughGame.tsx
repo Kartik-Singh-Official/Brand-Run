@@ -7,6 +7,7 @@ import type { BrandDefinition, LaneIndex } from '@/data/iconicBrands';
 import { buildWallRunForBrand, computeWallVerdict } from '@/data/wallScenarios';
 import { BrandWallsEngine, type EngineSnapshot } from '@/engine/brandWallsEngine';
 import { WALL_STYLES, type WallRunSummary } from '@/engine/brandWallsTypes';
+import { resolveWorldZone } from '@/engine/brandCityWorld';
 import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
 import { recordPersonalBest } from '@/lib/localBestStorage';
@@ -261,6 +262,11 @@ export function BreakThroughGame({
 
   const currentWall = snap.currentWall;
   const wallStyle = currentWall ? WALL_STYLES[currentWall.wallType] : WALL_STYLES.standard;
+  const currentZone = resolveWorldZone(
+    snap.wallIndex,
+    currentWall?.dimension ?? 'buyer',
+    currentWall?.wallType ?? 'standard'
+  );
   const wallVisible =
     snap.state === 'WALL_APPROACHING' ||
     snap.state === 'FINAL_CHALLENGE' ||
@@ -381,12 +387,29 @@ export function BreakThroughGame({
             gameState={snap.state}
             activeLane={snap.selectedLane}
             wallType={currentWall?.wallType ?? 'standard'}
+            dimension={currentWall?.dimension ?? 'buyer'}
             wallIndex={snap.wallIndex}
             combo={snap.combo}
             approachProgressRef={approachRef}
             impactBurst={impactBurst}
           />
         </div>
+
+        {/* Sleek Zone Badge Pill at Bottom-Left of Runway (never overlaps Question or Wall Panels) */}
+        <motion.div
+          key={currentZone.id}
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.22 }}
+          className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-full bg-[#111114]/88 border px-2.5 py-0.5 font-mono-hud text-[9px] font-bold flex items-center gap-1.5 backdrop-blur-xs"
+          style={{ borderColor: currentZone.curbAccent, color: '#F6F3EC' }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: currentZone.curbAccent }}
+          />
+          <span>{currentZone.code}: {currentZone.name}</span>
+        </motion.div>
 
         {/* Countdown Overlay (3 · 2 · 1) */}
         {snap.state === 'COUNTDOWN' && (
