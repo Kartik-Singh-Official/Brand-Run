@@ -11,7 +11,28 @@ export interface SpriteAssetManifest {
   files: Record<string, string>;
 }
 
-const DEFAULT_MANIFEST: SpriteAssetManifest = { files: {} };
+const DEFAULT_MANIFEST: SpriteAssetManifest = {
+  files: {
+    'nothing/sprint': '/sprites/nothing/sprint.png',
+    'nothing/hyped': '/sprites/nothing/hyped.png',
+    'nothing/panicked': '/sprites/nothing/panicked.png',
+    'cred/sprint': '/sprites/cred/sprint.png',
+    'cred/hyped': '/sprites/cred/hyped.png',
+    'cred/panicked': '/sprites/cred/panicked.png',
+    'rapido/sprint': '/sprites/rapido/sprint.png',
+    'rapido/hyped': '/sprites/rapido/hyped.png',
+    'rapido/panicked': '/sprites/rapido/panicked.png',
+    'zomato/sprint': '/sprites/zomato/sprint.png',
+    'zomato/hyped': '/sprites/zomato/hyped.png',
+    'zomato/panicked': '/sprites/zomato/panicked.png',
+    'minimalist/sprint': '/sprites/minimalist/sprint.png',
+    'minimalist/hyped': '/sprites/minimalist/hyped.png',
+    'minimalist/panicked': '/sprites/minimalist/panicked.png',
+    'netflix/sprint': '/sprites/netflix/sprint.png',
+    'netflix/hyped': '/sprites/netflix/hyped.png',
+    'netflix/panicked': '/sprites/netflix/panicked.png',
+  },
+};
 let activeManifest: SpriteAssetManifest = DEFAULT_MANIFEST;
 let manifestLoadPromise: Promise<SpriteAssetManifest> | null = null;
 const imageCache = new Map<string, HTMLImageElement>();
@@ -36,7 +57,12 @@ export async function syncSpriteManifest(): Promise<SpriteAssetManifest> {
       if (!res.ok) return activeManifest;
       const data = (await res.json()) as SpriteAssetManifest;
       if (data && typeof data.files === 'object') {
-        activeManifest = data;
+        activeManifest = {
+          files: {
+            ...DEFAULT_MANIFEST.files,
+            ...data.files,
+          },
+        };
       }
       return activeManifest;
     })
