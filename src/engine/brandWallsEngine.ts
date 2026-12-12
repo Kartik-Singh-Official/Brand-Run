@@ -171,12 +171,12 @@ export class BrandWallsEngine {
 
     switch (this.state) {
       case 'COUNTDOWN': {
-        const nextCount = 3 - Math.floor(this.stateTimer / 0.36);
+        const nextCount = 3 - Math.floor(this.stateTimer / 0.21);
         if (nextCount !== this.countdownValue && nextCount >= 1) {
           this.countdownValue = nextCount;
           this.emit({ type: 'COUNTDOWN_STEP', value: nextCount });
         }
-        if (this.stateTimer >= 1.05) {
+        if (this.stateTimer >= 0.62) {
           this.countdownValue = 0;
           this.transition('RUNNING');
         }
@@ -184,7 +184,7 @@ export class BrandWallsEngine {
       }
 
       case 'RUNNING': {
-        if (this.stateTimer >= 0.48) {
+        if (this.stateTimer >= 0.18) {
           this.beginCurrentWall();
         }
         break;
@@ -240,7 +240,7 @@ export class BrandWallsEngine {
       }
 
       case 'NEXT_WALL': {
-        if (this.stateTimer >= 0.25) {
+        if (this.stateTimer >= 0.14) {
           this.beginCurrentWall();
         }
         break;

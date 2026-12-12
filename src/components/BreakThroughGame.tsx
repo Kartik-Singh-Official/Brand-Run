@@ -170,22 +170,24 @@ export function BreakThroughGame({
       if (wallStageRef.current) {
         if (
           s.state === 'WALL_APPROACHING' ||
-          s.state === 'FINAL_CHALLENGE' ||
-          s.state === 'DECISION_LOCKED'
+          s.state === 'FINAL_CHALLENGE'
         ) {
-          const p = s.approachProgress;
-          const scale = reducedMotion ? 0.94 : 0.72 + p * 0.28;
-          const translateY = reducedMotion ? 0 : -14 + p * 30;
-          wallStageRef.current.style.transform = `translate3d(0, ${translateY.toFixed(1)}%, 0) scale(${scale.toFixed(3)})`;
-          wallStageRef.current.style.opacity = String(Math.min(1, 0.55 + p * 1.4));
+          wallStageRef.current.style.transform = 'translate3d(0, 0px, 0) scale(1)';
+          wallStageRef.current.style.opacity = '1';
+        } else if (s.state === 'DECISION_LOCKED') {
+          const rush = Math.max(0, Math.min(1, s.approachProgress));
+          const rushY = reducedMotion ? 0 : rush * 14;
+          const rushScale = reducedMotion ? 1 : 1 + rush * 0.035;
+          wallStageRef.current.style.transform = `translate3d(0, ${rushY.toFixed(1)}px, 0) scale(${rushScale.toFixed(3)})`;
+          wallStageRef.current.style.opacity = '1';
         } else if (s.state === 'WALL_BREAKING') {
-          wallStageRef.current.style.transform = 'translate3d(0, 18%, 0) scale(1.04)';
+          wallStageRef.current.style.transform = 'translate3d(0, 18px, 0) scale(1.04)';
           wallStageRef.current.style.opacity = '0.96';
         } else if (s.state === 'WALL_COLLISION' || s.state === 'FEEDBACK') {
-          wallStageRef.current.style.transform = 'translate3d(0, 14%, 0) scale(1)';
+          wallStageRef.current.style.transform = 'translate3d(0, 8px, 0) scale(1)';
           wallStageRef.current.style.opacity = '1';
         } else {
-          wallStageRef.current.style.transform = 'translate3d(0, -24%, 0) scale(0.65)';
+          wallStageRef.current.style.transform = 'translate3d(0, -18px, 0) scale(0.96)';
           wallStageRef.current.style.opacity = '0';
         }
       }
@@ -406,7 +408,7 @@ export function BreakThroughGame({
           </div>
         )}
 
-        {/* UNIFIED PHYSICAL APPROACHING WALL (Question Crown + 3 Physical Answer Panels as ONE Object!) */}
+        {/* UNIFIED PHYSICAL APPROACHING WALL (Snaps down in 160ms at crisp 100% scale) */}
         {currentWall && (
           <div
             className="absolute top-3 left-2 right-2 z-30 origin-center will-change-transform"
@@ -414,10 +416,14 @@ export function BreakThroughGame({
             style={{
               opacity: wallVisible ? 1 : 0,
               pointerEvents: wallVisible ? 'auto' : 'none',
-              transform: 'translate3d(0, -14%, 0) scale(0.72)',
+              transform: 'translate3d(0, 0px, 0) scale(1)',
             }}
           >
-            <div
+            <motion.div
+              key={`${snap.wallIndex}-${currentWall.id}`}
+              initial={{ opacity: 0, y: -22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
               className="rounded-2xl overflow-hidden border-[3px] shadow-[0_14px_28px_rgba(0,0,0,0.72)]"
               style={{
                 borderColor: wallStyle.borderHex,
@@ -546,7 +552,7 @@ export function BreakThroughGame({
                     </p>
                   </button>
                 )}
-            </div>
+            </motion.div>
           </div>
         )}
       </CrtScreen>
