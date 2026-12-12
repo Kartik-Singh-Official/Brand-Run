@@ -35,7 +35,23 @@ export const viewport: Viewport = {
   themeColor: '#F6F3EC',
 };
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : 'http://localhost:3000');
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL('https://runmybrand.vercel.app');
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: 'RUN MY BRAND × JAMMIE — Can Your Brand Outrun AI Slop?',
   description:
     'Survive 4 real brand calls in 25 seconds, get your Executive Title Card & Playbook, and put your own brand on the track. Made with Jammie.',
