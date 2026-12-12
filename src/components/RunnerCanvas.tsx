@@ -36,6 +36,8 @@ interface Particle {
   color: string;
   life: number;
   maxLife: number;
+  shard?: boolean;
+  rot?: number;
 }
 
 interface BuzzwordBubble {
@@ -207,10 +209,12 @@ export function RunnerCanvas({
       const speed = 90 + Math.random() * 175;
       p.vx = Math.cos(angle) * speed;
       p.vy = Math.sin(angle) * speed - 55;
-      p.size = 3 + Math.random() * 4.5;
+      p.size = feedbackBurst.ok ? 4 + Math.random() * 5 : 3 + Math.random() * 4.5;
       p.color = palette[spawned % palette.length];
       p.life = 0.85;
       p.maxLife = 0.85;
+      p.shard = feedbackBurst.ok && spawned % 2 === 0;
+      p.rot = Math.random() * Math.PI * 2;
       spawned++;
     }
 
@@ -356,7 +360,8 @@ export function RunnerCanvas({
         reducedMotion,
         zone,
         brandTheme,
-        stripMood
+        stripMood,
+        s.brandName
       );
 
       // Overhead Perspective Light Gantries + Collectible Hype Coins on Approach Road
@@ -391,6 +396,7 @@ export function RunnerCanvas({
           p.color = '#FDE047';
           p.life = 0.42;
           p.maxLife = 0.42;
+          p.shard = false;
           coinSparks++;
         }
       }
@@ -512,6 +518,7 @@ export function RunnerCanvas({
               p.color = a.turboTime > 0 ? brandTheme.primary : 'rgba(246,243,236,0.48)';
               p.life = 0.34;
               p.maxLife = 0.34;
+              p.shard = false;
               break;
             }
           }
@@ -710,9 +717,15 @@ export function RunnerCanvas({
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.shard) {
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot || 0) + (1 - p.life / p.maxLife) * 6);
+          ctx.fillRect(-p.size, -p.size * 0.55, p.size * 2, p.size * 1.1);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 

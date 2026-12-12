@@ -23,7 +23,7 @@ import { voiceManager } from '@/lib/voiceManager';
 import { RunnerCanvas } from './RunnerCanvas';
 
 const BULLET_TIME_SEC = 6.0;
-const CRUISE_TIME_SEC = 1.45;
+const CRUISE_TIME_SEC = 0.95;
 const LANE_LABELS = ['LEFT', 'CENTER', 'RIGHT'] as const;
 
 export interface BulletTimeHUDProps {
@@ -215,7 +215,7 @@ export function BulletTimeHUD({
         setGateProgress(-1);
         setTimeLeft(BULLET_TIME_SEC);
         audioSynth.playGateAdvance();
-      }, 950);
+      }, 780);
     },
     [currentGate, gateIndex, gates.length, onComplete, results, score, streak]
   );
@@ -630,6 +630,32 @@ export function BulletTimeHUD({
             4 GATES · 25 SECONDS
           </div>
           <div className="font-display font-extrabold text-xl tracking-tight">OUTRUN AI SLOP!</div>
+        </motion.div>
+      )}
+
+      {/* Snappy Founder Gut-Check Resolve Stamp */}
+      {phase === 'resolve' && feedbackBurst && !paused && (
+        <motion.div
+          key={feedbackBurst.id}
+          initial={{ opacity: 0, scale: 0.78, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+          className={`pointer-events-none relative z-30 mx-auto my-auto rounded-2xl px-4 py-2 border-[2.5px] shadow-[0_6px_0_#000] text-center ${
+            feedbackBurst.ok
+              ? 'bg-[#064E3B]/95 text-[#A7F3D0] border-[#10B981]'
+              : 'bg-[#7F1D1D]/95 text-[#FECACA] border-[#E63946]'
+          }`}
+        >
+          <div className="font-mono-hud text-[9px] font-bold tracking-widest opacity-85">
+            {currentGate?.dimensionLabel.toUpperCase()} CHECK
+          </div>
+          <div className="font-display font-extrabold text-base sm:text-lg tracking-tight">
+            {feedbackBurst.ok
+              ? streak >= 2
+                ? `${streak}x STREAK · UNBEATABLE!`
+                : 'ON-BRAND CALL ✓'
+              : 'CAUGHT BY AI SLOP!'}
+          </div>
         </motion.div>
       )}
 

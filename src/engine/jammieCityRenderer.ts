@@ -504,7 +504,8 @@ export class JammieCitySceneState {
     reducedMotion: boolean,
     zone: WorldZoneConfig,
     brand: BrandWorldPersonality,
-    mood: StripMood
+    mood: StripMood,
+    brandName = 'JAMMIE'
   ): void {
     const roadTopHalf = w * 0.135;
     const roadBotHalf = w * 0.44;
@@ -644,12 +645,15 @@ export class JammieCitySceneState {
 
       // Upright Storefront Billboard / Reactive Strip Face (sized & clipped strictly inside front wall!)
       if (frontW > 26 && scF > 0.42) {
+        const cleanBrand = brandName.trim().toUpperCase().slice(0, 9) || 'JAMMIE';
         const label =
           mood === 'streak'
             ? '^◡^ FIRE'
             : mood === 'hit'
               ? 'X_X SLOP'
-              : zone.stripBadges[(blk.symbolIdx + Math.floor(this.stripCycle * 0.4)) % zone.stripBadges.length];
+              : blk.variant === 0
+                ? cleanBrand
+                : zone.stripBadges[(blk.symbolIdx + Math.floor(this.stripCycle * 0.4)) % zone.stripBadges.length];
 
         const fontSize = Math.max(6.5, Math.round(7.5 * scF));
         ctx.font = `800 ${fontSize}px "JetBrains Mono", monospace`;

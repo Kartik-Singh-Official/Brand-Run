@@ -59,7 +59,12 @@ export function buildChallengeShareUrl(params: {
   return `${origin}/?${query.toString()}`;
 }
 
-export function getJammieWaitlistUrl(score: number, brandSlug: string, missedGate?: string): string {
+export function getJammieWaitlistUrl(
+  score: number,
+  brandSlug: string,
+  missedGate?: string,
+  founderBrand?: string
+): string {
   const base =
     process.env.NEXT_PUBLIC_JAMMIE_WAITLIST_URL ||
     'https://jammie.ai/?utm_source=runmybrand&utm_medium=viral_game&utm_campaign=thenextbet_team';
@@ -68,6 +73,8 @@ export function getJammieWaitlistUrl(score: number, brandSlug: string, missedGat
     url.searchParams.set('score', `${score}_4`);
     url.searchParams.set('brand', brandSlug);
     if (missedGate) url.searchParams.set('leak', missedGate);
+    const cleaned = founderBrand?.trim().slice(0, 48);
+    if (cleaned) url.searchParams.set('founder_brand', cleaned);
     return url.toString();
   } catch {
     return base;

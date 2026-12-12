@@ -420,6 +420,7 @@ export function RunMyBrandApp({
               <VerdictPlaybook
                 brand={activeBrand}
                 summary={wallSummary}
+                referralChallenge={challengeBanner}
                 onSaveCardEvent={() =>
                   trackEvent({
                     eventType: 'card_saved',

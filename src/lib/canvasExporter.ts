@@ -5,6 +5,7 @@ import {
   type WallRunSummary,
 } from '@/engine/brandWallsTypes';
 import { getSpriteImage } from './spriteResolver';
+import { getDuelVerdict, getFounderDiagnosis } from './founderDiagnosis';
 
 export interface GatePlayResult {
   gate: PreparedGate;
@@ -87,8 +88,12 @@ export async function exportWallShareCardPng(params: {
   brand: BrandDefinition;
   summary: WallRunSummary;
   playerName?: string;
+  referralChallenge?: { by: string; score: number } | null;
+  challengeUrl?: string;
 }): Promise<ExportCardResult> {
-  const { format, brand, summary, playerName } = params;
+  const { format, brand, summary, playerName, referralChallenge, challengeUrl } = params;
+  const diagnosis = getFounderDiagnosis(brand, summary, challengeUrl);
+  const duel = getDuelVerdict(referralChallenge, summary, brand.name);
   const isStory = format === 'ig-story';
   const width = 1080;
   const height = isStory ? 1920 : 1350;
@@ -141,33 +146,35 @@ export async function exportWallShareCardPng(params: {
       ctx.drawImage(spriteImg, width / 2 - 175, 210, 350, 350);
     }
 
-    // Score & Wall Pill
+    // Brain Match & 1v1 Duel Pill
     ctx.fillStyle = summary.badgeColor;
-    drawRoundedRect(ctx, width / 2 - 270, 595, 540, 68, 999);
+    drawRoundedRect(ctx, width / 2 - 330, 588, 660, 68, 999);
     ctx.fill();
     ctx.fillStyle = '#111114';
-    ctx.font = '800 30px "JetBrains Mono", monospace';
+    ctx.font = '800 28px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `SMASHED ${summary.wallsCleared}/${summary.totalWalls} WALLS · ${summary.highestCombo}x STREAK`,
+      duel
+        ? `${duel.shortBadge} · ${diagnosis.brainMatchPct}% MATCH`
+        : `${diagnosis.brainMatchPct}% BRAIN MATCH · ${diagnosis.percentileBadge}`,
       width / 2,
-      639
+      631
     );
 
     // Earned Identity Headline
     ctx.fillStyle = '#F6F3EC';
-    ctx.font = '800 66px "Syne", sans-serif';
-    const idLines = wrapText(ctx, summary.identity, width - 180);
-    let ty = 748;
+    ctx.font = '800 64px "Syne", sans-serif';
+    const idLines = wrapText(ctx, summary.identity, width - 160);
+    let ty = 740;
     for (const line of idLines) {
       ctx.fillText(line, width / 2, ty);
-      ty += 76;
+      ty += 74;
     }
 
-    // One-line strategic insight
+    // Authentic Brand Diagnosis quote
     ctx.fillStyle = '#CBD5E1';
-    ctx.font = 'italic 34px "Instrument Serif", Georgia, serif';
-    const insightLines = wrapText(ctx, `"${summary.insight}"`, width - 200);
+    ctx.font = 'italic 33px "Instrument Serif", Georgia, serif';
+    const insightLines = wrapText(ctx, `"${diagnosis.personaLine}"`, width - 180);
     let iy = ty + 14;
     for (const line of insightLines.slice(0, 2)) {
       ctx.fillText(line, width / 2, iy);
@@ -226,13 +233,24 @@ export async function exportWallShareCardPng(params: {
     ctx.restore();
 
     ctx.fillStyle = '#F6F3EC';
-    ctx.font = '700 27px "JetBrains Mono", monospace';
+    ctx.font = '800 26px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    const challengerPrefix = playerName?.trim() ? `${playerName.trim().toUpperCase()} SAYS: ` : '';
+    const challengerPrefix = playerName?.trim() ? `${playerName.trim().toUpperCase()}: ` : '';
     ctx.fillText(
       `${challengerPrefix}CAN YOUR BRAND BEAT ${summary.score.toLocaleString()} PTS?`,
       width / 2,
-      1504
+      1482
+    );
+    ctx.fillStyle = '#FDE047';
+    ctx.font = '700 21px "JetBrains Mono", monospace';
+    const shortDisplayHost =
+      challengeUrl && challengeUrl.startsWith('http')
+        ? new URL(challengeUrl).host
+        : 'brandrun.vercel.app';
+    ctx.fillText(
+      `PLAY IN 25S -> ${shortDisplayHost}/?brand=${brand.slug}`,
+      width / 2,
+      1528
     );
 
     drawBarcodeSeal(ctx, 92, 1650, width - 184, 118);
@@ -285,25 +303,31 @@ export async function exportWallShareCardPng(params: {
 
   ctx.textAlign = 'left';
   ctx.fillStyle = summary.badgeColor;
-  ctx.font = '700 24px "JetBrains Mono", monospace';
-  ctx.fillText(`STREAK: ${summary.highestCombo}x · LIVES: ${summary.livesRemaining}/${summary.maxLives}`, 340, 240);
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(
+    duel
+      ? `${duel.shortBadge} · ${diagnosis.brainMatchPct}% MATCH`
+      : `${diagnosis.brainMatchPct}% BRAIN MATCH · ${diagnosis.percentileBadge}`,
+    340,
+    240
+  );
 
   ctx.fillStyle = inkText;
-  ctx.font = '800 50px "Syne", sans-serif';
+  ctx.font = '800 48px "Syne", sans-serif';
   const titleLines = wrapText(ctx, summary.identity, width - 440);
-  let ty = 304;
+  let ty = 302;
   for (const l of titleLines) {
     ctx.fillText(l, 340, ty);
-    ty += 58;
+    ty += 56;
   }
 
   ctx.fillStyle = mutedText;
-  ctx.font = 'italic 30px "Instrument Serif", Georgia, serif';
-  const insLines = wrapText(ctx, `"${summary.insight}"`, width - 440);
+  ctx.font = 'italic 28px "Instrument Serif", Georgia, serif';
+  const insLines = wrapText(ctx, `"${diagnosis.personaLine}"`, width - 440);
   let insY = ty + 8;
   for (const l of insLines.slice(0, 2)) {
     ctx.fillText(l, 340, insY);
-    insY += 38;
+    insY += 36;
   }
 
   // Strategy Matrix Panel
