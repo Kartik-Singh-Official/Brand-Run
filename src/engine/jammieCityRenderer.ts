@@ -222,57 +222,12 @@ export class JammieCitySceneState {
   ): void {
     this.ensureSkyGradients(ctx, w, h, horizonY, brand);
 
+    // Clean minimal horizon atmosphere without skyline building blocks
     ctx.fillStyle = this.skyGrad!;
     ctx.fillRect(0, 0, w, h);
 
     ctx.fillStyle = this.glowGrad!;
-    ctx.fillRect(0, 0, w, horizonY + 70);
-
-    // Clean brand-motif horizon arc
-    ctx.save();
-    ctx.strokeStyle = `${brand.primary}66`;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(w / 2, horizonY - 2, Math.min(w * 0.22, 86), Math.PI, 0);
-    ctx.stroke();
-
-    if (brand.motif === 'nothing-glyph') {
-      ctx.setLineDash([4, 6]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-      ctx.beginPath();
-      ctx.arc(w / 2, horizonY - 2, Math.min(w * 0.16, 62), Math.PI, 0);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.restore();
-
-    // Soft clouds
-    for (const c of this.clouds) {
-      if (!reducedMotion) {
-        c.xFrac = (c.xFrac + dt * c.speed) % 1.25;
-      }
-      const cx = (c.xFrac - 0.12) * w;
-      const cy = horizonY - 34 - c.yFrac * 110;
-      ctx.fillStyle = zone.id === 'ai-slop-factory' ? 'rgba(148,163,184,0.14)' : 'rgba(255,255,255,0.06)';
-      ctx.beginPath();
-      ctx.roundRect(cx, cy, c.width, 9, 4.5);
-      ctx.fill();
-    }
-
-    // Simple clean skyline blocks behind horizon (no noisy pixel grids)
-    const sway = reducedMotion ? 0 : Math.sin(nowSec * 0.4 + scrollRatio * 0.01) * 2;
-    for (const t of this.towers) {
-      const tw = w * t.widthFrac;
-      const th = h * t.heightFrac;
-      const bx = w / 2 + t.side * (w * t.offsetFrac) - (t.side < 0 ? tw : 0) + sway * t.side;
-      const by = horizonY - th;
-
-      ctx.fillStyle = brand.skyMid;
-      ctx.fillRect(bx, by, tw, th + 2);
-      ctx.strokeStyle = `${brand.primary}3A`;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, tw, th);
-    }
+    ctx.fillRect(0, 0, w, horizonY + 55);
 
     // Crisp horizon glow line
     ctx.fillStyle = brand.primary;

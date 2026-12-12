@@ -503,9 +503,9 @@ export function BulletTimeHUD({
           transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           className="pointer-events-auto rounded-2xl overflow-hidden border-[2.5px] border-[#111114] shadow-[0_6px_0_#111114] bg-[#F6F3EC] text-[#111114]"
         >
-          {/* Question Header */}
-          <div className="px-3 pt-2 pb-1.5 space-y-1">
-            <div className="flex items-center justify-between gap-2 font-mono-hud text-[9px] font-bold">
+          {/* Question Header — expanded into freed skyline space for instant mobile legibility */}
+          <div className="px-3.5 pt-2.5 pb-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 font-mono-hud text-[9.5px] font-bold">
               <span
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-white"
                 style={{ backgroundColor: brand.accentColor || 'var(--jam)' }}
@@ -521,7 +521,7 @@ export function BulletTimeHUD({
                     : 'RESOLVED'}
               </span>
             </div>
-            <p className="text-[13px] sm:text-sm font-bold leading-snug text-[#111114]">
+            <p className="text-[15px] sm:text-base font-extrabold leading-snug text-[#111114]">
               {phase === 'cruise'
                 ? `Entering ${currentGate?.dimensionLabel} Zone — ready your swipe...`
                 : currentGate?.crisis}
@@ -555,7 +555,7 @@ export function BulletTimeHUD({
                   key={lane}
                   type="button"
                   onClick={() => handleLaneCardTap(lane)}
-                  className={`relative px-2 py-2 min-h-[66px] flex flex-col justify-start text-left transition-colors duration-150 ${
+                  className={`relative px-2.5 py-2.5 min-h-[76px] flex flex-col justify-start text-left transition-colors duration-150 ${
                     isSelected
                       ? 'bg-white text-[#111114]'
                       : 'bg-[#E7E1D5]/90 text-[#111114]/80 hover:bg-white/65'
@@ -589,8 +589,8 @@ export function BulletTimeHUD({
 
                   <div className="flex-1 flex items-center pt-1.5 pb-0.5">
                     <span
-                      className={`text-[11px] sm:text-xs font-bold leading-snug ${
-                        isSelected ? 'text-[#111114]' : 'text-[#111114]/80'
+                      className={`text-[12px] sm:text-[13px] font-bold leading-snug ${
+                        isSelected ? 'text-[#111114]' : 'text-[#111114]/85'
                       }`}
                     >
                       {phase === 'cruise' ? '...' : opt?.label}

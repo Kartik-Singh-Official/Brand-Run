@@ -63,7 +63,7 @@ const GATE_DIMENSIONS: GateDimension[] = ['buyer', 'brief', 'ai_slop', 'rival'];
 const MAX_PARTICLES = 44;
 
 function laneCenterAtY(lane: number, y: number, w: number, h: number): { x: number; laneWidth: number } {
-  const horizonY = h * 0.37;
+  const horizonY = h * 0.34;
   const t = Math.max(0, Math.min(1, (y - horizonY) / Math.max(1, h - horizonY)));
   const roadHalf = w * (0.135 + t * 0.305);
   const roadLeft = w / 2 - roadHalf;
@@ -324,7 +324,7 @@ export function RunnerCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      const horizonY = h * 0.37;
+      const horizonY = h * 0.34;
       const playerY = h * 0.62;
       const isLosing = s.gateIndex > 0 && s.score < s.gateIndex;
       const isWinning = s.score >= 2 || (s.gateIndex > 0 && s.score >= s.gateIndex);
