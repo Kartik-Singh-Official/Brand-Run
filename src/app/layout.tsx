@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import {
+  Baloo_2,
   Hanken_Grotesk,
   Instrument_Serif,
   JetBrains_Mono,
@@ -47,6 +48,12 @@ const sofiaExtraCondensed = Sofia_Sans_Extra_Condensed({
   variable: '--font-sofia',
 });
 
+const baloo2 = Baloo_2({
+  subsets: ['latin'],
+  weight: ['600', '800'],
+  variable: '--font-baloo',
+});
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -85,7 +92,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${syne.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${hankenGrotesk.variable} ${sofiaExtraCondensed.variable}`}
+      className={`${syne.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${hankenGrotesk.variable} ${sofiaExtraCondensed.variable} ${baloo2.variable}`}
     >
       <body className="antialiased" suppressHydrationWarning>
         {children}

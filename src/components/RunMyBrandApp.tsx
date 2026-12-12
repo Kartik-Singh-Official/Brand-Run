@@ -56,6 +56,10 @@ const CredStatementZero = dynamic(
   () => import('./games/CredStatementZero').then((m) => m.CredStatementZero),
   { ssr: false, loading: PhaseFallback }
 );
+const ZomatoBiryaniGame = dynamic(
+  () => import('./games/ZomatoBiryaniGame').then((m) => m.ZomatoBiryaniGame),
+  { ssr: false, loading: PhaseFallback }
+);
 const VerdictPlaybook = dynamic(
   () => import('./VerdictPlaybook').then((m) => m.VerdictPlaybook),
   { ssr: false, loading: PhaseFallback }
@@ -259,7 +263,7 @@ export function RunMyBrandApp({
     setWallSummary(null);
     if (brand.slug === 'minimalist') {
       setPhase('minimalist-index');
-    } else if (brand.slug === 'cred') {
+    } else if (brand.slug === 'cred' || brand.slug === 'zomato') {
       setRunNonce((n) => n + 1);
       setPhase('runner');
     } else {
@@ -332,7 +336,7 @@ export function RunMyBrandApp({
     setChallengeSeed(undefined);
     setWallSummary(null);
     setRunNonce((n) => n + 1);
-    if (activeBrand.slug === 'cred') {
+    if (activeBrand.slug === 'cred' || activeBrand.slug === 'zomato') {
       setPhase('runner');
       trackEvent({
         eventType: 'run_started',
@@ -510,6 +514,16 @@ export function RunMyBrandApp({
             ) : activeBrand.slug === 'cred' ? (
               <CredStatementZero
                 key={`cred-statement-${runNonce}`}
+                brand={activeBrand}
+                muted={muted}
+                onToggleMute={handleToggleMute}
+                onQuitToHome={handleBackToLobby}
+                onComplete={handleCompleteRun}
+                onTrackEvent={(payload) => trackEvent(payload)}
+              />
+            ) : activeBrand.slug === 'zomato' ? (
+              <ZomatoBiryaniGame
+                key={`zomato-biryani-${runNonce}`}
                 brand={activeBrand}
                 muted={muted}
                 onToggleMute={handleToggleMute}
