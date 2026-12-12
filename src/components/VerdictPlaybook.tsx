@@ -28,8 +28,18 @@ import {
 } from '@/engine/brandWallsTypes';
 import { exportWallShareCardPng, type SocialCardFormat } from '@/lib/canvasExporter';
 import { buildChallengeShareUrl } from '@/lib/urlCodec';
-import { readPersonalBest, type LocalPersonalBest } from '@/lib/localBestStorage';
-import { getDuelVerdict, getFounderDiagnosis } from '@/lib/founderDiagnosis';
+import {
+  getNextRecommendedBrand,
+  readPersonalBest,
+  readRetentionSnapshot,
+  type LocalPersonalBest,
+  type RetentionSnapshot,
+} from '@/lib/localBestStorage';
+import {
+  buildBrandGuardrailPrompt,
+  getDuelVerdict,
+  getFounderDiagnosis,
+} from '@/lib/founderDiagnosis';
 import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
@@ -43,6 +53,7 @@ export function VerdictPlaybook({
   onSaveCardEvent,
   onRematch,
   onBackToLobby,
+  onPlayBrand,
   onOpenStudio,
 }: {
   brand: BrandDefinition;
@@ -51,6 +62,7 @@ export function VerdictPlaybook({
   onSaveCardEvent: () => void;
   onRematch: () => void;
   onBackToLobby: () => void;
+  onPlayBrand?: (brand: BrandDefinition) => void;
   onOpenStudio?: () => void;
 }) {
   const [cardFormat, setCardFormat] = useState<SocialCardFormat>('ig-story');
@@ -61,7 +73,10 @@ export function VerdictPlaybook({
   const [exporting, setExporting] = useState(false);
   const [exportedImageUrl, setExportedImageUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedRules, setCopiedRules] = useState(false);
   const [personalBest, setPersonalBest] = useState<LocalPersonalBest | null>(null);
+  const [retention, setRetention] = useState<RetentionSnapshot | null>(null);
+  const [nextJar, setNextJar] = useState<BrandDefinition | null>(null);
   const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 30 });
   const [displayScore, setDisplayScore] = useState(0);
   const [displayMatchPct, setDisplayMatchPct] = useState(0);
@@ -143,7 +158,22 @@ export function VerdictPlaybook({
 
   useEffect(() => {
     setPersonalBest(readPersonalBest(brand.slug));
+    setRetention(readRetentionSnapshot());
+    setNextJar(getNextRecommendedBrand(brand.slug));
   }, [brand.slug, summary.score]);
+
+  const guardrailPrompt = buildBrandGuardrailPrompt(brand, summary);
+
+  const handleCopyGuardrails = async () => {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(guardrailPrompt).catch(() => undefined);
+      setCopiedRules(true);
+      audioSynth.playCopySuccess();
+      toast.success('Brand Guardrail Prompt copied!', {
+        description: 'Paste straight into ChatGPT, Claude, or your creator brief.',
+      });
+    }
+  };
 
   // Synchronize impact stamp sound + score-matched Coqui announcer callout on Verdict reveal
   useEffect(() => {
@@ -613,6 +643,41 @@ export function VerdictPlaybook({
             <span>REMATCH</span>
           </HardwareButton>
         </div>
+
+        {/* Retention Chaining: Daily Streak Progress + 1-Tap Next Unmastered Jar */}
+        {(retention || nextJar) && (
+          <div className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2.5 flex items-center justify-between gap-2.5 shadow-[0_3px_0_#111114]">
+            <div className="min-w-0">
+              <div className="font-mono-hud text-[9.5px] font-extrabold text-[var(--jam)] flex items-center gap-1">
+                <span>
+                  {retention?.todayCompleted
+                    ? '👑 DAILY DROP CLEARED'
+                    : `🔥 ${retention?.streakDays || 1}-DAY STREAK`}
+                </span>
+                <span>·</span>
+                <span>{retention?.masteredSlugs.length ?? 0}/6 CEO JARS</span>
+              </div>
+              <div className="text-[11px] font-semibold text-[var(--console-ink)] truncate">
+                {nextJar
+                  ? `Next challenge: ${nextJar.name} (${retention?.scoresBySlug[nextJar.slug] ?? 0}/4)`
+                  : 'All 6 iconic brands available'}
+              </div>
+            </div>
+            {nextJar && onPlayBrand && (
+              <button
+                type="button"
+                onClick={() => {
+                  audioSynth.playClick('hard');
+                  onPlayBrand(nextJar);
+                }}
+                className="console-bevel shrink-0 px-3 py-1.5 rounded-lg bg-[#111114] text-[#FDE047] font-mono-hud text-[10px] font-extrabold flex items-center gap-1"
+              >
+                <span>RUN {nextJar.name}</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {exportedImageUrl && (
@@ -655,6 +720,36 @@ export function VerdictPlaybook({
           <ArrowRight className="w-4 h-4 text-[var(--amber)] shrink-0 group-hover:translate-x-0.5 transition-transform" />
         </motion.button>
       )}
+
+      {/* Tangible Value Takeaway: Copy-Paste AI & Agency Brand Guardrail Playbook */}
+      <section className="rounded-[18px] bg-[#111114] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_5px_0_#111114] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="font-mono-hud text-[9.5px] font-extrabold text-[#10B981]">
+              FREE TAKEAWAY · READY TO USE TODAY
+            </div>
+            <h3 className="font-display font-bold text-sm tracking-tight">
+              Your {brand.name} AI Brand Guardrails
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCopyGuardrails()}
+            className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#10B981] text-[#111114] font-mono-hud text-[10px] font-extrabold flex items-center gap-1 active:scale-95 transition"
+          >
+            {copiedRules ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            <span>{copiedRules ? 'COPIED!' : 'COPY PROMPT'}</span>
+          </button>
+        </div>
+
+        <pre className="rounded-xl bg-black/55 border border-white/15 p-2.5 text-[10px] font-mono-hud text-[#CBD5E1] whitespace-pre-wrap leading-relaxed max-h-[128px] overflow-y-auto">
+          {guardrailPrompt}
+        </pre>
+
+        <div className="font-mono-hud text-[9.5px] text-white/70">
+          Paste into ChatGPT, Claude, or agency briefs so nobody ships generic slop for {brand.name}.
+        </div>
+      </section>
 
       {/* Wall-by-Wall Strategic Debrief */}
       <section className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] space-y-2.5">

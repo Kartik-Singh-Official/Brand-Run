@@ -112,3 +112,29 @@ export function getDuelVerdict(
     shortBadge: `VS ${challenger}: ${myScore}/4 TO ${theirScore}/4`,
   };
 }
+
+/**
+ * Generates an actionable copy-paste AI / agency Brand Guardrail Playbook from the run
+ * so founders & marketers walk away with real reusable work value after 25 seconds.
+ */
+export function buildBrandGuardrailPrompt(
+  brand: BrandDefinition,
+  summary: WallRunSummary
+): string {
+  const rules = summary.wallHistory.slice(0, 4).map((item, idx) => {
+    const right = item.scenario.choices[item.scenario.correctIndex]?.label || '';
+    const wrong = item.scenario.choices.find((c) => !c.isCorrect)?.label || '';
+    return `${idx + 1}. [${item.scenario.category}] DO: "${right}" | AVOID: "${wrong}" (${item.scenario.explanation})`;
+  });
+
+  return [
+    `BRAND GUARDRAILS — ${brand.name.toUpperCase()} (${brand.handle})`,
+    `Audience: ${brand.brief.forWho}`,
+    `Voice: ${brand.brief.voice} (NEVER sound like: ${brand.brief.enemy})`,
+    '',
+    'Creative & AI Rules:',
+    ...rules,
+    '',
+    'Check every Reel script, ad headline, and ChatGPT draft against these 4 rules before publishing.',
+  ].join('\n');
+}

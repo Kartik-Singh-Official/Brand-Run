@@ -19,6 +19,7 @@ import { audioSynth } from '@/lib/audioSynth';
 import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { decodeCustomBrandPayload } from '@/lib/urlCodec';
+import { recordPersonalBest } from '@/lib/localBestStorage';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
 import { ArcadeLobby } from './ArcadeLobby';
 import { BrandBrief } from './BrandBrief';
@@ -281,6 +282,7 @@ export function RunMyBrandApp({
 
   const handleCompleteRun = (summary: WallRunSummary) => {
     bgmManager.stop();
+    recordPersonalBest(summary);
     setWallSummary(summary);
     setPhase('verdict');
     if (!activeBrand) return;
@@ -433,6 +435,10 @@ export function RunMyBrandApp({
                 }
                 onRematch={handleRematch}
                 onBackToLobby={handleBackToLobby}
+                onPlayBrand={(nextBrand) => {
+                  setChallengeBanner(null);
+                  openBrandBrief(nextBrand);
+                }}
                 onOpenStudio={() => setPhase('studio')}
               />
               <WaitlistBridge

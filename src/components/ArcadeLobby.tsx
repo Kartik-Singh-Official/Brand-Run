@@ -20,6 +20,7 @@ import { ICONIC_BRANDS, SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/ic
 import type { ChallengerItem } from '@/app/api/stats/route';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
+import { readRetentionSnapshot, type RetentionSnapshot } from '@/lib/localBestStorage';
 import { BrandSprite } from './ui/ConsolePrimitives';
 
 type JarEyeType = 'wink' | 'hearts' | 'cool' | 'happy' | 'wide' | 'hyped';
@@ -449,6 +450,11 @@ export function ArcadeLobby({
 }) {
   const [heroIdx, setHeroIdx] = useState(0);
   const [archetypeIdx, setArchetypeIdx] = useState(0);
+  const [retention, setRetention] = useState<RetentionSnapshot | null>(null);
+
+  useEffect(() => {
+    setRetention(readRetentionSnapshot());
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -770,7 +776,9 @@ export function ArcadeLobby({
               tap a jar to play
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#16181B] border border-[#0D0F12] dark:border-[#262A2F] font-mono-hud text-[11px] font-medium tracking-[0.3px] text-[#B3122A] dark:text-[#FF6B75]">
-              1-tap · 25s
+              {retention && retention.totalRuns > 0
+                ? `${retention.masteredSlugs.length}/6 CEO · 🔥 ${retention.streakDays}D`
+                : '1-tap · 25s'}
             </span>
           </div>
 
@@ -783,6 +791,11 @@ export function ArcadeLobby({
                   {row.map((brand, i) => {
                     const idx = rowIdx * 3 + i;
                     const visual = JAR_VISUALS[brand.slug] ?? JAR_VISUALS.nothing;
+                    const isDailyPick =
+                      Boolean(retention) &&
+                      retention!.todaySlug === brand.slug &&
+                      !retention!.todayCompleted;
+                    const best4 = retention?.scoresBySlug[brand.slug] ?? 0;
                     return (
                       <button
                         key={brand.slug}
@@ -792,8 +805,21 @@ export function ArcadeLobby({
                           audioSynth.playSelectCard(true);
                           onSelectBrand(brand);
                         }}
-                        className="jar-stage-btn flex flex-col items-center justify-end cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D7192F]"
+                        className="relative jar-stage-btn flex flex-col items-center justify-end cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D7192F]"
                       >
+                        {isDailyPick ? (
+                          <span className="absolute -top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-[#FFE07A] text-[#0D0F12] border border-[#0D0F12] font-mono-hud text-[9px] font-extrabold shadow-xs">
+                            TODAY
+                          </span>
+                        ) : best4 >= 4 ? (
+                          <span className="absolute -top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-[#D4AF37] text-[#0D0F12] border border-[#0D0F12] font-mono-hud text-[9px] font-extrabold shadow-xs">
+                            CEO ★
+                          </span>
+                        ) : best4 >= 3 ? (
+                          <span className="absolute -top-1 right-1 z-20 px-1.5 py-0.5 rounded-full bg-[#A7F3D0] text-[#064E3B] border border-[#0D0F12] font-mono-hud text-[9px] font-extrabold shadow-xs">
+                            {best4}/4
+                          </span>
+                        ) : null}
                         <div
                           className="jar-groove w-full flex items-center justify-center"
                           style={{ animationDelay: `${idx * 240}ms` }}
