@@ -431,11 +431,15 @@ export class JammieCitySceneState {
 
       const memeText =
         mood === 'streak'
-          ? '🔥 ON FIRE!'
+          ? blk.variant % 2 === 0
+            ? `^◡^ ${brand.memeSigns[blk.symbolIdx % brand.memeSigns.length]}`
+            : '^◡^ ON FIRE!'
           : mood === 'hit'
-            ? 'L 💀'
+            ? blk.variant % 2 === 0
+              ? 'T_T OOPS'
+              : 'T_T SLOP!'
             : blk.variant === 0
-              ? cleanBrand
+              ? `•◡• ${cleanBrand}`
               : brand.memeSigns[blk.symbolIdx % brand.memeSigns.length];
 
       const bw = Math.max(42, 74 * sc);

@@ -381,37 +381,40 @@ export function getAiSlopCloudSvg(phase = 0): string {
   const bob = Math.sin(phase * Math.PI * 2) * 2.5;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120" width="220" height="120">
     <g transform="translate(0, ${bob.toFixed(2)})">
-      <!-- Smoky toxic cloud puffs -->
-      <path d="M36,86 C20,86 12,72 20,58 C18,40 36,28 54,36 C66,18 96,16 112,32 C128,18 158,22 168,40 C188,36 204,52 196,70 C204,84 190,98 172,94 L46,94 C38,94 34,90 36,86 Z" fill="#4B5563" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
-      <path d="M44,82 C34,76 34,62 44,54 C54,42 74,40 86,50 C102,38 128,42 138,54 C154,46 174,54 176,70 C176,82 164,88 150,86 Z" fill="#6B7280" opacity="0.7"/>
+      <!-- Crisp high-contrast smoky toxic cloud puffs -->
+      <path d="M36,86 C20,86 12,72 20,58 C18,40 36,28 54,36 C66,18 96,16 112,32 C128,18 158,22 168,40 C188,36 204,52 196,70 C204,84 190,98 172,94 L46,94 C38,94 34,90 36,86 Z" fill="#64748B" stroke="#E2E8F0" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M44,82 C34,76 34,62 44,54 C54,42 74,40 86,50 C102,38 128,42 138,54 C154,46 174,54 176,70 C176,82 164,88 150,86 Z" fill="#94A3B8" opacity="0.72"/>
+      <!-- Crisp AI SLOP emblem badge -->
+      <rect x="78" y="24" width="64" height="15" rx="5" fill="#E63946" stroke="${INK}" stroke-width="2"/>
+      <text x="110" y="34" font-family="monospace" font-size="9" font-weight="900" fill="#FFFFFF" text-anchor="middle">AI SLOP</text>
       <!-- Glitch bars -->
-      <rect x="26" y="48" width="22" height="4" fill="#9CA3AF" opacity="0.8"/>
-      <rect x="168" y="54" width="24" height="4" fill="#D1D5DB" opacity="0.75"/>
-      <!-- Zombie / robotic AI eyes -->
-      <rect x="74" y="48" width="24" height="16" rx="4" fill="#E5E7EB" stroke="${INK}" stroke-width="2.6"/>
-      <rect x="116" y="48" width="24" height="16" rx="4" fill="#E5E7EB" stroke="${INK}" stroke-width="2.6"/>
+      <rect x="26" y="48" width="22" height="4" fill="#E2E8F0" opacity="0.85"/>
+      <rect x="168" y="54" width="24" height="4" fill="#F1F5F9" opacity="0.85"/>
+      <!-- High-contrast robotic AI eyes -->
+      <rect x="74" y="48" width="24" height="16" rx="4" fill="#FFFFFF" stroke="${INK}" stroke-width="2.6"/>
+      <rect x="116" y="48" width="24" height="16" rx="4" fill="#FFFFFF" stroke="${INK}" stroke-width="2.6"/>
       <line x1="74" y1="54" x2="98" y2="54" stroke="${INK}" stroke-width="3"/>
       <line x1="116" y1="54" x2="140" y2="54" stroke="${INK}" stroke-width="3"/>
-      <circle cx="86" cy="58" r="2.8" fill="${CRIMSON}"/>
-      <circle cx="128" cy="58" r="2.8" fill="${CRIMSON}"/>
+      <circle cx="86" cy="58" r="3.2" fill="${CRIMSON}"/>
+      <circle cx="128" cy="58" r="3.2" fill="${CRIMSON}"/>
       <!-- Jagged mouth -->
-      <path d="M84,74 L92,69 L100,76 L108,69 L116,76 L124,69 L132,74" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Floating buzzword tags -->
+      <path d="M84,74 L92,69 L100,76 L108,69 L116,76 L124,69 L132,74" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- High-contrast floating buzzword tags -->
       <g transform="translate(8, 10) rotate(-6)">
-        <rect x="0" y="0" width="54" height="16" rx="4" fill="#1F2937" stroke="${INK}" stroke-width="1.8"/>
-        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="700" fill="#D1D5DB" text-anchor="middle">SYNERGY</text>
+        <rect x="0" y="0" width="54" height="16" rx="4" fill="#0F172A" stroke="#F8FAFC" stroke-width="1.6"/>
+        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="800" fill="#F8FAFC" text-anchor="middle">SYNERGY</text>
       </g>
       <g transform="translate(154, 8) rotate(5)">
-        <rect x="0" y="0" width="54" height="16" rx="4" fill="#1F2937" stroke="${INK}" stroke-width="1.8"/>
-        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="700" fill="#D1D5DB" text-anchor="middle">ELEVATE</text>
+        <rect x="0" y="0" width="54" height="16" rx="4" fill="#0F172A" stroke="#F8FAFC" stroke-width="1.6"/>
+        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="800" fill="#F8FAFC" text-anchor="middle">ELEVATE</text>
       </g>
       <g transform="translate(14, 96) rotate(4)">
-        <rect x="0" y="0" width="54" height="16" rx="4" fill="#1F2937" stroke="${INK}" stroke-width="1.8"/>
-        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="700" fill="#D1D5DB" text-anchor="middle">CURATED</text>
+        <rect x="0" y="0" width="54" height="16" rx="4" fill="#0F172A" stroke="#F8FAFC" stroke-width="1.6"/>
+        <text x="27" y="11" font-family="monospace" font-size="8.5" font-weight="800" fill="#F8FAFC" text-anchor="middle">CURATED</text>
       </g>
       <g transform="translate(148, 96) rotate(-4)">
-        <rect x="0" y="0" width="58" height="16" rx="4" fill="#1F2937" stroke="${INK}" stroke-width="1.8"/>
-        <text x="29" y="11" font-family="monospace" font-size="8.5" font-weight="700" fill="#D1D5DB" text-anchor="middle">SEAMLESS</text>
+        <rect x="0" y="0" width="58" height="16" rx="4" fill="#0F172A" stroke="#F8FAFC" stroke-width="1.6"/>
+        <text x="29" y="11" font-family="monospace" font-size="8.5" font-weight="800" fill="#F8FAFC" text-anchor="middle">SEAMLESS</text>
       </g>
     </g>
   </svg>`;

@@ -21,7 +21,7 @@ import { voiceManager } from '@/lib/voiceManager';
 import { resolveBrandWorldTheme } from '@/engine/jammieWorldScene';
 import { RunnerCanvas } from './RunnerCanvas';
 
-const BULLET_TIME_SEC = 6.0;
+const BULLET_TIME_SEC = 10.0;
 const CRUISE_TIME_SEC = 0.95;
 const LANE_LABELS = ['LEFT', 'CENTER', 'RIGHT'] as const;
 
@@ -204,11 +204,19 @@ export function BulletTimeHUD({
           onComplete(nextResults);
           return;
         }
+        const nextScore = isCorrect ? score + 1 : score;
+        const nextGateIdx = gateIndex + 1;
+        const baseMood: SpriteEmotion =
+          nextScore >= 2 || (nextScore > 0 && nextScore >= nextGateIdx)
+            ? 'hyped'
+            : nextScore < nextGateIdx
+              ? 'panicked'
+              : 'sprint';
         lockedRef.current = false;
         cruiseElapsedMsRef.current = 0;
         bulletElapsedSecRef.current = 0;
-        setEmotion('sprint');
-        setGateIndex((i) => i + 1);
+        setEmotion(baseMood);
+        setGateIndex(nextGateIdx);
         setPhase('cruise');
         setGateProgress(-1);
         setTimeLeft(BULLET_TIME_SEC);
@@ -368,6 +376,7 @@ export function BulletTimeHUD({
           brandName={brand.name}
           accentColor={brand.accentColor}
           gateIndex={gateIndex}
+          score={score}
           streak={streak}
           activeLane={activeLane}
           emotion={emotion}

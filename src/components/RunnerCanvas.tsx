@@ -17,6 +17,7 @@ export interface RunnerCanvasProps {
   brandName?: string;
   accentColor: string;
   gateIndex?: number;
+  score?: number;
   streak?: number;
   activeLane: LaneIndex;
   emotion: SpriteEmotion;
@@ -75,6 +76,7 @@ export function RunnerCanvas({
   brandName = 'BRAND',
   accentColor,
   gateIndex = 0,
+  score = 0,
   streak = 0,
   activeLane,
   emotion,
@@ -90,6 +92,7 @@ export function RunnerCanvas({
     brandName,
     accentColor,
     gateIndex,
+    score,
     streak,
     activeLane,
     emotion,
@@ -104,6 +107,7 @@ export function RunnerCanvas({
     brandName,
     accentColor,
     gateIndex,
+    score,
     streak,
     activeLane,
     emotion,
@@ -169,7 +173,7 @@ export function RunnerCanvas({
     const canvas = canvasRef.current;
     const w = canvas?.clientWidth || 390;
     const h = canvas?.clientHeight || 680;
-    const playerY = h * 0.70;
+    const playerY = h * 0.62;
     const { x: laneCenterX } = laneCenterAtY(stateRef.current.activeLane, playerY, w, h);
 
     a.shockwaveX = laneCenterX;
@@ -321,11 +325,13 @@ export function RunnerCanvas({
       }
 
       const horizonY = h * 0.37;
-      const playerY = h * 0.70;
+      const playerY = h * 0.62;
+      const isLosing = s.gateIndex > 0 && s.score < s.gateIndex;
+      const isWinning = s.score >= 2 || (s.gateIndex > 0 && s.score >= s.gateIndex);
       const stripMood: StripMood =
-        a.stumbleTime > 0
+        a.stumbleTime > 0 || isLosing
           ? 'hit'
-          : s.streak >= 2 || a.turboTime > 0
+          : isWinning || s.streak >= 2 || a.turboTime > 0
             ? 'streak'
             : isBoss
               ? 'boss'
@@ -629,6 +635,14 @@ export function RunnerCanvas({
       }
       ctx.restore();
 
+      if (!reducedMotion && s.emotion === 'panicked') {
+        // Sad tear drop + worried stars when score is low or stumbling
+        const tearOff = (nowSec * 24) % 10;
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(playerX - 18, playerY - 12 + bobY + tearOff, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (!reducedMotion && a.stumbleTime > 0) {
         for (let stIdx = 0; stIdx < 3; stIdx++) {
           const ang = now / 130 + (stIdx * Math.PI * 2) / 3;
@@ -639,20 +653,25 @@ export function RunnerCanvas({
         }
       }
 
-      // Expressive Trailing GENERIC AI SLOP Cloud stalking player lane smoothly
-      a.slopLane += (a.laneX - a.slopLane) * Math.min(1, dt * 3.4);
-      const slopY = playerY + 70 - s.slopProximity * 18 - a.slopRecoil * 12;
+      // Expressive Trailing GENERIC AI SLOP Cloud positioned clearly back from sprite
+      a.slopLane += (a.laneX - a.slopLane) * Math.min(1, dt * 3.2);
+      const slopY = Math.min(h - 74, playerY + 114 - s.slopProximity * 10 - a.slopRecoil * 8);
       const { x: slopBaseX } = laneCenterAtY(a.slopLane, slopY, w, h);
       const slopImg = getCachedSpriteImage('ai-slop', 'sprint', {
         stride: (nowSec * 1.3) % 1,
       });
       if (slopImg) {
-        const cloudW = Math.min(w * 0.52, 184);
+        const cloudW = Math.min(w * 0.50, 178);
         const cloudH = cloudW * (120 / 220);
-        const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.4) * 8;
+        const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.4) * 7;
         const cx = slopBaseX + driftX;
         ctx.save();
-        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.96 : 0.86;
+        // Dark contrast halo beneath cloud so white rim & red eyes pop crisply
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(cx, slopY + cloudH * 0.34, cloudW * 0.44, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
         ctx.drawImage(slopImg, cx - cloudW / 2, slopY - cloudH * 0.5, cloudW, cloudH);
 
         // Dynamic facial mood reaction overlays on the AI Slop cloud
