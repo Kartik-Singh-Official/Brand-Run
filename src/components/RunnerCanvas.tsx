@@ -1,22 +1,28 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import type { LaneIndex } from '@/data/iconicBrands';
+import type { GateDimension, LaneIndex } from '@/data/iconicBrands';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
-import { getCachedSpriteImage, syncSpriteManifest } from '@/lib/spriteResolver';
+import { getCachedSpriteImage } from '@/lib/spriteResolver';
+import { resolveBrandWorldTheme, resolveWorldZone } from '@/engine/jammieWorldScene';
+import { JammieCitySceneState } from '@/engine/jammieCityRenderer';
 
 export interface RunnerCanvasProps {
   mascotSlug: SpriteSlug;
+  brandName?: string;
   accentColor: string;
+  gateIndex?: number;
   activeLane: LaneIndex;
   emotion: SpriteEmotion;
   isBulletTime: boolean;
+  paused?: boolean;
   gateProgress: number;
   slopProximity: number;
   feedbackBurst: { id: number; ok: boolean; label: string } | null;
 }
 
 interface Particle {
+  active: boolean;
   x: number;
   y: number;
   vx: number;
@@ -43,23 +49,28 @@ interface GhostPoint {
   alpha: number;
 }
 
-const SLOP_WORDS = ['SYNERGY', 'ELEVATE', 'CURATED', 'SEAMLESS', 'LEVERAGE'];
+const SLOP_WORDS = ['SYNERGY', 'ELEVATE', 'CURATED', 'SEAMLESS', 'PARADIGM'];
+const GATE_DIMENSIONS: GateDimension[] = ['buyer', 'brief', 'ai_slop', 'rival'];
+const MAX_PARTICLES = 44;
 
 function laneCenterAtY(lane: number, y: number, w: number, h: number): { x: number; laneWidth: number } {
-  const t = Math.max(0, Math.min(1, y / h));
-  const roadScale = 0.72 + t * 0.26;
-  const roadW = w * roadScale;
-  const roadLeft = (w - roadW) / 2;
-  const laneWidth = roadW / 3;
+  const horizonY = h * 0.25;
+  const t = Math.max(0, Math.min(1, (y - horizonY) / Math.max(1, h - horizonY)));
+  const roadHalf = w * (0.13 + t * 0.38);
+  const roadLeft = w / 2 - roadHalf;
+  const laneWidth = (roadHalf * 2) / 3;
   return { x: roadLeft + (lane + 0.5) * laneWidth, laneWidth };
 }
 
 export function RunnerCanvas({
   mascotSlug,
+  brandName = 'BRAND',
   accentColor,
+  gateIndex = 0,
   activeLane,
   emotion,
   isBulletTime,
+  paused = false,
   gateProgress,
   slopProximity,
   feedbackBurst,
@@ -67,13 +78,34 @@ export function RunnerCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef({
     mascotSlug,
+    brandName,
     accentColor,
+    gateIndex,
     activeLane,
     emotion,
     isBulletTime,
+    paused,
     gateProgress,
     slopProximity,
   });
+
+  stateRef.current = {
+    mascotSlug,
+    brandName,
+    accentColor,
+    gateIndex,
+    activeLane,
+    emotion,
+    isBulletTime,
+    paused,
+    gateProgress,
+    slopProximity,
+  };
+
+  const cityRef = useRef<JammieCitySceneState | null>(null);
+  if (!cityRef.current) {
+    cityRef.current = new JammieCitySceneState();
+  }
 
   const animRef = useRef({
     laneX: activeLane as number,
@@ -81,76 +113,108 @@ export function RunnerCanvas({
     scrollY: 0,
     shakeTime: 0,
     turboTime: 0,
+    stumbleTime: 0,
+    flashAlpha: 0,
+    flashColor: '#10B981',
+    shockwaveRadius: 0,
+    shockwaveAlpha: 0,
+    shockwaveX: 0,
+    shockwaveY: 0,
+    shockwaveColor: '#10B981',
     popText: '',
     popColor: '#10B981',
     popLife: 0,
     lastBurstId: 0,
-    particles: [] as Particle[],
+    lastZoneId: '',
+    zoneBannerTimer: 0,
+    slopRecoil: 0,
+    dustTimer: 0,
+    particles: Array.from({ length: MAX_PARTICLES }, (): Particle => ({
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      size: 3,
+      color: '#10B981',
+      life: 0,
+      maxLife: 1,
+    })),
     buzzwords: [] as BuzzwordBubble[],
     ghosts: [] as GhostPoint[],
-    dustTimer: 0,
-    gradientKey: '',
-    spotlightGrad: null as CanvasGradient | null,
-    laneBeamGrad: null as CanvasGradient | null,
   });
-
-  stateRef.current = {
-    mascotSlug,
-    accentColor,
-    activeLane,
-    emotion,
-    isBulletTime,
-    gateProgress,
-    slopProximity,
-  };
 
   useEffect(() => {
     if (!feedbackBurst || feedbackBurst.id === animRef.current.lastBurstId) return;
-    animRef.current.lastBurstId = feedbackBurst.id;
-    animRef.current.popText = feedbackBurst.label;
-    animRef.current.popColor = feedbackBurst.ok ? '#10B981' : '#E63946';
-    animRef.current.popLife = 1;
-    if (feedbackBurst.ok) {
-      animRef.current.turboTime = 1.25;
-    } else {
-      animRef.current.shakeTime = 0.3;
-    }
+    const a = animRef.current;
+    a.lastBurstId = feedbackBurst.id;
+    a.popText = feedbackBurst.label;
+    a.popColor = feedbackBurst.ok ? '#10B981' : '#E63946';
+    a.popLife = 1;
 
     const canvas = canvasRef.current;
-    const w = canvas?.clientWidth || 350;
-    const h = canvas?.clientHeight || 390;
-    const playerY = h * 0.67;
+    const w = canvas?.clientWidth || 390;
+    const h = canvas?.clientHeight || 680;
+    const playerY = h * 0.63;
     const { x: laneCenterX } = laneCenterAtY(stateRef.current.activeLane, playerY, w, h);
+
+    a.shockwaveX = laneCenterX;
+    a.shockwaveY = playerY - 12;
+    a.shockwaveRadius = 14;
+    a.shockwaveAlpha = 0.85;
+
+    if (feedbackBurst.ok) {
+      a.turboTime = 1.15;
+      a.flashColor = stateRef.current.accentColor || '#10B981';
+      a.flashAlpha = 0.22;
+      a.shockwaveColor = '#10B981';
+      a.slopRecoil = 1.0;
+
+      // Final Gate (Gate 4) celebration confetti burst!
+      if (stateRef.current.gateIndex >= 3 && cityRef.current) {
+        cityRef.current.spawnCelebrationConfetti(w, h, stateRef.current.accentColor);
+      }
+    } else {
+      a.shakeTime = 0.34;
+      a.stumbleTime = 0.65;
+      a.flashColor = '#E63946';
+      a.flashAlpha = 0.28;
+      a.shockwaveColor = '#E63946';
+      a.slopRecoil = -1.0;
+    }
 
     const palette = feedbackBurst.ok
       ? [stateRef.current.accentColor, '#10B981', '#FACC15', '#F6F3EC']
       : ['#6B7280', '#9CA3AF', '#E63946'];
 
-    for (let i = 0; i < (feedbackBurst.ok ? 28 : 14); i++) {
-      const angle = (Math.PI * 2 * i) / (feedbackBurst.ok ? 28 : 14) + Math.random() * 0.3;
-      const speed = 85 + Math.random() * 165;
-      animRef.current.particles.push({
-        x: laneCenterX,
-        y: playerY - 14,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 50,
-        size: 3 + Math.random() * 4.5,
-        color: palette[i % palette.length],
-        life: 0.85,
-        maxLife: 0.85,
-      });
+    let spawned = 0;
+    const targetCount = feedbackBurst.ok ? 28 : 16;
+    for (let i = 0; i < a.particles.length && spawned < targetCount; i++) {
+      const p = a.particles[i];
+      p.active = true;
+      p.x = laneCenterX;
+      p.y = playerY - 14;
+      const angle = (Math.PI * 2 * spawned) / targetCount + Math.random() * 0.3;
+      const speed = 90 + Math.random() * 175;
+      p.vx = Math.cos(angle) * speed;
+      p.vy = Math.sin(angle) * speed - 55;
+      p.size = 3 + Math.random() * 4.5;
+      p.color = palette[spawned % palette.length];
+      p.life = 0.85;
+      p.maxLife = 0.85;
+      spawned++;
     }
 
     if (!feedbackBurst.ok) {
       for (let i = 0; i < 3; i++) {
-        animRef.current.buzzwords.push({
+        a.buzzwords.push({
           text: SLOP_WORDS[Math.floor(Math.random() * SLOP_WORDS.length)],
           x: w * (0.22 + i * 0.28),
-          y: h - 54,
+          y: playerY + 55,
           vy: -(52 + Math.random() * 34),
           vx: (Math.random() - 0.5) * 30,
-          life: 1.5,
-          maxLife: 1.5,
+          life: 1.45,
+          maxLife: 1.45,
         });
       }
     }
@@ -162,21 +226,31 @@ export function RunnerCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    void syncSpriteManifest();
+    const city = cityRef.current!;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let last = performance.now();
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-
       const s = stateRef.current;
       const a = animRef.current;
+      const dt = s.paused ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const nowSec = now / 1000;
+
+      const dim = GATE_DIMENSIONS[Math.min(3, Math.max(0, s.gateIndex))] ?? 'buyer';
+      const isBoss = s.gateIndex >= 3;
+      const zone = resolveWorldZone(dim, isBoss);
+      const brandTheme = resolveBrandWorldTheme(s.mascotSlug, s.accentColor);
+
+      if (a.lastZoneId !== zone.id) {
+        a.lastZoneId = zone.id;
+        a.zoneBannerTimer = 2.0;
+      }
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth || 350;
-      const h = canvas.clientHeight || 390;
+      const w = canvas.clientWidth || 390;
+      const h = canvas.clientHeight || 680;
 
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
@@ -185,16 +259,35 @@ export function RunnerCanvas({
 
       const laneDiff = s.activeLane - a.laneX;
       a.prevLaneX = a.laneX;
-      a.laneX += laneDiff * Math.min(1, dt * 18);
-      const velocityX = (a.laneX - a.prevLaneX) / Math.max(dt, 0.001);
+      a.laneX += laneDiff * Math.min(1, Math.max(0.01, dt * 18));
+      const velocityX = dt > 0 ? (a.laneX - a.prevLaneX) / dt : 0;
       const leanRad = reducedMotion ? 0 : Math.max(-0.24, Math.min(0.24, velocityX * 0.036));
 
-      const roadSpeed = reducedMotion ? 0 : s.isBulletTime ? 72 : 330;
-      a.scrollY = (a.scrollY + roadSpeed * dt) % 48;
+      // Bullet-Time slows environment cleanly for crisp question/option readability
+      const worldSpeedNorm = reducedMotion
+        ? 0
+        : s.paused
+          ? 0
+          : a.turboTime > 0
+            ? 1.7
+            : s.isBulletTime
+              ? 0.42
+              : 1.15;
+
+      const roadSpeed = 300 * worldSpeedNorm;
+      a.scrollY = (a.scrollY + roadSpeed * dt) % 64;
 
       if (a.shakeTime > 0) a.shakeTime = Math.max(0, a.shakeTime - dt);
       if (a.turboTime > 0) a.turboTime = Math.max(0, a.turboTime - dt);
-      if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.05);
+      if (a.stumbleTime > 0) a.stumbleTime = Math.max(0, a.stumbleTime - dt);
+      if (a.flashAlpha > 0) a.flashAlpha = Math.max(0, a.flashAlpha - dt * 1.3);
+      if (a.zoneBannerTimer > 0) a.zoneBannerTimer = Math.max(0, a.zoneBannerTimer - dt);
+      if (a.slopRecoil !== 0) a.slopRecoil *= Math.pow(0.08, dt);
+      if (a.shockwaveAlpha > 0) {
+        a.shockwaveRadius += dt * 390;
+        a.shockwaveAlpha = Math.max(0, a.shockwaveAlpha - dt * 2.1);
+      }
+      if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.1);
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -204,95 +297,104 @@ export function RunnerCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Deep Stage + Ambient Spotlight (cached across frames)
-      ctx.fillStyle = '#0B0B0F';
-      ctx.fillRect(0, 0, w, h);
+      const horizonY = h * 0.25;
 
-      const gradKey = `${w}x${h}-${s.accentColor}`;
-      if (a.gradientKey !== gradKey || !a.spotlightGrad || !a.laneBeamGrad) {
-        a.gradientKey = gradKey;
-        const spotlight = ctx.createRadialGradient(w / 2, h * 0.58, 20, w / 2, h * 0.58, w * 0.72);
-        spotlight.addColorStop(0, `${s.accentColor}2A`);
-        spotlight.addColorStop(1, 'transparent');
-        a.spotlightGrad = spotlight;
+      // LAYER 1 & 2: Atmospheric Sky, Celestial Brand Ring, Clouds & Parallax Skyline
+      city.renderSkyAndSkyline(
+        ctx,
+        w,
+        h,
+        horizonY,
+        dt,
+        nowSec,
+        a.scrollY,
+        reducedMotion,
+        zone,
+        brandTheme
+      );
 
-        const beam = ctx.createLinearGradient(0, 0, 0, h);
-        beam.addColorStop(0, `${s.accentColor}08`);
-        beam.addColorStop(0.65, `${s.accentColor}26`);
-        beam.addColorStop(1, `${s.accentColor}10`);
-        a.laneBeamGrad = beam;
+      // LAYER 4 (Ground): Raised 2.5D Road Platform, Curbs, Markings & Lane Beam
+      city.renderRoadPlatform(
+        ctx,
+        w,
+        h,
+        horizonY,
+        a.scrollY,
+        s.activeLane,
+        zone,
+        brandTheme
+      );
+
+      // LAYER 3: Depth-Sorted Zone & Brand Midground Props
+      city.renderMidgroundProps(
+        ctx,
+        w,
+        h,
+        horizonY,
+        dt,
+        worldSpeedNorm,
+        nowSec,
+        reducedMotion,
+        zone,
+        brandTheme
+      );
+
+      // Gate 4 / Rival Boulevard Branded Finish-Line Archway
+      if (isBoss) {
+        const finishProgress = s.isBulletTime && s.gateProgress >= 0 ? s.gateProgress : 0.25;
+        city.renderFinishArchway(
+          ctx,
+          w,
+          h,
+          horizonY,
+          finishProgress,
+          s.brandName,
+          brandTheme.primary
+        );
       }
 
-      ctx.fillStyle = a.spotlightGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // 2. Perspective 3-Lane Highway Geometry
-      const topLeft = w * 0.14;
-      const topRight = w * 0.86;
-      const botLeft = w * 0.01;
-      const botRight = w * 0.99;
-
-      const activeTopL = topLeft + (s.activeLane / 3) * (topRight - topLeft);
-      const activeTopR = topLeft + ((s.activeLane + 1) / 3) * (topRight - topLeft);
-      const activeBotL = botLeft + (s.activeLane / 3) * (botRight - botLeft);
-      const activeBotR = botLeft + ((s.activeLane + 1) / 3) * (botRight - botLeft);
-
-      ctx.fillStyle = a.laneBeamGrad;
-      ctx.beginPath();
-      ctx.moveTo(activeTopL, 0);
-      ctx.lineTo(activeTopR, 0);
-      ctx.lineTo(activeBotR, h);
-      ctx.lineTo(activeBotL, h);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(230, 57, 70, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(topLeft, 0);
-      ctx.lineTo(botLeft, h);
-      ctx.moveTo(topRight, 0);
-      ctx.lineTo(botRight, h);
-      ctx.stroke();
-
-      ctx.strokeStyle = `${s.accentColor}99`;
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([22, 26]);
-      ctx.lineDashOffset = -a.scrollY;
-      for (const frac of [1 / 3, 2 / 3]) {
-        const tx = topLeft + frac * (topRight - topLeft);
-        const bx = botLeft + frac * (botRight - botLeft);
+      // Zone Identity Pill cleanly positioned above bottom thumb cards
+      if (a.zoneBannerTimer > 0 || !s.isBulletTime) {
+        const zAlpha = !s.isBulletTime ? 0.9 : Math.min(1, a.zoneBannerTimer * 1.4);
+        ctx.save();
+        ctx.globalAlpha = zAlpha;
+        ctx.fillStyle = 'rgba(11, 11, 15, 0.85)';
+        ctx.strokeStyle = zone.horizonGlow;
+        ctx.lineWidth = 1.5;
+        const bw = 204;
+        const by = h * 0.27;
         ctx.beginPath();
-        ctx.moveTo(tx, 0);
-        ctx.lineTo(bx, h);
+        ctx.roundRect(w / 2 - bw / 2, by, bw, 22, 11);
+        ctx.fill();
         ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      if (!reducedMotion) {
-        ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(230, 57, 70, 0.55)';
+        ctx.fillStyle = zone.horizonGlow;
+        ctx.font = '800 9px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        for (let i = 0; i < 6; i++) {
-          const cy = ((a.scrollY * 1.6 + i * 68) % (h + 40)) - 20;
-          ctx.fillText('>>', 12, cy);
-          ctx.fillText('<<', w - 12, cy + 20);
-        }
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${zone.code} · ${zone.title}`, w / 2, by + 11);
+        ctx.restore();
       }
 
-      // 3. Approaching 3-Lane Neon Decision Gate Archways during Bullet-Time
-      const playerY = h * 0.67;
+      // Approaching 3-Lane Decision Gate Archways during Bullet-Time
+      // (Starts cleanly below floating Question card at h*0.30 and stays above bottom Thumb Deck)
+      const playerY = h * 0.63;
       if (s.isBulletTime && s.gateProgress >= 0) {
-        const gateY = 92 + s.gateProgress * (playerY - 116);
+        const gateY = h * 0.31 + s.gateProgress * (playerY - h * 0.34);
         for (let lane = 0; lane < 3; lane++) {
           const { x: lx, laneWidth } = laneCenterAtY(lane, gateY, w, h);
-          const gw = laneWidth - 10;
+          const gw = laneWidth - 8;
           const gx = lx - gw / 2;
           const isTarget = lane === s.activeLane;
           const badgeColor =
             lane === 0 ? '#E63946' : lane === 1 ? '#10B981' : '#F59E0B';
 
-          ctx.fillStyle = isTarget ? `${badgeColor}38` : 'rgba(17, 17, 20, 0.72)';
+          // Subtle ground gate shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(lx, gateY + 18, gw * 0.45, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = isTarget ? `${badgeColor}42` : 'rgba(17, 17, 20, 0.78)';
           ctx.strokeStyle = isTarget ? badgeColor : `${badgeColor}88`;
           ctx.lineWidth = isTarget ? 2.5 : 1.5;
           ctx.beginPath();
@@ -301,45 +403,58 @@ export function RunnerCanvas({
           ctx.stroke();
 
           ctx.fillStyle = isTarget ? '#FFFFFF' : '#CBD5E1';
-          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.font = '800 10px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(
-            lane === 0 ? 'LEFT' : lane === 1 ? 'CENTER' : 'RIGHT',
+            lane === 0 ? '◀ LEFT' : lane === 1 ? '▲ CENTER' : 'RIGHT ▶',
             lx,
             gateY - 1
           );
         }
       }
 
-      // 4. Animated Mascot Physics (Squash & Stretch + Motion Afterimages + Dust Puffs)
+      // LAYER 4 (Foreground Actor): Grounded Brand Mascot Character
       const { x: playerX } = laneCenterAtY(a.laneX, playerY, w, h);
-      const strideRate = s.isBulletTime ? 2.5 : 4.8;
-      const stride = reducedMotion ? 0.25 : ((now / 1000) * strideRate) % 1;
+      const strideRate = s.isBulletTime ? 2.6 : 4.8;
+      const stride = reducedMotion ? 0.25 : (nowSec * strideRate) % 1;
       const bounceWave = Math.abs(Math.sin(stride * Math.PI * 2));
-      const bobY = reducedMotion ? 0 : -bounceWave * (s.emotion === 'hyped' ? 10 : 6);
+
+      let bobY = reducedMotion ? 0 : -bounceWave * (s.emotion === 'hyped' ? 11 : 6);
+      let stumbleRot = 0;
+      if (a.stumbleTime > 0 && !reducedMotion) {
+        const sp = 1 - a.stumbleTime / 0.65;
+        bobY += Math.sin(sp * Math.PI) * 16;
+        stumbleRot = Math.sin(sp * Math.PI * 2) * 0.38;
+      }
+
       const scaleX = reducedMotion
         ? 1
-        : 1 + Math.sin(stride * Math.PI * 2) * (s.emotion === 'hyped' ? 0.06 : 0.04);
+        : 1 + Math.sin(stride * Math.PI * 2) * (s.emotion === 'hyped' ? 0.065 : 0.045);
       const scaleY = reducedMotion ? 1 : 2 - scaleX;
       const strideTilt = reducedMotion
         ? 0
         : Math.cos(stride * Math.PI * 2) * (s.emotion === 'panicked' ? 0.09 : 0.045);
 
-      if (!reducedMotion) {
+      if (!reducedMotion && !s.paused) {
         a.dustTimer += dt;
-        if (a.dustTimer > (s.isBulletTime ? 0.16 : 0.08)) {
+        if (a.dustTimer > (s.isBulletTime ? 0.14 : 0.075)) {
           a.dustTimer = 0;
-          a.particles.push({
-            x: playerX + (Math.random() - 0.5) * 20,
-            y: playerY + 34,
-            vx: (Math.random() - 0.5) * 24,
-            vy: 42 + Math.random() * 25,
-            size: 2.5 + Math.random() * 2.5,
-            color: a.turboTime > 0 ? s.accentColor : 'rgba(246,243,236,0.45)',
-            life: 0.35,
-            maxLife: 0.35,
-          });
+          for (let i = 0; i < a.particles.length; i++) {
+            const p = a.particles[i];
+            if (!p.active) {
+              p.active = true;
+              p.x = playerX + (Math.random() - 0.5) * 20;
+              p.y = playerY + 34;
+              p.vx = (Math.random() - 0.5) * 26;
+              p.vy = 42 + Math.random() * 25;
+              p.size = 2.5 + Math.random() * 2.5;
+              p.color = a.turboTime > 0 ? brandTheme.primary : 'rgba(246,243,236,0.48)';
+              p.life = 0.34;
+              p.maxLife = 0.34;
+              break;
+            }
+          }
         }
 
         if (Math.abs(laneDiff) > 0.08 || a.turboTime > 0) {
@@ -348,26 +463,32 @@ export function RunnerCanvas({
         }
       }
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      // Grounded Contact Shadow + Environmental Rim Glow
+      ctx.fillStyle = `${zone.curbAccent}2B`;
       ctx.beginPath();
-      ctx.ellipse(playerX, playerY + 40, 28 - bounceWave * 5, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(playerX, playerY + 41, 36, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(playerX, playerY + 41, 27 - bounceWave * 5, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (a.turboTime > 0 && !reducedMotion) {
         const flicker = 0.8 + Math.sin(now * 0.045) * 0.22;
         ctx.save();
         ctx.globalAlpha = Math.min(0.9, a.turboTime);
-        ctx.fillStyle = s.accentColor;
+        ctx.fillStyle = brandTheme.primary;
         ctx.beginPath();
         ctx.moveTo(playerX - 20, playerY + 28);
-        ctx.lineTo(playerX, playerY + 68 * flicker);
+        ctx.lineTo(playerX, playerY + 66 * flicker);
         ctx.lineTo(playerX + 20, playerY + 28);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = '#FACC15';
         ctx.beginPath();
         ctx.moveTo(playerX - 10, playerY + 28);
-        ctx.lineTo(playerX, playerY + 50 * flicker);
+        ctx.lineTo(playerX, playerY + 48 * flicker);
         ctx.lineTo(playerX + 10, playerY + 28);
         ctx.closePath();
         ctx.fill();
@@ -397,89 +518,58 @@ export function RunnerCanvas({
 
       ctx.save();
       ctx.translate(playerX, playerY + bobY);
-      ctx.rotate(leanRad + strideTilt);
+      ctx.rotate(leanRad + strideTilt + stumbleRot);
       ctx.scale(scaleX, scaleY);
       if (s.emotion === 'panicked') {
-        ctx.filter = 'saturate(0.55)';
+        ctx.filter = 'saturate(0.6)';
       }
       if (mascotImg) {
         ctx.drawImage(mascotImg, -48, -48, 96, 96);
       } else {
-        ctx.fillStyle = s.accentColor;
+        ctx.fillStyle = brandTheme.primary;
         ctx.beginPath();
         ctx.arc(0, 0, 26, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      if (!reducedMotion) {
-        const orbitT = now / 1000;
-        const dotColors = ['#F59E0B', '#10B981'];
-        dotColors.forEach((col, idx) => {
-          const ang = orbitT * 3.2 + idx * Math.PI;
-          ctx.fillStyle = col;
+      if (!reducedMotion && a.stumbleTime > 0) {
+        for (let stIdx = 0; stIdx < 3; stIdx++) {
+          const ang = now / 130 + (stIdx * Math.PI * 2) / 3;
+          ctx.fillStyle = '#FACC15';
           ctx.beginPath();
-          ctx.arc(playerX + Math.cos(ang) * 44, playerY + Math.sin(ang) * 14, 3, 0, Math.PI * 2);
+          ctx.arc(playerX + Math.cos(ang) * 32, playerY - 46 + bobY + Math.sin(ang) * 8, 3.5, 0, Math.PI * 2);
           ctx.fill();
-        });
+        }
       }
 
-      // 5. Trailing GENERIC AI SLOP Cloud + Persistent Buzzword Chips
-      const slopY = h - 52 - s.slopProximity * 32;
+      // Expressive Trailing GENERIC AI SLOP Cloud reacting to zone & mistakes
+      const slopY = playerY + 86 - s.slopProximity * 26 - a.slopRecoil * 12;
       const slopImg = getCachedSpriteImage('ai-slop', 'sprint', {
-        stride: ((now / 1000) * 1.2) % 1,
+        stride: (nowSec * 1.3) % 1,
       });
-      ctx.save();
-      ctx.globalAlpha = 0.92;
       if (slopImg) {
-        const cloudW = Math.min(w * 0.7, 236);
+        const cloudW = Math.min(w * 0.56, 200);
         const cloudH = cloudW * (120 / 220);
-        const driftX = reducedMotion ? 0 : Math.sin((now / 1000) * 2.2) * 10;
-        ctx.drawImage(slopImg, w / 2 - cloudW / 2 + driftX, slopY - cloudH * 0.45, cloudW, cloudH);
+        const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.2) * 12;
+        ctx.save();
+        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.95 : 0.78;
+        ctx.drawImage(slopImg, w / 2 - cloudW / 2 + driftX, slopY - cloudH * 0.5, cloudW, cloudH);
+        ctx.restore();
       }
-      ctx.restore();
 
-      const chips: Array<{ label: string; color: string; xFrac: number }> = [
-        { label: 'SYNERGY', color: '#E63946', xFrac: 0.24 },
-        { label: 'ELEVATE', color: '#10B981', xFrac: 0.5 },
-        { label: 'SEAMLESS', color: '#F59E0B', xFrac: 0.76 },
-      ];
-      chips.forEach((c, idx) => {
-        const cx = w * c.xFrac;
-        const cy = h - 40 + (reducedMotion ? 0 : Math.sin(now / 420 + idx * 1.8) * 2.5);
-        ctx.font = '700 9px "JetBrains Mono", monospace';
-        const cw = ctx.measureText(c.label).width + 14;
-        ctx.fillStyle = '#14151B';
-        ctx.strokeStyle = c.color;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.roundRect(cx - cw / 2, cy - 9, cw, 18, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#F6F3EC';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(c.label, cx, cy);
-      });
+      // LAYER 5: Foreground Speed Streaks, Confetti, Pooled Particles, Buzzwords & Score Popups
+      const streakIntensity = a.turboTime > 0 ? 0.95 : s.isBulletTime ? 0.18 : 0.55;
+      city.renderForegroundEffects(
+        ctx,
+        w,
+        h,
+        dt,
+        streakIntensity,
+        reducedMotion,
+        brandTheme.primary
+      );
 
-      ctx.fillStyle = 'rgba(17, 17, 20, 0.92)';
-      ctx.strokeStyle = '#E63946';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(8, h - 26, w - 16, 20, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = s.slopProximity > 0.55 ? '#F87171' : '#CBD5E1';
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('☁ GENERIC AI SLOP', 16, h - 16);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#E63946';
-      ctx.fillText(s.slopProximity > 0.55 ? 'CLOSING IN!' : 'CHASING...', w - 16, h - 16);
-
-      // 6. Particles, Burst Buzzwords & Pop Score Text
       for (let i = a.buzzwords.length - 1; i >= 0; i--) {
         const b = a.buzzwords[i];
         b.x += b.vx * dt;
@@ -500,28 +590,51 @@ export function RunnerCanvas({
         ctx.roundRect(b.x - tw / 2, b.y - 8, tw, 16, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#F6F3EC';
+        ctx.fillStyle = '#FCA5A5';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(b.text, b.x, b.y);
         ctx.restore();
       }
 
-      for (let i = a.particles.length - 1; i >= 0; i--) {
+      for (let i = 0; i < a.particles.length; i++) {
         const p = a.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 180 * dt;
+        if (!p.active) continue;
         p.life -= dt;
         if (p.life <= 0) {
-          a.particles.splice(i, 1);
+          p.active = false;
           continue;
         }
+        p.vy += 210 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        ctx.save();
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
-        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
+
+      if (a.shockwaveAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = a.shockwaveAlpha;
+        ctx.strokeStyle = a.shockwaveColor;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(a.shockwaveX, a.shockwaveY, a.shockwaveRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (a.flashAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = a.flashAlpha;
+        ctx.fillStyle = a.flashColor;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
 
       if (a.popLife > 0 && a.popText) {
         ctx.save();
@@ -546,8 +659,8 @@ export function RunnerCanvas({
   return (
     <canvas
       ref={canvasRef}
-      className="w-full h-full min-h-[340px] sm:min-h-[400px] block rounded-xl"
-      aria-label="2D 3-lane arcade runner viewport"
+      className="w-full h-full block"
+      aria-label="5-Layer 2.5D Jammie Brand City arcade runner world"
     />
   );
 }

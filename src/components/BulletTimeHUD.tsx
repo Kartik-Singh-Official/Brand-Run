@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import type { BrandDefinition, LaneIndex, PreparedGate } from '@/data/iconicBrands';
@@ -9,18 +8,7 @@ import type { SpriteEmotion } from '@/lib/caricatureSvg';
 import type { GatePlayResult } from '@/lib/canvasExporter';
 import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
-
-const Runner3DCanvas = dynamic(
-  () => import('./Runner3DCanvas').then((m) => m.Runner3DCanvas),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="absolute inset-0 bg-[#121520] flex items-center justify-center font-mono-hud text-xs text-white/70 tracking-widest">
-        BOOTING 3D WORLD...
-      </div>
-    ),
-  }
-);
+import { RunnerCanvas } from './RunnerCanvas';
 
 const BULLET_TIME_SEC = 6.0;
 const CRUISE_TIME_SEC = 1.45;
@@ -349,10 +337,11 @@ export function BulletTimeHUD({
         touchStartX.current = null;
       }}
     >
-      {/* Full-Viewport Edge-to-Edge 3D Arcade World */}
+      {/* Full-Viewport Edge-to-Edge 5-Layer 2.5D Jammie Brand City World */}
       <div className="absolute inset-0 z-0">
-        <Runner3DCanvas
+        <RunnerCanvas
           mascotSlug={brand.mascotSlug}
+          brandName={brand.name}
           accentColor={brand.accentColor}
           gateIndex={gateIndex}
           activeLane={activeLane}
@@ -529,7 +518,7 @@ export function BulletTimeHUD({
             {([0, 1, 2] as LaneIndex[]).map((lane) => (
               <div
                 key={lane}
-                className="h-1.5 rounded-full transition-all duration-150"
+                className="h-1.5 rounded-full transition-[background-color,box-shadow] duration-150"
                 style={{
                   backgroundColor:
                     activeLane === lane ? brand.accentColor : 'rgba(255,255,255,0.16)',
@@ -555,7 +544,7 @@ export function BulletTimeHUD({
                   key={lane}
                   type="button"
                   onClick={() => handleLaneCardTap(lane)}
-                  className={`rounded-xl p-2 min-h-[78px] flex flex-col justify-between text-left border-[2px] transition-all duration-150 ${
+                  className={`rounded-xl p-2 min-h-[78px] flex flex-col justify-between text-left border-[2px] transition-[transform,background-color,border-color] duration-150 ${
                     isSelected
                       ? 'bg-[#F6F3EC] text-[#111114] border-white -translate-y-0.5 shadow-[0_4px_0_#000]'
                       : 'bg-[#1D202B]/92 text-[#F6F3EC] border-white/15 hover:border-white/35'
