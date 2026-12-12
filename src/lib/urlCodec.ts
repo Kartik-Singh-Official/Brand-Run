@@ -36,14 +36,18 @@ export function buildChallengeShareUrl(params: {
   brand: BrandDefinition;
   playerName?: string;
   score: number;
+  seed?: number;
 }): string {
-  const { origin, brand, playerName, score } = params;
+  const { origin, brand, playerName, score, seed } = params;
   const by = (playerName || 'Founder').trim().slice(0, 24);
   const query = new URLSearchParams({
     by,
     score: String(score),
     ref: 'friend_share',
   });
+  if (typeof seed === 'number' && Number.isFinite(seed)) {
+    query.set('seed', String(Math.round(seed)));
+  }
 
   if (brand.isCustom) {
     // Prefer clean /play/[slug] route when saved, plus #g= payload so it works even offline/without Supabase!

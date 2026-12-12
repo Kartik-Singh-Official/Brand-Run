@@ -2,27 +2,31 @@
 
 import React from 'react';
 import { ArrowUpRight, Check, X } from 'lucide-react';
-import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
-import type { GatePlayResult } from '@/lib/canvasExporter';
+import type { BrandDefinition, GateDimension } from '@/data/iconicBrands';
+import type { WallRunSummary } from '@/engine/brandWallsTypes';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import { audioSynth } from '@/lib/audioSynth';
 
+const DIAGNOSTIC_DIMS: Array<{ dim: GateDimension; label: string }> = [
+  { dim: 'buyer', label: 'Buyer' },
+  { dim: 'brief', label: 'Brief' },
+  { dim: 'ai_slop', label: 'AI Slop' },
+  { dim: 'rival', label: 'Rival' },
+];
+
 export function WaitlistBridge({
   brand,
-  verdict,
-  results,
+  summary,
   onWaitlistClick,
 }: {
   brand: BrandDefinition;
-  verdict: ExecutiveVerdict;
-  results: GatePlayResult[];
+  summary: WallRunSummary;
   onWaitlistClick: (missedGate?: string) => void;
 }) {
-  const firstMissed = results.find((r) => !r.isCorrect);
   const waitlistUrl = getJammieWaitlistUrl(
-    verdict.score,
+    summary.legacyScore4,
     brand.slug,
-    firstMissed?.gate.dimension
+    summary.missedDimension
   );
 
   return (
@@ -34,28 +38,23 @@ export function WaitlistBridge({
 
       {/* 4-Light Brand Brain Diagnostic Strip */}
       <div className="grid grid-cols-4 gap-1.5">
-        {results.map((r) => {
-          const shortLabel =
-            r.gate.dimension === 'ai_slop'
-              ? 'AI Slop'
-              : r.gate.dimensionLabel.split(' ')[0];
+        {DIAGNOSTIC_DIMS.map(({ dim, label }) => {
+          const matching = summary.wallHistory.filter((h) => h.scenario.dimension === dim);
+          const passed = matching.length > 0 && matching.every((h) => h.isCorrect);
           return (
             <div
-              key={r.gate.id}
+              key={dim}
               className={`rounded-lg border-[2px] border-[var(--console-ink)] px-1.5 py-1.5 font-mono-hud text-[10px] font-bold flex items-center justify-center gap-1 whitespace-nowrap ${
-                r.isCorrect
-                  ? 'bg-[#A7F3D0] text-[#064E3B]'
-                  : 'bg-[#FDE68A] text-[#78350F]'
+                passed ? 'bg-[#A7F3D0] text-[#064E3B]' : 'bg-[#FDE68A] text-[#78350F]'
               }`}
             >
-              {r.isCorrect ? <Check className="w-3 h-3 shrink-0" /> : <X className="w-3 h-3 shrink-0" />}
-              <span>{shortLabel}</span>
+              {passed ? <Check className="w-3 h-3 shrink-0" /> : <X className="w-3 h-3 shrink-0" />}
+              <span>{label}</span>
             </div>
           );
         })}
       </div>
 
-      {/* Slot #7 Guest Session Escalator */}
       {brand.isCustom && (
         <div className="rounded-lg bg-[#111114] text-[#F6F3EC] border border-[#2C313A] px-2.5 py-1.5 font-mono-hud text-[10px] flex items-center justify-between gap-2">
           <span className="text-[var(--amber)] font-bold">● GUEST SESSION · LOCAL TAB</span>
@@ -63,31 +62,28 @@ export function WaitlistBridge({
         </div>
       )}
 
-      {/* Score-Matched Psychological Pivot */}
       <p className="text-xs leading-relaxed font-medium text-[var(--console-ink)]">
-        {verdict.waitlistPivot}
+        {summary.waitlistPivot}
       </p>
 
-      {/* Primary Jammie Waitlist CTA */}
       <a
         href={waitlistUrl}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => {
           audioSynth.playWaitlistClick();
-          onWaitlistClick(firstMissed?.gate.dimension);
+          onWaitlistClick(summary.missedDimension);
         }}
         className="console-bevel w-full min-h-[48px] px-4 py-2.5 rounded-[14px] bg-[#0D7A56] text-white font-mono-hud font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-center"
       >
         <span>
           {brand.isCustom
             ? `Save ${brand.name}'s Brand Brain in Jammie → Join Waitlist`
-            : verdict.waitlistCta}
+            : summary.waitlistCta}
         </span>
         <ArrowUpRight className="w-4 h-4 shrink-0" />
       </a>
 
-      {/* Credibility Anchor + Mandatory Attribution */}
       <div className="pt-1 border-t border-[var(--console-ink)]/15 text-center space-y-0.5">
         <div className="font-mono-hud text-[10px] font-bold text-[var(--console-ink)]">
           Made with Jammie. Join the waitlist.

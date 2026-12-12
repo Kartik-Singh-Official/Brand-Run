@@ -118,7 +118,7 @@ export function BrandBrief({
             {brand.name}
           </h2>
           <p className="text-[11px] font-mono-hud text-[#9CA3AF]">
-            Outrun GENERIC AI SLOP across 4 gates · 6s per call
+            Break through 9 Brand Walls · 3 lives · Protect the brand
           </p>
         </CrtScreen>
 
@@ -157,10 +157,10 @@ export function BrandBrief({
       <div className="sticky bottom-0 z-20 space-y-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
         <HardwareButton onClick={onStartRun} variant="crimson" sfx="none" className="w-full py-3.5 text-sm">
           <Play className="w-4 h-4 fill-current" />
-          <span>START 25s RUN →</span>
+          <span>BREAK THE WALLS →</span>
         </HardwareButton>
         <p className="text-center font-mono-hud text-[10px] text-[var(--console-muted)]">
-          SWIPE, TAP LANE CARDS, OR PRESS ← ↑ → / A W D
+          SWIPE OR TAP WALL PANELS · OR PRESS ← → + SPACE
         </p>
       </div>
     </div>

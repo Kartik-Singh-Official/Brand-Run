@@ -18,6 +18,7 @@ import {
   computerBeep,
   countdown,
   countdownGo,
+  crateBreak,
   dash,
   diceRoll,
   dingCorrect,
@@ -25,6 +26,7 @@ import {
   explosionSmall,
   firework,
   gameOver,
+  glassBreak,
   glitch,
   highscore,
   hop,
@@ -39,6 +41,9 @@ import {
   pieceLock,
   plink,
   pop,
+  powerup,
+  radarPing,
+  rockCrumble,
   roundStart,
   scan,
   select,
@@ -51,13 +56,16 @@ import {
   success,
   swipe,
   tap,
+  thud,
   tick,
   toggleOff,
   toggleOn,
   victory,
   whoosh,
+  zap,
 } from 'plinkfx/sounds';
 import type { Sound } from 'plinkfx/core';
+import type { WallType } from '@/engine/brandWallsTypes';
 
 const STORAGE_MUTED_KEY = 'rmb_audio_muted';
 const STORAGE_VOLUME_KEY = 'rmb_audio_volume';
@@ -351,6 +359,56 @@ class PlinkSoundEngine {
 
   playGateAdvance(): void {
     this.fire(pop, { volume: 0.3, rate: 1.15, cooldown: 0.1 });
+  }
+
+  playWallApproaching(isBoss = false): void {
+    this.fire(radarPing, {
+      volume: isBoss ? 0.38 : 0.22,
+      rate: isBoss ? 0.72 : 1.0,
+      cooldown: 0.25,
+    });
+  }
+
+  playDashLock(): void {
+    this.fire(pieceLock, { volume: 0.35, rate: 1.15, cooldown: 0.08 });
+    this.fire(speedUp, { volume: 0.28, delay: 0.02, cooldown: 0.08 });
+    this.vibrate(10);
+  }
+
+  playWallBreak(wallType: WallType, combo: number, recoveredLife = false): void {
+    // Material-specific cracking / destruction sound
+    if (wallType === 'glass' || wallType === 'opportunity') {
+      this.fire(glassBreak, { volume: 0.45, cooldown: 0.08 });
+    } else if (wallType === 'concrete' || wallType === 'boss') {
+      this.fire(rockCrumble, { volume: 0.48, cooldown: 0.08 });
+      this.fire(explosionSmall, { volume: 0.32, rate: 0.9, delay: 0.04 });
+    } else if (wallType === 'neon') {
+      this.fire(zap, { volume: 0.36, cooldown: 0.08 });
+      this.fire(glassBreak, { volume: 0.34, delay: 0.03 });
+    } else {
+      this.fire(crateBreak, { volume: 0.44, cooldown: 0.08 });
+    }
+
+    const clampedCombo = Math.min(8, Math.max(1, combo));
+    this.fire(dingCorrect, { volume: 0.48, delay: 0.04 });
+    this.fire(comboChain, {
+      volume: 0.42,
+      rate: Math.pow(2, (clampedCombo - 1) / 12),
+      delay: 0.08,
+    });
+
+    if (combo === 3 || combo === 5 || combo >= 6 || recoveredLife) {
+      this.fire(powerup, { volume: 0.36, delay: 0.14 });
+    }
+    this.vibrate([12, 22, 14]);
+  }
+
+  playWallCollision(): void {
+    this.fire(thud, { volume: 0.52, cooldown: 0.08 });
+    this.fire(bonk, { volume: 0.44, delay: 0.03 });
+    this.fire(glitch, { volume: 0.26, delay: 0.06, voices: 2 });
+    this.fire(hurt, { volume: 0.25, delay: 0.11 });
+    this.vibrate([26, 20, 34]);
   }
 
   // --- Finish Line & Result Verdict Sounds ---

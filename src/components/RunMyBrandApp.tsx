@@ -5,14 +5,11 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  getExecutiveVerdict,
   getIconicBrand,
-  prepareRunGates,
   type BrandDefinition,
-  type PreparedGate,
 } from '@/data/iconicBrands';
 import type { ChallengerItem } from '@/app/api/stats/route';
-import type { GatePlayResult } from '@/lib/canvasExporter';
+import type { WallRunSummary } from '@/engine/brandWallsTypes';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
@@ -33,8 +30,8 @@ const CustomBrandStudio = dynamic(
   () => import('./CustomBrandStudio').then((m) => m.CustomBrandStudio),
   { ssr: false, loading: PhaseFallback }
 );
-const BulletTimeHUD = dynamic(
-  () => import('./BulletTimeHUD').then((m) => m.BulletTimeHUD),
+const BreakThroughGame = dynamic(
+  () => import('./BreakThroughGame').then((m) => m.BreakThroughGame),
   { ssr: false, loading: PhaseFallback }
 );
 const VerdictPlaybook = dynamic(
@@ -80,10 +77,9 @@ export function RunMyBrandApp({
   const router = useRouter();
   const [phase, setPhase] = useState<ScreenPhase>(initialBrand ? 'brief' : 'lobby');
   const [activeBrand, setActiveBrand] = useState<BrandDefinition | null>(initialBrand);
-  const [preparedGates, setPreparedGates] = useState<PreparedGate[]>(() =>
-    initialBrand ? prepareRunGates(initialBrand.gates) : []
-  );
-  const [results, setResults] = useState<GatePlayResult[]>([]);
+  const [challengeSeed, setChallengeSeed] = useState<number | undefined>(undefined);
+  const [runNonce, setRunNonce] = useState(0);
+  const [wallSummary, setWallSummary] = useState<WallRunSummary | null>(null);
   const [muted, setMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(0.75);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -123,15 +119,21 @@ export function RunMyBrandApp({
     [challengeBanner, refSource]
   );
 
-  // Hydrate #g= offline custom brand fallback & initial stats
+  // Hydrate #g= offline custom brand fallback, ?seed= friend challenge seed & initial stats
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash.startsWith('#g=')) {
-      const encoded = window.location.hash.slice(3);
-      const decoded = decodeCustomBrandPayload(encoded);
-      if (decoded && !initialBrand) {
-        setActiveBrand(decoded);
-        setPreparedGates(prepareRunGates(decoded.gates));
-        setPhase('brief');
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const rawSeed = Number(sp.get('seed'));
+      if (Number.isFinite(rawSeed) && rawSeed > 0) {
+        setChallengeSeed(Math.round(rawSeed));
+      }
+      if (window.location.hash.startsWith('#g=')) {
+        const encoded = window.location.hash.slice(3);
+        const decoded = decodeCustomBrandPayload(encoded);
+        if (decoded && !initialBrand) {
+          setActiveBrand(decoded);
+          setPhase('brief');
+        }
       }
     }
 
@@ -209,8 +211,7 @@ export function RunMyBrandApp({
   const openBrandBrief = (brand: BrandDefinition) => {
     voiceManager.resetDedupeSession();
     setActiveBrand(brand);
-    setPreparedGates(prepareRunGates(brand.gates));
-    setResults([]);
+    setWallSummary(null);
     setPhase('brief');
   };
 
@@ -246,8 +247,8 @@ export function RunMyBrandApp({
       delayMs: 170,
       dedupeToken: `run-start-${activeBrand.slug}-${Date.now()}`,
     });
-    setPreparedGates(prepareRunGates(activeBrand.gates));
-    setResults([]);
+    setWallSummary(null);
+    setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
       eventType: 'run_started',
@@ -256,18 +257,16 @@ export function RunMyBrandApp({
     });
   };
 
-  const handleCompleteRun = (runResults: GatePlayResult[]) => {
-    setResults(runResults);
+  const handleCompleteRun = (summary: WallRunSummary) => {
+    setWallSummary(summary);
     setPhase('verdict');
     if (!activeBrand) return;
 
-    const score = runResults.filter((r) => r.isCorrect).length;
-    const firstMissed = runResults.find((r) => !r.isCorrect);
     trackEvent({
       eventType: 'run_completed',
       brandSlug: activeBrand.slug,
-      score,
-      missedGate: firstMissed?.gate.dimension || null,
+      score: summary.legacyScore4,
+      missedGate: summary.missedDimension || null,
     });
   };
 
@@ -281,8 +280,9 @@ export function RunMyBrandApp({
       delayMs: 170,
       dedupeToken: `rematch-${activeBrand.slug}-${Date.now()}`,
     });
-    setPreparedGates(prepareRunGates(activeBrand.gates));
-    setResults([]);
+    setChallengeSeed(undefined);
+    setWallSummary(null);
+    setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
       eventType: 'run_started',
@@ -296,16 +296,11 @@ export function RunMyBrandApp({
     voiceManager.stopAll();
     audioSynth.playBack();
     setChallengeBanner(null);
+    setChallengeSeed(undefined);
     setActiveBrand(null);
-    setResults([]);
+    setWallSummary(null);
     setPhase('lobby');
   };
-
-  const score = results.filter((r) => r.isCorrect).length;
-  const firstMissed = results.find((r) => !r.isCorrect);
-  const verdict = activeBrand
-    ? getExecutiveVerdict(score, activeBrand.name, firstMissed?.gate.dimensionLabel)
-    : null;
 
   return (
     <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme}>
@@ -372,24 +367,24 @@ export function RunMyBrandApp({
           )}
 
           {phase === 'runner' && activeBrand && (
-            <BulletTimeHUD
+            <BreakThroughGame
+              key={`${activeBrand.slug}-${runNonce}`}
               brand={activeBrand}
-              gates={preparedGates}
+              challengeSeed={challengeSeed}
               onComplete={handleCompleteRun}
             />
           )}
 
-          {phase === 'verdict' && activeBrand && verdict && (
+          {phase === 'verdict' && activeBrand && wallSummary && (
             <div className="px-3.5 py-4 space-y-4 pb-10">
               <VerdictPlaybook
                 brand={activeBrand}
-                verdict={verdict}
-                results={results}
+                summary={wallSummary}
                 onSaveCardEvent={() =>
                   trackEvent({
                     eventType: 'card_saved',
                     brandSlug: activeBrand.slug,
-                    score: verdict.score,
+                    score: wallSummary.legacyScore4,
                   })
                 }
                 onRematch={handleRematch}
@@ -398,13 +393,12 @@ export function RunMyBrandApp({
               />
               <WaitlistBridge
                 brand={activeBrand}
-                verdict={verdict}
-                results={results}
+                summary={wallSummary}
                 onWaitlistClick={(missed) =>
                   trackEvent({
                     eventType: 'waitlist_clicked',
                     brandSlug: activeBrand.slug,
-                    score: verdict.score,
+                    score: wallSummary.legacyScore4,
                     missedGate: missed || null,
                   })
                 }
