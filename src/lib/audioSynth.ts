@@ -320,6 +320,16 @@ class PlinkSoundEngine {
     this.vibrate(7);
   }
 
+  playCoinPickup(isBolt = false): void {
+    this.fire(isBolt ? sparkle : coinDouble, {
+      volume: 0.26,
+      rate: isBolt ? 1.18 : 1.05,
+      cooldown: 0.14,
+      voices: 2,
+    });
+    this.vibrate(4);
+  }
+
   playBulletTimeEnter(): void {
     this.fire(checkpoint, { volume: 0.42, rate: 0.92, cooldown: 0.1 });
     this.fire(swipe, { volume: 0.28, rate: 0.75, delay: 0.04 });

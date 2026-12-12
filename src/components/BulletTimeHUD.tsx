@@ -9,8 +9,6 @@ import type { GatePlayResult } from '@/lib/canvasExporter';
 import { Volume2 } from 'pixelarticons/react/Volume2.js';
 import { VolumeX } from 'pixelarticons/react/VolumeX.js';
 import { Music } from 'pixelarticons/react/Music.js';
-import { Mic } from 'pixelarticons/react/Mic.js';
-import { MicOff } from 'pixelarticons/react/MicOff.js';
 import { Pause } from 'pixelarticons/react/Pause.js';
 import { Play } from 'pixelarticons/react/Play.js';
 import { Zap } from 'pixelarticons/react/Zap.js';
@@ -20,6 +18,7 @@ import { ChevronRight } from 'pixelarticons/react/ChevronRight.js';
 import { audioSynth } from '@/lib/audioSynth';
 import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
+import { resolveBrandWorldTheme } from '@/engine/jammieWorldScene';
 import { RunnerCanvas } from './RunnerCanvas';
 
 const BULLET_TIME_SEC = 6.0;
@@ -31,10 +30,8 @@ export interface BulletTimeHUDProps {
   gates: PreparedGate[];
   muted?: boolean;
   musicEnabled?: boolean;
-  voiceEnabled?: boolean;
   onToggleMute?: () => void;
   onToggleMusic?: () => void;
-  onToggleVoice?: () => void;
   onComplete: (results: GatePlayResult[]) => void;
 }
 
@@ -43,12 +40,11 @@ export function BulletTimeHUD({
   gates,
   muted = false,
   musicEnabled = true,
-  voiceEnabled = true,
   onToggleMute,
   onToggleMusic,
-  onToggleVoice,
   onComplete,
 }: BulletTimeHUDProps) {
+  const brandTheme = resolveBrandWorldTheme(brand.mascotSlug, brand.accentColor, brand.name);
   const [gateIndex, setGateIndex] = useState(0);
   const [phase, setPhase] = useState<'cruise' | 'bullet' | 'resolve'>('cruise');
   const [paused, setPaused] = useState(false);
@@ -145,7 +141,8 @@ export function BulletTimeHUD({
         setEmotion('hyped');
         setCrtPulse('pass');
         setSlopProximity((p) => Math.max(0.08, p - 0.28));
-        setFeedbackBurst({ id: Date.now(), ok: true, label: '+1 · ON-BRAND!' });
+        const passMeme = brandTheme.passMemes[gateIndex % brandTheme.passMemes.length];
+        setFeedbackBurst({ id: Date.now(), ok: true, label: passMeme });
         audioSynth.playCorrect(nextStreak);
         if (gateIndex + 1 >= gates.length) {
           voiceManager.play('finished', {
@@ -168,7 +165,8 @@ export function BulletTimeHUD({
         setEmotion('panicked');
         setCrtPulse('hit');
         setSlopProximity((p) => Math.min(0.85, p + 0.34));
-        setFeedbackBurst({ id: Date.now(), ok: false, label: '0 · AI SLOP SURGE!' });
+        const hitMeme = brandTheme.hitMemes[gateIndex % brandTheme.hitMemes.length];
+        setFeedbackBurst({ id: Date.now(), ok: false, label: hitMeme });
         audioSynth.playWrong();
         audioSynth.playFounderTip();
         if (gateIndex + 1 >= gates.length) {
@@ -474,20 +472,6 @@ export function BulletTimeHUD({
                 <Music className="w-3.5 h-3.5" />
               </button>
             )}
-            {onToggleVoice && (
-              <button
-                type="button"
-                aria-label={voiceEnabled ? 'Mute announcer voice' : 'Unmute announcer voice'}
-                onClick={() => onToggleVoice()}
-                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition ${
-                  !voiceEnabled
-                    ? 'bg-white/5 border-white/15 text-white/40 hover:text-white/75'
-                    : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#34D399] hover:bg-[#10B981]/30'
-                }`}
-              >
-                {voiceEnabled ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
-              </button>
-            )}
             <button
               type="button"
               aria-label={paused ? 'Resume game' : 'Pause game'}
@@ -650,11 +634,7 @@ export function BulletTimeHUD({
             {currentGate?.dimensionLabel.toUpperCase()} CHECK
           </div>
           <div className="font-display font-extrabold text-base sm:text-lg tracking-tight">
-            {feedbackBurst.ok
-              ? streak >= 2
-                ? `${streak}x STREAK · UNBEATABLE!`
-                : 'ON-BRAND CALL ✓'
-              : 'CAUGHT BY AI SLOP!'}
+            {feedbackBurst.label}
           </div>
         </motion.div>
       )}

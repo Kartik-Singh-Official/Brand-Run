@@ -10,6 +10,7 @@ import {
   type StripMood,
 } from '@/engine/jammieWorldScene';
 import { JammieCitySceneState } from '@/engine/jammieCityRenderer';
+import { audioSynth } from '@/lib/audioSynth';
 
 export interface RunnerCanvasProps {
   mascotSlug: SpriteSlug;
@@ -135,6 +136,8 @@ export function RunnerCanvas({
     popText: '',
     popColor: '#10B981',
     popLife: 0,
+    coinPopText: '',
+    coinPopLife: 0,
     lastBurstId: 0,
     lastZoneId: '',
     zoneBannerTimer: 0,
@@ -219,9 +222,15 @@ export function RunnerCanvas({
     }
 
     if (!feedbackBurst.ok) {
+      const bt = resolveBrandWorldTheme(
+        stateRef.current.mascotSlug,
+        stateRef.current.accentColor,
+        stateRef.current.brandName
+      );
+      const words = bt.slopWords.length > 0 ? bt.slopWords : SLOP_WORDS;
       for (let i = 0; i < 3; i++) {
         a.buzzwords.push({
-          text: SLOP_WORDS[Math.floor(Math.random() * SLOP_WORDS.length)],
+          text: words[i % words.length],
           x: w * (0.22 + i * 0.28),
           y: playerY + 55,
           vy: -(52 + Math.random() * 34),
@@ -254,7 +263,7 @@ export function RunnerCanvas({
       const dim = GATE_DIMENSIONS[Math.min(3, Math.max(0, s.gateIndex))] ?? 'buyer';
       const isBoss = s.gateIndex >= 3;
       const zone = resolveWorldZone(dim, isBoss);
-      const brandTheme = resolveBrandWorldTheme(s.mascotSlug, s.accentColor);
+      const brandTheme = resolveBrandWorldTheme(s.mascotSlug, s.accentColor, s.brandName);
 
       if (a.lastZoneId !== zone.id) {
         a.lastZoneId = zone.id;
@@ -301,6 +310,7 @@ export function RunnerCanvas({
         a.shockwaveAlpha = Math.max(0, a.shockwaveAlpha - dt * 2.1);
       }
       if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.1);
+      if (a.coinPopLife > 0) a.coinPopLife = Math.max(0, a.coinPopLife - dt * 1.6);
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -364,8 +374,8 @@ export function RunnerCanvas({
         s.brandName
       );
 
-      // Overhead Perspective Light Gantries + Collectible Hype Coins on Approach Road
-      const coinsPicked = city.renderOverheadArchesAndTokens(
+      // Collectible Hype Coins & Lightning Bolts on Approach Road
+      const { coins, bolts } = city.renderOverheadArchesAndTokens(
         ctx,
         w,
         h,
@@ -380,7 +390,13 @@ export function RunnerCanvas({
         brandTheme
       );
 
-      if (coinsPicked > 0) {
+      if (coins + bolts > 0) {
+        audioSynth.playCoinPickup(bolts > 0);
+        a.coinPopText =
+          bolts > 0
+            ? '⚡ SPEED!'
+            : brandTheme.skylineSymbols[Math.floor(nowSec * 3) % brandTheme.skylineSymbols.length] + ' ★';
+        a.coinPopLife = 0.85;
         const { x: coinX } = laneCenterAtY(s.activeLane, playerY, w, h);
         let coinSparks = 0;
         for (let i = 0; i < a.particles.length && coinSparks < 8; i++) {
@@ -393,7 +409,7 @@ export function RunnerCanvas({
           p.vx = Math.cos(ang) * 75;
           p.vy = Math.sin(ang) * 75 - 40;
           p.size = 2.8;
-          p.color = '#FDE047';
+          p.color = bolts > 0 ? '#38BDF8' : '#FDE047';
           p.life = 0.42;
           p.maxLife = 0.42;
           p.shard = false;
@@ -751,12 +767,22 @@ export function RunnerCanvas({
       if (a.popLife > 0 && a.popText) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, a.popLife * 1.4);
-        ctx.font = '800 15px "JetBrains Mono", monospace';
+        ctx.font = '800 14px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0B0B0F';
-        ctx.fillText(a.popText, playerX + 1.5, playerY - 62 - (1 - a.popLife) * 26 + 1.5);
+        ctx.fillText(a.popText, playerX + 1.5, playerY - 64 - (1 - a.popLife) * 24 + 1.5);
         ctx.fillStyle = a.popColor;
-        ctx.fillText(a.popText, playerX, playerY - 62 - (1 - a.popLife) * 26);
+        ctx.fillText(a.popText, playerX, playerY - 64 - (1 - a.popLife) * 24);
+        ctx.restore();
+      } else if (a.coinPopLife > 0 && a.coinPopText) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, a.coinPopLife * 1.5);
+        ctx.font = '800 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0B0B0F';
+        ctx.fillText(a.coinPopText, playerX + 1, playerY - 52 - (1 - a.coinPopLife) * 18 + 1);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillText(a.coinPopText, playerX, playerY - 52 - (1 - a.coinPopLife) * 18);
         ctx.restore();
       }
 
