@@ -410,3 +410,14 @@ export function deriveGatePillStates(summary: WallRunSummary): GatePillState[] {
     };
   });
 }
+
+export function getBreadRoleLines(
+  brand: BrandDefinition,
+  summary: WallRunSummary
+): [string, string] {
+  const bName = brand.name.toUpperCase();
+  if (summary.legacyScore4 >= 4) return ['NEW CEO OF', bName];
+  if (summary.legacyScore4 === 3) return ['BRAND VP OF', bName];
+  if (summary.legacyScore4 === 2) return ['AGENCY RISK', `AT ${bName}`];
+  return ['FIRED INTERN', `AT ${bName}`];
+}

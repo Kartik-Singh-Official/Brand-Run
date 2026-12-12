@@ -10,8 +10,8 @@ import {
   BREAD_OUTER_PATH,
   deriveGatePillStates,
   getBreadJamSkin,
+  getBreadRoleLines,
 } from '@/lib/breadJamTheme';
-import { BrandSprite } from './ui/ConsolePrimitives';
 
 interface BreadJamCardProps {
   brand: BrandDefinition;
@@ -19,6 +19,7 @@ interface BreadJamCardProps {
   diagnosis: FounderDiagnosis;
   duel: DuelVerdict | null;
   playerName?: string;
+  mode?: 'foil' | 'cutout';
 }
 
 export function BreadJamCard({
@@ -27,6 +28,7 @@ export function BreadJamCard({
   diagnosis,
   duel,
   playerName,
+  mode = 'foil',
 }: BreadJamCardProps) {
   const rawUid = useId().replace(/:/g, '');
   const strokeGradId = `metal-stroke-${rawUid}`;
@@ -61,10 +63,14 @@ export function BreadJamCard({
   const bar2Pct = Math.max(18, Math.min(100, avgEquity));
   const bar3Pct = Math.max(14, Math.min(100, summary.weakestAttribute.value));
 
+  const [roleLine1, roleLine2] = useMemo(
+    () => getBreadRoleLines(brand, summary),
+    [brand, summary]
+  );
+
   const aiSlopPct = Math.max(0, Math.round((1 - summary.legacyScore4 / 4) * 100));
   const topPillText = duel ? duel.shortBadge : diagnosis.percentileBadge;
-  const emotion =
-    summary.legacyScore4 >= 3 ? 'hyped' : summary.legacyScore4 === 2 ? 'sprint' : 'panicked';
+  const isCutout = mode === 'cutout';
 
   // Deterministic 45-tile emoji backdrop grid matching Stitch's 9-col tilted wall
   const emojiGrid = useMemo(() => {
@@ -73,6 +79,9 @@ export function BreadJamCard({
   }, [skin.emojis]);
 
   const metallicSurfaceBg = `linear-gradient(125deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0.18) 48%, rgba(255,255,255,0) 68%, rgba(255,255,255,0.16) 100%), linear-gradient(165deg, ${skin.cardStops[0]} 0%, ${skin.cardStops[1]} 32%, ${skin.cardStops[2]} 58%, ${skin.cardStops[3]} 82%, ${skin.cardStops[4]} 100%)`;
+
+  const cutoutCheckerBg =
+    'repeating-conic-gradient(#EBE6DC 0% 25%, #F8F5EE 0% 50%) 50% / 18px 18px';
 
   return (
     <motion.div
@@ -85,101 +94,114 @@ export function BreadJamCard({
       style={{
         transform: `perspective(950px) rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg)`,
         transition: 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
-        background: metallicSurfaceBg,
-        borderColor: skin.borderHex,
+        background: isCutout ? cutoutCheckerBg : metallicSurfaceBg,
+        borderColor: isCutout ? '#111114' : skin.borderHex,
         color: skin.textHex,
-        boxShadow:
-          '0 10px 0 #111114, 0 18px 34px rgba(0,0,0,0.28), inset 0 1px 1px rgba(255,255,255,0.6), inset 0 -2px 6px rgba(0,0,0,0.32)',
+        boxShadow: isCutout
+          ? '0 8px 0 #111114, 0 16px 28px rgba(0,0,0,0.18)'
+          : '0 10px 0 #111114, 0 18px 34px rgba(0,0,0,0.28), inset 0 1px 1px rgba(255,255,255,0.6), inset 0 -2px 6px rgba(0,0,0,0.32)',
       }}
       className="relative w-full max-w-[360px] mx-auto aspect-[2/3] select-none overflow-hidden rounded-[22px] border-[2px]"
       aria-label={`${brand.name} Bread and Jam Verdict Card`}
     >
-      {/* Background Texture: Stud Plate for Nothing OR 9-Col Rotated Brand Emoji Backdrop */}
-      {skin.useStudPlate ? (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-          <defs>
-            <radialGradient id={studDomeId} cx="0.32" cy="0.3" r="0.68">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="38%" stopColor="#D2D7DF" />
-              <stop offset="75%" stopColor="#7D8694" />
-              <stop offset="100%" stopColor="#4A525E" />
-            </radialGradient>
-            <pattern id={studPatternId} width="44" height="38" patternUnits="userSpaceOnUse">
-              <circle cx="11.8" cy="10.2" r="5" fill="#1F242D" opacity="0.28" />
-              <circle
-                cx="11"
-                cy="9.5"
-                r="4.8"
-                fill={`url(#${studDomeId})`}
-                stroke="#5C6470"
-                strokeWidth="0.4"
-              />
-              <circle cx="33.8" cy="29.2" r="5" fill="#1F242D" opacity="0.28" />
-              <circle
-                cx="33"
-                cy="28.5"
-                r="4.8"
-                fill={`url(#${studDomeId})`}
-                stroke="#5C6470"
-                strokeWidth="0.4"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill={`url(#${studPatternId})`} />
-        </svg>
-      ) : (
-        <div
-          className="absolute -inset-6 grid grid-cols-9 gap-x-2.5 gap-y-4 -rotate-[8deg] scale-110 opacity-[0.22] pointer-events-none text-[16px] leading-none"
-          aria-hidden="true"
-        >
-          {emojiGrid.map((emoji, idx) => (
-            <span key={idx} className="text-center">
-              {emoji}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* Background Texture: Hidden in transparent Bread Sticker cutout preview */}
+      {!isCutout &&
+        (skin.useStudPlate ? (
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+            <defs>
+              <radialGradient id={studDomeId} cx="0.32" cy="0.3" r="0.68">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="38%" stopColor="#D2D7DF" />
+                <stop offset="75%" stopColor="#7D8694" />
+                <stop offset="100%" stopColor="#4A525E" />
+              </radialGradient>
+              <pattern id={studPatternId} width="44" height="38" patternUnits="userSpaceOnUse">
+                <circle cx="11.8" cy="10.2" r="5" fill="#1F242D" opacity="0.28" />
+                <circle
+                  cx="11"
+                  cy="9.5"
+                  r="4.8"
+                  fill={`url(#${studDomeId})`}
+                  stroke="#5C6470"
+                  strokeWidth="0.4"
+                />
+                <circle cx="33.8" cy="29.2" r="5" fill="#1F242D" opacity="0.28" />
+                <circle
+                  cx="33"
+                  cy="28.5"
+                  r="4.8"
+                  fill={`url(#${studDomeId})`}
+                  stroke="#5C6470"
+                  strokeWidth="0.4"
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${studPatternId})`} />
+          </svg>
+        ) : (
+          <div
+            className="absolute -inset-6 grid grid-cols-9 gap-x-2.5 gap-y-4 -rotate-[8deg] scale-110 opacity-[0.22] pointer-events-none text-[16px] leading-none"
+            aria-hidden="true"
+          >
+            {emojiGrid.map((emoji, idx) => (
+              <span key={idx} className="text-center">
+                {emoji}
+              </span>
+            ))}
+          </div>
+        ))}
 
-      {/* Brushed Foil Micro-Grain + Diagonal Specular Sweep + Interactive Holo Glare */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px)',
-        }}
-      />
-      <div className="absolute -inset-x-10 top-6 h-32 -rotate-12 bg-gradient-to-b from-white/30 via-white/10 to-transparent pointer-events-none" />
+      {/* Brushed Foil Micro-Grain + Diagonal Specular Sweep (Foil card only) */}
+      {!isCutout && (
+        <>
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px)',
+            }}
+          />
+          <div className="absolute -inset-x-10 top-6 h-32 -rotate-12 bg-gradient-to-b from-white/30 via-white/10 to-transparent pointer-events-none" />
+        </>
+      )}
       <div
         className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-200"
         style={{
-          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.26), transparent 52%)`,
+          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.24), transparent 52%)`,
         }}
       />
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-30">
-        <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-holo-sweep" />
-      </div>
+      {!isCutout && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-30">
+          <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-holo-sweep" />
+        </div>
+      )}
 
       {/* Top Editorial Header */}
       <header className="relative z-20 pt-[4.5%] px-5 text-center">
         <p
           className="font-mono-hud text-[10px] font-bold tracking-widest uppercase mb-0.5"
           style={{
-            color: skin.kickerHex,
-            textShadow: skin.isLightSurface
-              ? '0 1px 4px rgba(255,255,255,0.9)'
-              : '0 2px 6px rgba(0,0,0,0.8)',
+            color: isCutout ? '#111114' : skin.kickerHex,
+            textShadow:
+              isCutout || skin.isLightSurface
+                ? '0 1px 4px rgba(255,255,255,0.9)'
+                : '0 2px 6px rgba(0,0,0,0.8)',
           }}
         >
-          {brand.name.toUpperCase()} · {playerName?.trim() ? playerName.trim().toUpperCase() : 'IN'} · GATE{' '}
-          {String(summary.legacyScore4).padStart(2, '0')} / 04
+          {isCutout
+            ? `TRANSPARENT BREAD STICKER · ${brand.name.toUpperCase()}`
+            : `${brand.name.toUpperCase()} · ${
+                playerName?.trim() ? playerName.trim().toUpperCase() : 'IN'
+              } · GATE ${String(summary.legacyScore4).padStart(2, '0')} / 04`}
         </p>
         <h2
           className="font-editorial text-[21px] sm:text-[22px] leading-[1.08] font-semibold italic tracking-tight"
           style={{
-            color: skin.textHex,
-            textShadow: skin.isLightSurface
-              ? '0 1px 6px rgba(255,255,255,0.9)'
-              : '0 2px 8px rgba(0,0,0,0.7)',
+            color: isCutout ? '#111114' : skin.textHex,
+            textShadow:
+              isCutout || skin.isLightSurface
+                ? '0 1px 6px rgba(255,255,255,0.9)'
+                : '0 2px 8px rgba(0,0,0,0.7)',
           }}
         >
           {skin.taglineLine1}
@@ -302,30 +324,21 @@ export function BreadJamCard({
           </div>
         </div>
 
-        {/* Mascot + Hero Verdict Identity */}
-        <div className="mt-1.5 flex flex-col items-start gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <div className={summary.legacyScore4 >= 3 ? 'animate-mascot-hyped' : 'animate-mascot-sprint'}>
-              <BrandSprite
-                slug={brand.mascotSlug}
-                emotion={emotion}
-                accentColor={brand.accentColor}
-                alt={brand.name}
-                className="w-10 h-10 shrink-0 drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]"
-              />
-            </div>
-            <h1
-              className="font-display text-[15px] sm:text-[17px] font-extrabold leading-[1.06] uppercase tracking-tight line-clamp-2"
-              style={{
-                color: skin.textHex,
-                textShadow: skin.isLightSurface
-                  ? '0 1px 0 rgba(255,255,255,0.65)'
-                  : '0 2px 6px rgba(0,0,0,0.5)',
-              }}
-            >
-              {summary.identity.replace(/^THE\s+/, '')}
-            </h1>
-          </div>
+        {/* Stitch Hero Role Verdict Headline (Zero Squishing) */}
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <h1
+            className="font-display text-[19px] sm:text-[21px] font-extrabold leading-[1.04] uppercase tracking-tight"
+            style={{
+              color: skin.textHex,
+              textShadow: skin.isLightSurface
+                ? '0 1px 0 rgba(255,255,255,0.65)'
+                : '0 2px 6px rgba(0,0,0,0.48)',
+            }}
+          >
+            {roleLine1}
+            <br />
+            {roleLine2}
+          </h1>
 
           <div className="flex items-center gap-1.5 self-end">
             <span
@@ -390,8 +403,12 @@ export function BreadJamCard({
         </div>
       </div>
 
-      {/* 4 Gate Pills Row (Dynamic Passed / Missed Status) */}
-      <div className="relative z-20 mt-3 px-6 grid grid-cols-4 gap-1.5">
+      {/* 4 Gate Pills Row (Hidden on Cutout Sticker mode so silhouette stays pure bread) */}
+      <div
+        className={`relative z-20 mt-3 px-6 grid grid-cols-4 gap-1.5 ${
+          isCutout ? 'opacity-0 pointer-events-none' : ''
+        }`}
+      >
         {gatePills.map((pill) => {
           const isMiss = pill.passed === false;
           const symbol = pill.passed === null ? '·' : pill.passed ? '✓' : '✕';
@@ -414,7 +431,7 @@ export function BreadJamCard({
       </div>
 
       {/* Bottom Chunky Metallic CTA Pill */}
-      <footer className="relative z-20 mt-3 px-6">
+      <footer className={`relative z-20 mt-3 px-6 ${isCutout ? 'opacity-0 pointer-events-none' : ''}`}>
         <div
           className="w-full rounded-full py-2 px-3.5 flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.85)] border border-white/25"
           style={{

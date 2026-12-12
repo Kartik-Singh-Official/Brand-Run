@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   Copy,
   Dices,
   Flame,
@@ -15,7 +16,6 @@ import {
   Share2,
   Sparkles,
   Swords,
-  Trophy,
   Wand2,
   X,
 } from 'lucide-react';
@@ -67,6 +67,7 @@ export function VerdictPlaybook({
   onOpenStudio?: () => void;
 }) {
   const [cardFormat, setCardFormat] = useState<SocialCardFormat>('ig-story');
+  const [debriefOpen, setDebriefOpen] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [avatarRoll, setAvatarRoll] = useState(0);
   const [roast, setRoast] = useState<string>('');
@@ -191,7 +192,7 @@ export function VerdictPlaybook({
 
       if (navigator.clipboard?.writeText) {
         const tagLine =
-          activeFormat === 'ig-story'
+          activeFormat === 'ig-story' || activeFormat === 'bread-sticker'
             ? `${challengeUrl} (Tag @jammie.ai ${brand.handle})`
             : diagnosis.shareCaption;
         await navigator.clipboard.writeText(tagLine).catch(() => undefined);
@@ -232,9 +233,14 @@ export function VerdictPlaybook({
       onSaveCardEvent();
       audioSynth.playShareExportReady();
       voiceManager.play('all-done', { delayMs: 140, cooldownMs: 1500 });
-      toast.success(`Card ready! Tag ${brand.handle} + @jammie.ai`, {
-        description: 'Link & caption copied — drop into LinkedIn or IG Stories.',
-      });
+      toast.success(
+        activeFormat === 'bread-sticker'
+          ? `Transparent Bread Sticker saved! Drop onto any IG Story & tag ${brand.handle}`
+          : `Bread Verdict Card ready! Tag ${brand.handle} + @jammie.ai`,
+        {
+          description: 'Link & caption copied — drop into IG Stories, LinkedIn, or chat.',
+        }
+      );
     } catch {
       audioSynth.playError();
       toast.error('Could not export card—long-press the preview image instead.');
@@ -303,107 +309,24 @@ export function VerdictPlaybook({
         </motion.div>
       )}
 
-      {/* Executive Identity Header + Animated Score Odometer */}
-      <motion.div
-        initial={{ opacity: 0, scale: 1.06 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-        className="rounded-[20px] bg-[#111114] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_5px_0_#111114] flex items-center gap-3"
-      >
-        <div className="relative shrink-0">
-          <div className="w-16 h-16 rounded-2xl bg-[#1E2028] border-2 border-white/20 overflow-hidden flex items-center justify-center">
-            <Avatar settings={founderAvatar} className="w-16 h-16" />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              audioSynth.playDiceRoll();
-              setAvatarRoll((r) => r + 1);
-            }}
-            aria-label="Shuffle founder cartoon avatar"
-            className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[var(--jam)] text-white border border-black flex items-center justify-center shadow active:scale-90"
-          >
-            <Dices className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {/* HERO: Collectible Stitch Bread & Jam Verdict (Immediate Above-the-Fold Centerpiece) */}
+      <BreadJamCard
+        brand={brand}
+        summary={summary}
+        diagnosis={diagnosis}
+        duel={duel}
+        playerName={playerName}
+        mode={cardFormat === 'bread-sticker' ? 'cutout' : 'foil'}
+      />
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center justify-between gap-1 font-mono-hud text-[9px]">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D4AF37] text-[#111114] font-extrabold">
-              <Trophy className="w-2.5 h-2.5" />
-              {diagnosis.percentileBadge}
-            </span>
-            <span className="font-bold text-[#FDE047]">
-              {displayMatchPct}% BRAIN MATCH
-            </span>
-          </div>
-          <h2 className="font-display font-extrabold text-lg sm:text-xl leading-tight tracking-tight">
-            {summary.identity}
-          </h2>
-          <p className="text-[11px] text-[#CBD5E1] leading-snug">{diagnosis.personaTitle}</p>
-        </div>
-      </motion.div>
-
-      {/* Run Telemetry Pill Grid (Animated Count-up) */}
+      {/* 4-Mode Shareable Bread Asset Selector (Story Card / Transparent Sticker / Feed / LinkedIn) */}
       <div className="grid grid-cols-4 gap-1.5">
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.04 }}
-          className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2 text-center"
-        >
-          <div className="font-mono-hud text-[9px] text-[var(--console-muted)]">SCORE</div>
-          <div className="font-mono-hud text-sm font-extrabold text-[var(--jam)] tabular-nums">
-            {displayScore.toLocaleString()}
-          </div>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2 text-center"
-        >
-          <div className="font-mono-hud text-[9px] text-[var(--console-muted)]">ON-BRAND</div>
-          <div className="font-mono-hud text-sm font-extrabold text-[#10B981]">
-            {summary.legacyScore4}/4
-          </div>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12 }}
-          className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2 text-center"
-        >
-          <div className="font-mono-hud text-[9px] text-[var(--console-muted)]">STREAK</div>
-          <div className="font-mono-hud text-sm font-extrabold text-[var(--amber)] inline-flex items-center justify-center gap-0.5">
-            <Flame className="w-3 h-3" />
-            {summary.highestCombo}x
-          </div>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.16 }}
-          className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-2 text-center"
-        >
-          <div className="font-mono-hud text-[9px] text-[var(--console-muted)]">BEST</div>
-          <div className="font-mono-hud text-sm font-extrabold flex items-center justify-center gap-0.5 text-[#E63946] tabular-nums">
-            <Heart className="w-3 h-3 fill-current" />
-            {(personalBest?.bestScore && personalBest.bestScore > summary.score
-              ? personalBest.bestScore
-              : summary.score
-            ).toLocaleString()}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* 3-Tab Social Asset Format Switcher */}
-      <div className="grid grid-cols-3 gap-1.5">
         {(
           [
-            { id: 'ig-story', label: '9:16 STORY' },
+            { id: 'ig-story', label: '9:16 BREAD' },
+            { id: 'bread-sticker', label: '🍞 STICKER' },
             { id: 'ig-feed', label: '4:5 FEED' },
-            { id: 'linkedin', label: '4:5 LINKEDIN' },
+            { id: 'linkedin', label: 'LINKEDIN' },
           ] as Array<{ id: SocialCardFormat; label: string }>
         ).map((tab) => (
           <button
@@ -414,7 +337,7 @@ export function VerdictPlaybook({
               setCardFormat(tab.id);
               setExportedImageUrl(null);
             }}
-            className={`console-bevel py-2 rounded-xl font-mono-hud text-[10px] font-bold ${
+            className={`console-bevel py-2 px-1 rounded-xl font-mono-hud text-[9.5px] font-bold truncate ${
               cardFormat === tab.id
                 ? 'bg-[var(--jam)] text-white'
                 : 'bg-[var(--console-surface)] text-[var(--console-ink)]'
@@ -425,56 +348,78 @@ export function VerdictPlaybook({
         ))}
       </div>
 
-      {/* Stitch Metallic Bread & Jam Shareable Verdict Collectible Card */}
-      <BreadJamCard
-        brand={brand}
-        summary={summary}
-        diagnosis={diagnosis}
-        duel={duel}
-        playerName={playerName}
-      />
-
-      {/* Strategic Read & 6-Dimension Equity Breakdown */}
-      <div className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_5px_0_#111114] space-y-2.5">
-        <p className="font-editorial italic text-[15px] text-[var(--console-ink)] leading-snug text-center px-1">
-          &ldquo;{diagnosis.personaLine}&rdquo;
-        </p>
-
-        <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-2">
-          <div className="flex items-center justify-between font-mono-hud text-[9px] font-bold">
-            <span className="text-[#10B981]">
-              ▲ EDGE: {summary.strongestAttribute.label.toUpperCase()} ({summary.strongestAttribute.value})
-            </span>
-            <span className="text-[#D97706]">
-              ▼ LEAK: {summary.weakestAttribute.label.toUpperCase()} ({summary.weakestAttribute.value})
-            </span>
+      {/* Compact Founder Identity, Score & Streak Ribbon right beneath the Bread */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+        className="rounded-[18px] bg-[#111114] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_5px_0_#111114] space-y-2.5"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="relative shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#1E2028] border border-white/20 overflow-hidden flex items-center justify-center">
+              <Avatar settings={founderAvatar} className="w-12 h-12" />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                audioSynth.playDiceRoll();
+                setAvatarRoll((r) => r + 1);
+              }}
+              aria-label="Shuffle founder cartoon avatar"
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[var(--jam)] text-white border border-black flex items-center justify-center shadow active:scale-90"
+            >
+              <Dices className="w-3 h-3" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {attrKeys.map((key, idx) => {
-              const val = summary.attributes[key];
-              const barColor = val >= 75 ? '#10B981' : val >= 55 ? '#F59E0B' : '#E63946';
-              return (
-                <div key={key} className="space-y-0.5">
-                  <div className="flex items-center justify-between font-mono-hud text-[9px] font-bold">
-                    <span className="truncate">{STRATEGY_ATTRIBUTE_LABELS[key]}</span>
-                    <span style={{ color: barColor }}>{val}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[var(--console-ink)]/15 overflow-hidden">
-                    <motion.div
-                      initial={{ width: '0%' }}
-                      animate={{ width: `${val}%` }}
-                      transition={{ duration: 0.6, delay: 0.15 + idx * 0.05, ease: [0.23, 1, 0.32, 1] }}
-                      className="h-full rounded-full"
-                      style={{ backgroundColor: barColor }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display font-extrabold text-sm tracking-tight truncate">
+                {summary.identity}
+              </span>
+              <span className="font-mono-hud text-[10px] font-bold text-[#FDE047] shrink-0">
+                {displayMatchPct}% MATCH
+              </span>
+            </div>
+            <p className="font-editorial italic text-[13px] text-[#CBD5E1] leading-snug line-clamp-2">
+              &ldquo;{diagnosis.personaLine}&rdquo;
+            </p>
           </div>
         </div>
-      </div>
+
+        <div className="grid grid-cols-4 gap-1.5 pt-1 border-t border-white/10 font-mono-hud text-center">
+          <div>
+            <div className="text-[8.5px] text-white/60">SCORE</div>
+            <div className="text-xs font-extrabold text-[#FDE047] tabular-nums">
+              {displayScore.toLocaleString()}
+            </div>
+          </div>
+          <div>
+            <div className="text-[8.5px] text-white/60">WALLS</div>
+            <div className="text-xs font-extrabold text-[#10B981]">
+              {summary.legacyScore4}/4
+            </div>
+          </div>
+          <div>
+            <div className="text-[8.5px] text-white/60">STREAK</div>
+            <div className="text-xs font-extrabold text-[var(--amber)] inline-flex items-center justify-center gap-0.5">
+              <Flame className="w-3 h-3" />
+              {summary.highestCombo}x
+            </div>
+          </div>
+          <div>
+            <div className="text-[8.5px] text-white/60">BEST</div>
+            <div className="text-xs font-extrabold text-[#F87171] inline-flex items-center justify-center gap-0.5 tabular-nums">
+              <Heart className="w-2.5 h-2.5 fill-current" />
+              {(personalBest?.bestScore && personalBest.bestScore > summary.score
+                ? personalBest.bestScore
+                : summary.score
+              ).toLocaleString()}
+            </div>
+          </div>
+        </div>
+      </motion.div>
 
       {/* Winner-Only Perk Reveal (Slot #7 Brands when clearing strong run) */}
       {brand.perkCode && summary.legacyScore4 >= 3 && (
@@ -520,14 +465,20 @@ export function VerdictPlaybook({
 
         <div className="grid grid-cols-2 gap-2">
           <HardwareButton
-            onClick={() => void handleSaveAndShare('ig-story')}
+            onClick={() => void handleSaveAndShare(cardFormat)}
             disabled={exporting}
             variant="crimson"
             sfx="none"
             className="w-full"
           >
             <Share2 className="w-4 h-4 shrink-0" />
-            <span className="truncate">{exporting ? 'RENDERING...' : 'IG STORY CARD'}</span>
+            <span className="truncate">
+              {exporting
+                ? 'BAKING BREAD...'
+                : cardFormat === 'bread-sticker'
+                  ? 'BREAD STICKER PNG'
+                  : 'SHARE BREAD CARD'}
+            </span>
           </HardwareButton>
 
           <HardwareButton
@@ -602,7 +553,15 @@ export function VerdictPlaybook({
           <img
             src={exportedImageUrl}
             alt="Exported Verdict Share Card"
-            className="w-48 mx-auto rounded-lg border border-[var(--console-ink)]"
+            style={
+              cardFormat === 'bread-sticker'
+                ? {
+                    background:
+                      'repeating-conic-gradient(#EBE6DC 0% 25%, #F8F5EE 0% 50%) 50% / 14px 14px',
+                  }
+                : undefined
+            }
+            className="w-52 mx-auto rounded-xl border border-[var(--console-ink)]"
           />
         </div>
       )}
@@ -665,68 +624,115 @@ export function VerdictPlaybook({
         </div>
       </section>
 
-      {/* Wall-by-Wall Strategic Debrief */}
+      {/* Collapsible 6-Dim Brand Strategy Equity + Wall-by-Wall Strategic Debrief */}
       <section className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_4px_0_#111114] space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 className="font-mono-hud text-[11px] font-bold uppercase tracking-wider">
-            GATE-BY-GATE DEBRIEF ({summary.wallHistory.length})
-          </h3>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              audioSynth.playClick('soft');
+              setDebriefOpen((o) => !o);
+            }}
+            className="flex items-center gap-1.5 font-mono-hud text-[11px] font-bold uppercase tracking-wider text-left"
+          >
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${debriefOpen ? 'rotate-180' : ''}`}
+            />
+            <span>6-DIM EQUITY &amp; DEBRIEF ({summary.wallHistory.length})</span>
+          </button>
           <button
             type="button"
             onClick={() => {
               audioSynth.playClick('soft');
               onBackToLobby();
             }}
-            className="font-mono-hud text-[10px] font-bold text-[var(--jam)] underline"
+            className="font-mono-hud text-[10px] font-bold text-[var(--jam)] underline shrink-0"
           >
             TRY ANOTHER BRAND
           </button>
         </div>
 
-        <div className="space-y-2">
-          {summary.wallHistory.map((item) => {
-            const picked = item.scenario.choices[item.chosenLane];
-            const right = item.scenario.choices[item.scenario.correctIndex];
-            return (
-              <div
-                key={`${item.wallIndex}-${item.scenario.id}`}
-                className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-hud text-[10px] font-bold truncate">
-                    G{item.wallIndex + 1} · {item.scenario.category}
-                  </span>
-                  <span
-                    className={`font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded-full border border-[var(--console-ink)] flex items-center gap-1 shrink-0 ${
-                      item.isCorrect
-                        ? 'bg-[#A7F3D0] text-[#064E3B]'
-                        : 'bg-[#FECACA] text-[#7F1D1D]'
-                    }`}
-                  >
-                    {item.isCorrect ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                    {item.isCorrect ? `+${item.pointsEarned}` : 'MISSED'}
-                  </span>
-                </div>
-
-                <div className="font-semibold leading-snug">{item.scenario.question}</div>
-
-                <div className="font-mono-hud text-[10px] space-y-0.5 pt-0.5">
-                  <div>
-                    <span className="text-[var(--console-muted)]">You: </span>
-                    <span className="font-bold">{picked?.label}</span>
-                  </div>
-                  {!item.isCorrect && right && (
-                    <div className="text-[#0D7A56] font-bold">On-Brand Call: {right.label}</div>
-                  )}
-                </div>
-
-                <p className="font-editorial italic text-xs text-[var(--console-muted)] leading-snug">
-                  {item.scenario.explanation}
-                </p>
-              </div>
-            );
-          })}
+        <div className="flex items-center justify-between font-mono-hud text-[9.5px] font-bold rounded-lg bg-[var(--console-bg)] px-2.5 py-1.5 border border-[var(--console-ink)]/25">
+          <span className="text-[#10B981]">
+            ▲ EDGE: {summary.strongestAttribute.label.toUpperCase()} ({summary.strongestAttribute.value})
+          </span>
+          <span className="text-[#D97706]">
+            ▼ LEAK: {summary.weakestAttribute.label.toUpperCase()} ({summary.weakestAttribute.value})
+          </span>
         </div>
+
+        {debriefOpen && (
+          <div className="space-y-2.5 pt-1">
+            <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+              {attrKeys.map((key, idx) => {
+                const val = summary.attributes[key];
+                const barColor = val >= 75 ? '#10B981' : val >= 55 ? '#F59E0B' : '#E63946';
+                return (
+                  <div key={key} className="space-y-0.5">
+                    <div className="flex items-center justify-between font-mono-hud text-[9px] font-bold">
+                      <span className="truncate">{STRATEGY_ATTRIBUTE_LABELS[key]}</span>
+                      <span style={{ color: barColor }}>{val}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[var(--console-ink)]/15 overflow-hidden">
+                      <motion.div
+                        initial={{ width: '0%' }}
+                        animate={{ width: `${val}%` }}
+                        transition={{ duration: 0.45, delay: idx * 0.04, ease: [0.23, 1, 0.32, 1] }}
+                        className="h-full rounded-full"
+                        style={{ backgroundColor: barColor }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2">
+              {summary.wallHistory.map((item) => {
+                const picked = item.scenario.choices[item.chosenLane];
+                const right = item.scenario.choices[item.scenario.correctIndex];
+                return (
+                  <div
+                    key={`${item.wallIndex}-${item.scenario.id}`}
+                    className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-hud text-[10px] font-bold truncate">
+                        G{item.wallIndex + 1} · {item.scenario.category}
+                      </span>
+                      <span
+                        className={`font-mono-hud text-[10px] font-bold px-2 py-0.5 rounded-full border border-[var(--console-ink)] flex items-center gap-1 shrink-0 ${
+                          item.isCorrect
+                            ? 'bg-[#A7F3D0] text-[#064E3B]'
+                            : 'bg-[#FECACA] text-[#7F1D1D]'
+                        }`}
+                      >
+                        {item.isCorrect ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
+                        {item.isCorrect ? `+${item.pointsEarned}` : 'MISSED'}
+                      </span>
+                    </div>
+
+                    <div className="font-semibold leading-snug">{item.scenario.question}</div>
+
+                    <div className="font-mono-hud text-[10px] space-y-0.5 pt-0.5">
+                      <div>
+                        <span className="text-[var(--console-muted)]">You: </span>
+                        <span className="font-bold">{picked?.label}</span>
+                      </div>
+                      {!item.isCorrect && right && (
+                        <div className="text-[#0D7A56] font-bold">On-Brand Call: {right.label}</div>
+                      )}
+                    </div>
+
+                    <p className="font-editorial italic text-xs text-[var(--console-muted)] leading-snug">
+                      {item.scenario.explanation}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Optional JokeAPI Bonus Roast Drawer */}
