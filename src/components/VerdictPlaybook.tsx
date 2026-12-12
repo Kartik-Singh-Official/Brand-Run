@@ -44,7 +44,8 @@ import { audioSynth } from '@/lib/audioSynth';
 import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
-import { BrandSprite, HardwareButton } from './ui/ConsolePrimitives';
+import { BreadJamCard } from './BreadJamCard';
+import { HardwareButton } from './ui/ConsolePrimitives';
 
 export function VerdictPlaybook({
   brand,
@@ -77,7 +78,6 @@ export function VerdictPlaybook({
   const [personalBest, setPersonalBest] = useState<LocalPersonalBest | null>(null);
   const [retention, setRetention] = useState<RetentionSnapshot | null>(null);
   const [nextJar, setNextJar] = useState<BrandDefinition | null>(null);
-  const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 30 });
   const [displayScore, setDisplayScore] = useState(0);
   const [displayMatchPct, setDisplayMatchPct] = useState(0);
 
@@ -119,25 +119,6 @@ export function VerdictPlaybook({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [diagnosis.brainMatchPct, summary.score]);
-
-  const handleCardTiltMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    setCardTilt({
-      rotateX: (0.5 - py) * 7,
-      rotateY: (px - 0.5) * 7,
-      glareX: Math.round(px * 100),
-      glareY: Math.round(py * 100),
-    });
-  };
-
-  const resetCardTilt = () => {
-    setCardTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 30 });
-  };
-
-  const emotion =
-    summary.legacyScore4 >= 3 ? 'hyped' : summary.legacyScore4 === 2 ? 'sprint' : 'panicked';
   const founderAvatar = seedFounderAvatar(
     `${playerName.trim() || brand.slug}-${avatarRoll}`,
     summary.tierKey
@@ -444,77 +425,22 @@ export function VerdictPlaybook({
         ))}
       </div>
 
-      {/* Interactive Collectible Verdict Cartridge Preview with 3D Tilt & Holo Sweep */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
-        onPointerMove={handleCardTiltMove}
-        onPointerLeave={resetCardTilt}
-        onPointerCancel={resetCardTilt}
-        style={{
-          transform: `perspective(900px) rotateX(${cardTilt.rotateX.toFixed(2)}deg) rotateY(${cardTilt.rotateY.toFixed(2)}deg)`,
-          transition: 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)',
-        }}
-        className="relative overflow-hidden rounded-[22px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5"
-      >
-        <div
-          className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-200"
-          style={{
-            background: `radial-gradient(circle at ${cardTilt.glareX}% ${cardTilt.glareY}%, rgba(255,255,255,0.22), transparent 55%)`,
-          }}
-        />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
-          <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-holo-sweep" />
-        </div>
+      {/* Stitch Metallic Bread & Jam Shareable Verdict Collectible Card */}
+      <BreadJamCard
+        brand={brand}
+        summary={summary}
+        diagnosis={diagnosis}
+        duel={duel}
+        playerName={playerName}
+      />
 
-        <div className="relative z-10 flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)]">
-          <span className="flex items-center gap-1.5 font-bold text-[var(--console-ink)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--jam)] animate-pulse" />
-            {brand.romCode} // {brand.handle}
-          </span>
-          <span
-            className="font-extrabold px-2 py-0.5 rounded-full text-[#111114] border border-[#111114]/30"
-            style={{ backgroundColor: summary.badgeColor }}
-          >
-            {displayMatchPct}% MATCH · {summary.legacyScore4}/4
-          </span>
-        </div>
+      {/* Strategic Read & 6-Dimension Equity Breakdown */}
+      <div className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_5px_0_#111114] space-y-2.5">
+        <p className="font-editorial italic text-[15px] text-[var(--console-ink)] leading-snug text-center px-1">
+          &ldquo;{diagnosis.personaLine}&rdquo;
+        </p>
 
-        {/* Dark Spotlight Stage */}
-        <div className="relative z-10 rounded-2xl bg-[#0B0B0F] text-[#F6F3EC] border-[2px] border-[var(--console-ink)] p-3.5 text-center space-y-2 overflow-hidden">
-          <div
-            className="w-40 h-40 rounded-full blur-2xl opacity-30 mx-auto absolute left-1/2 -translate-x-1/2 top-1"
-            style={{ backgroundColor: brand.accentColor }}
-          />
-          <div className="relative z-10 flex flex-col items-center space-y-1.5">
-            <div className={summary.legacyScore4 >= 3 ? 'animate-mascot-hyped' : 'animate-mascot-sprint'}>
-              <BrandSprite
-                slug={brand.mascotSlug}
-                emotion={emotion}
-                accentColor={brand.accentColor}
-                alt={brand.name}
-                className="w-24 h-24 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
-              />
-            </div>
-
-            <motion.div
-              initial={{ scale: 1.18, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.1 }}
-              className="font-display font-extrabold text-lg leading-tight tracking-tight"
-            >
-              {summary.identity}
-            </motion.div>
-
-            <p className="font-editorial italic text-sm text-[#E2E8F0] leading-snug max-w-[300px]">
-              &ldquo;{diagnosis.personaLine}&rdquo;
-            </p>
-          </div>
-        </div>
-
-        {/* 6-Attribute Animated Strategy Equity Bars */}
-        <div className="relative z-10 rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-2">
+        <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-2">
           <div className="flex items-center justify-between font-mono-hud text-[9px] font-bold">
             <span className="text-[#10B981]">
               ▲ EDGE: {summary.strongestAttribute.label.toUpperCase()} ({summary.strongestAttribute.value})
@@ -548,19 +474,7 @@ export function VerdictPlaybook({
             })}
           </div>
         </div>
-
-        <div
-          className="relative z-10 w-full rounded-xl border-2 border-dashed py-1.5 px-2.5 text-center font-mono-hud text-[10px] font-bold"
-          style={{ borderColor: brand.accentColor }}
-        >
-          {duel ? `${duel.shortBadge} · CHALLENGE BACK` : `CAN YOUR BRAND BEAT ${summary.score.toLocaleString()} PTS?`}
-        </div>
-
-        <div className="relative z-10 rounded-lg bg-gradient-to-r from-[#E5E7EB] via-[#F8FAFC] to-[#D1D5DB] text-[#111114] border-[2px] border-[var(--console-ink)] px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono-hud text-[10px] font-bold">
-          <span className="tracking-tighter">║║│║│║│</span>
-          <span className="truncate">MADE WITH JAMMIE · JOIN THE WAITLIST</span>
-        </div>
-      </motion.div>
+      </div>
 
       {/* Winner-Only Perk Reveal (Slot #7 Brands when clearing strong run) */}
       {brand.perkCode && summary.legacyScore4 >= 3 && (
