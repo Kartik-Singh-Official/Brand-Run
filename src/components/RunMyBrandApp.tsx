@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   getExecutiveVerdict,
   getIconicBrand,
@@ -223,82 +224,93 @@ export function RunMyBrandApp({
         rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}
       />
 
-      {phase === 'lobby' && (
-        <ArcadeLobby
-          benchmark={benchmark}
-          challengers={challengers}
-          founderMode={founderMode}
-          onSelectBrand={(b) => {
-            setChallengeBanner(null);
-            openBrandBrief(b);
-          }}
-          onSelectChallenger={handleSelectChallenger}
-          onOpenStudio={() => setPhase('studio')}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={phase}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+          className="flex-1 flex flex-col"
+        >
+          {phase === 'lobby' && (
+            <ArcadeLobby
+              benchmark={benchmark}
+              challengers={challengers}
+              founderMode={founderMode}
+              onSelectBrand={(b) => {
+                setChallengeBanner(null);
+                openBrandBrief(b);
+              }}
+              onSelectChallenger={handleSelectChallenger}
+              onOpenStudio={() => setPhase('studio')}
+            />
+          )}
 
-      {phase === 'studio' && (
-        <CustomBrandStudio
-          onBack={handleBackToLobby}
-          onCreated={(createdBrand) => {
-            trackEvent({
-              eventType: 'custom_brand_created',
-              brandSlug: createdBrand.slug,
-            });
-            openBrandBrief(createdBrand);
-          }}
-        />
-      )}
+          {phase === 'studio' && (
+            <CustomBrandStudio
+              onBack={handleBackToLobby}
+              onCreated={(createdBrand) => {
+                trackEvent({
+                  eventType: 'custom_brand_created',
+                  brandSlug: createdBrand.slug,
+                });
+                openBrandBrief(createdBrand);
+              }}
+            />
+          )}
 
-      {phase === 'brief' && activeBrand && (
-        <BrandBrief
-          brand={activeBrand}
-          referralChallenge={challengeBanner}
-          onStartRun={handleStartRun}
-          onBack={handleBackToLobby}
-        />
-      )}
+          {phase === 'brief' && activeBrand && (
+            <BrandBrief
+              brand={activeBrand}
+              referralChallenge={challengeBanner}
+              onStartRun={handleStartRun}
+              onBack={handleBackToLobby}
+            />
+          )}
 
-      {phase === 'runner' && activeBrand && (
-        <BulletTimeHUD
-          brand={activeBrand}
-          gates={preparedGates}
-          onComplete={handleCompleteRun}
-        />
-      )}
+          {phase === 'runner' && activeBrand && (
+            <BulletTimeHUD
+              brand={activeBrand}
+              gates={preparedGates}
+              onComplete={handleCompleteRun}
+            />
+          )}
 
-      {phase === 'verdict' && activeBrand && verdict && (
-        <div className="px-3.5 py-4 space-y-4 pb-10">
-          <VerdictPlaybook
-            brand={activeBrand}
-            verdict={verdict}
-            results={results}
-            onSaveCardEvent={() =>
-              trackEvent({
-                eventType: 'card_saved',
-                brandSlug: activeBrand.slug,
-                score: verdict.score,
-              })
-            }
-            onRematch={handleRematch}
-            onBackToLobby={handleBackToLobby}
-            onOpenStudio={() => setPhase('studio')}
-          />
-          <WaitlistBridge
-            brand={activeBrand}
-            verdict={verdict}
-            results={results}
-            onWaitlistClick={(missed) =>
-              trackEvent({
-                eventType: 'waitlist_clicked',
-                brandSlug: activeBrand.slug,
-                score: verdict.score,
-                missedGate: missed || null,
-              })
-            }
-          />
-        </div>
-      )}
+          {phase === 'verdict' && activeBrand && verdict && (
+            <div className="px-3.5 py-4 space-y-4 pb-10">
+              <VerdictPlaybook
+                brand={activeBrand}
+                verdict={verdict}
+                results={results}
+                onSaveCardEvent={() =>
+                  trackEvent({
+                    eventType: 'card_saved',
+                    brandSlug: activeBrand.slug,
+                    score: verdict.score,
+                  })
+                }
+                onRematch={handleRematch}
+                onBackToLobby={handleBackToLobby}
+                onOpenStudio={() => setPhase('studio')}
+              />
+              <WaitlistBridge
+                brand={activeBrand}
+                verdict={verdict}
+                results={results}
+                onWaitlistClick={(missed) =>
+                  trackEvent({
+                    eventType: 'waitlist_clicked',
+                    brandSlug: activeBrand.slug,
+                    score: verdict.score,
+                    missedGate: missed || null,
+                  })
+                }
+              />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       <JudgeDrawer open={judgeOpen} onClose={() => setJudgeOpen(false)} />
     </ConsoleShell>

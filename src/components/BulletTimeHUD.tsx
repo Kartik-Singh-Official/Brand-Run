@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import type { BrandDefinition, LaneIndex, PreparedGate } from '@/data/iconicBrands';
 import type { SpriteEmotion } from '@/lib/caricatureSvg';
@@ -186,7 +187,7 @@ export function BulletTimeHUD({
 
   return (
     <div
-      className="px-3.5 py-3 flex-1 flex flex-col justify-between gap-2.5 select-none"
+      className="px-3 py-2.5 flex-1 flex flex-col justify-between gap-2 select-none"
       style={{ touchAction: 'pan-y' }}
       onPointerDown={(e) => {
         touchStartX.current = e.clientX;
@@ -204,22 +205,14 @@ export function BulletTimeHUD({
         }
       }}
     >
-      {/* Dot-Matrix Console HUD Strip */}
-      <div className="rounded-xl bg-[var(--console-ink)] text-[#F6F3EC] px-3 py-2 border-[2px] border-[var(--console-ink)] space-y-1.5">
-        <div className="flex items-center justify-between font-mono-hud text-[11px]">
-          <span className="flex items-center gap-1.5 font-bold text-[var(--mint)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--mint)]" />
-            {brand.name.toUpperCase()} · GATE {gateIndex + 1}/4
-          </span>
-          <span className="font-bold text-[var(--amber)]">
-            SCORE {score}/4
-          </span>
-        </div>
+      {/* Slim 42px Dot-Matrix Console HUD Strip */}
+      <div className="rounded-xl bg-[#111114] text-[#F6F3EC] px-3 py-2 border-[2px] border-[var(--console-ink)] flex items-center gap-2.5">
+        <span className="flex items-center gap-1.5 font-mono-hud text-[11px] font-bold text-[var(--mint)] shrink-0">
+          <span className="w-2 h-2 rounded-full bg-[var(--mint)] animate-pulse" />
+          {brand.name.toUpperCase()} · G{gateIndex + 1}/4
+        </span>
 
-        <div className="flex items-center gap-2 font-mono-hud text-[10px]">
-          <span className="text-[#9CA3AF] shrink-0">
-            {phase === 'bullet' ? 'BULLET-TIME' : phase === 'cruise' ? 'SPRINTING' : 'GATE HIT'}
-          </span>
+        <div className="flex-1 flex items-center gap-1.5 min-w-0 font-mono-hud text-[10px]">
           <div className="flex-1 h-2 rounded-full bg-[#23262F] overflow-hidden">
             <div
               className="h-full transition-none"
@@ -234,53 +227,76 @@ export function BulletTimeHUD({
               }}
             />
           </div>
-          <span className="w-11 text-right font-bold">
+          <span className="w-9 text-right font-bold shrink-0">
             {phase === 'bullet' ? `${timeLeft.toFixed(1)}s` : `${soulPercent}%`}
           </span>
         </div>
+
+        <span className="font-mono-hud text-[10px] font-extrabold px-2 py-0.5 rounded bg-[var(--jam)] text-white shrink-0">
+          SCORE {score}/4
+        </span>
       </div>
 
-      {/* Recessed CRT 2D Runner Box + Pinned 1-Line Crisis Prompt */}
-      <CrtScreen className="p-2 space-y-2">
-        <div
-          className="rounded-xl px-2.5 py-2 border-[2px] border-[var(--console-ink)] text-xs font-bold leading-snug min-h-[44px] flex items-center justify-between gap-2"
+      {/* Expanded Vertical CRT 2D Runner Stage + Overlaid Floating Crisis Brief */}
+      <CrtScreen
+        className="flex-1 flex flex-col min-h-[360px] sm:min-h-[420px]"
+        innerClassName="relative flex-1 flex flex-col min-h-[360px] sm:min-h-[420px]"
+      >
+        <motion.div
+          key={`${gateIndex}-${phase}`}
+          initial={{ opacity: 0.72, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+          className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-30 rounded-xl px-2.5 py-2 border-[2px] border-[#111114] shadow-[0_3px_0_#111114] space-y-1"
           style={{
-            backgroundColor: phase === 'bullet' ? '#F6F3EC' : '#16181F',
-            color: phase === 'bullet' ? '#111114' : '#CBD5E1',
+            backgroundColor: phase === 'bullet' ? 'rgba(246, 243, 236, 0.96)' : 'rgba(22, 24, 31, 0.92)',
+            color: phase === 'bullet' ? '#111114' : '#E2E8F0',
           }}
         >
-          <span>
+          <div className="flex items-center justify-between gap-2 font-mono-hud text-[9px] font-bold">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--jam)] text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+              {currentGate?.dimensionLabel.toUpperCase()}
+            </span>
+            <span className="opacity-75">
+              {phase === 'cruise'
+                ? 'INCOMING WAVE'
+                : phase === 'bullet'
+                  ? `WAVE 0${gateIndex + 1} · BULLET-TIME`
+                  : `WAVE 0${gateIndex + 1} · RESOLVED`}
+            </span>
+          </div>
+          <p className="text-xs font-bold leading-snug">
             {phase === 'cruise'
-              ? `Approaching Gate ${gateIndex + 1} (${currentGate?.dimensionLabel})...`
+              ? `Approaching Gate ${gateIndex + 1} (${currentGate?.dimensionLabel}) — get ready to dodge...`
               : currentGate?.crisis}
-          </span>
-          <span className="font-mono-hud text-[10px] px-1.5 py-0.5 rounded bg-[var(--console-ink)] text-[#F6F3EC] shrink-0">
-            {currentGate?.dimensionLabel.toUpperCase()}
-          </span>
-        </div>
+          </p>
+        </motion.div>
 
-        <RunnerCanvas
-          mascotSlug={brand.mascotSlug}
-          accentColor={brand.accentColor}
-          activeLane={activeLane}
-          emotion={emotion}
-          isBulletTime={phase === 'bullet'}
-          gateProgress={gateProgress}
-          slopProximity={slopProximity}
-          feedbackBurst={feedbackBurst}
-        />
+        <div className="flex-1 relative min-h-[360px] sm:min-h-[420px]">
+          <RunnerCanvas
+            mascotSlug={brand.mascotSlug}
+            accentColor={brand.accentColor}
+            activeLane={activeLane}
+            emotion={emotion}
+            isBulletTime={phase === 'bullet'}
+            gateProgress={gateProgress}
+            slopProximity={slopProximity}
+            feedbackBurst={feedbackBurst}
+          />
+        </div>
       </CrtScreen>
 
-      {/* Stationary Thumb-Zone Cartridge Controls (Zero Tiny Moving Text) */}
-      <div className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-2.5 shadow-[0_4px_0_#111114] space-y-2">
-        <div className="flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)] px-0.5">
-          <span>DECK-0{gateIndex + 1} // CHOOSE CALL</span>
+      {/* Compact Thumb-Zone Cartridge Deck (Zero Tiny Moving Text) */}
+      <div className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-2 shadow-[0_4px_0_#111114] space-y-1.5">
+        <div className="flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)] px-1">
+          <span>SELECT_RESPONSE_CART // G0{gateIndex + 1}</span>
           <span className="text-[var(--jam)] font-bold">
-            {phase === 'bullet' ? 'TAP ACTIVE CARD TO LOCK' : 'SWIPE OR TAP LANE'}
+            {phase === 'bullet' ? 'TAP ACTIVE CARD TO LOCK ✓' : 'SWIPE OR TAP LANE'}
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {([0, 1, 2] as LaneIndex[]).map((lane) => {
             const opt = currentGate?.options[lane];
             const isSelected = activeLane === lane;
@@ -289,14 +305,14 @@ export function BulletTimeHUD({
                 key={lane}
                 type="button"
                 onClick={() => handleLaneCardTap(lane)}
-                className={`console-bevel rounded-xl p-2 min-h-[82px] flex flex-col justify-between text-left ${
+                className={`console-bevel rounded-xl p-2 min-h-[76px] flex flex-col justify-between text-left transition-transform duration-150 ${
                   isSelected
-                    ? 'bg-[var(--console-ink)] text-[#F6F3EC]'
+                    ? 'bg-[var(--jam)] text-white scale-[1.01]'
                     : 'bg-[var(--console-bg)] text-[var(--console-ink)]'
                 }`}
                 style={
                   isSelected
-                    ? { borderColor: brand.accentColor, boxShadow: `0 4px 0 ${brand.accentColor}` }
+                    ? { borderColor: '#111114', boxShadow: '0 4px 0 #111114' }
                     : undefined
                 }
               >
@@ -304,14 +320,14 @@ export function BulletTimeHUD({
                   <span
                     className={`font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded self-start ${
                       isSelected
-                        ? 'bg-white text-[var(--console-ink)]'
-                        : 'bg-[var(--console-ink)] text-[#F6F3EC]'
+                        ? 'bg-white text-[#111114]'
+                        : 'bg-[#111114] text-[#F6F3EC]'
                     }`}
                   >
                     {LANE_LABELS[lane]}
                   </span>
                   {isSelected && phase === 'bullet' && (
-                    <span className="font-mono-hud text-[8px] font-bold text-[var(--amber)]">
+                    <span className="font-mono-hud text-[8px] font-extrabold text-[#FDE047]">
                       LOCK ✓
                     </span>
                   )}
@@ -324,7 +340,7 @@ export function BulletTimeHUD({
           })}
         </div>
 
-        <div className="rounded-lg bg-[var(--console-bg)] border border-[var(--console-ink)]/20 py-1.5 text-center font-mono-hud text-[10px] font-bold text-[var(--console-muted)]">
+        <div className="rounded-lg bg-[var(--console-bg)] border border-[var(--console-ink)]/20 py-1 text-center font-mono-hud text-[9px] font-bold text-[var(--console-muted)]">
           ‹ SWIPE LEFT / RIGHT · OR PRESS ← ↑ → ›
         </div>
       </div>

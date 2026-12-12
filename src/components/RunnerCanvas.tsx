@@ -11,8 +11,8 @@ export interface RunnerCanvasProps {
   activeLane: LaneIndex;
   emotion: SpriteEmotion;
   isBulletTime: boolean;
-  gateProgress: number; // 0 (top) -> 1 (player impact line) during bullet-time, -1 when cruising
-  slopProximity: number; // 0 (far back) -> 1 (right on heels)
+  gateProgress: number;
+  slopProximity: number;
   feedbackBurst: { id: number; ok: boolean; label: string } | null;
 }
 
@@ -37,7 +37,22 @@ interface BuzzwordBubble {
   maxLife: number;
 }
 
+interface GhostPoint {
+  x: number;
+  y: number;
+  alpha: number;
+}
+
 const SLOP_WORDS = ['SYNERGY', 'ELEVATE', 'CURATED', 'SEAMLESS', 'LEVERAGE'];
+
+function laneCenterAtY(lane: number, y: number, w: number, h: number): { x: number; laneWidth: number } {
+  const t = Math.max(0, Math.min(1, y / h));
+  const roadScale = 0.72 + t * 0.26;
+  const roadW = w * roadScale;
+  const roadLeft = (w - roadW) / 2;
+  const laneWidth = roadW / 3;
+  return { x: roadLeft + (lane + 0.5) * laneWidth, laneWidth };
+}
 
 export function RunnerCanvas({
   mascotSlug,
@@ -72,6 +87,8 @@ export function RunnerCanvas({
     lastBurstId: 0,
     particles: [] as Particle[],
     buzzwords: [] as BuzzwordBubble[],
+    ghosts: [] as GhostPoint[],
+    dustTimer: 0,
   });
 
   stateRef.current = {
@@ -91,47 +108,46 @@ export function RunnerCanvas({
     animRef.current.popColor = feedbackBurst.ok ? '#10B981' : '#E63946';
     animRef.current.popLife = 1;
     if (feedbackBurst.ok) {
-      animRef.current.turboTime = 1.2;
+      animRef.current.turboTime = 1.25;
     } else {
-      animRef.current.shakeTime = 0.28;
+      animRef.current.shakeTime = 0.3;
     }
 
     const canvas = canvasRef.current;
-    const w = canvas?.clientWidth || 340;
-    const h = canvas?.clientHeight || 250;
-    const laneCenterX = ((stateRef.current.activeLane + 0.5) / 3) * w;
-    const playerY = h * 0.68;
+    const w = canvas?.clientWidth || 350;
+    const h = canvas?.clientHeight || 390;
+    const playerY = h * 0.67;
+    const { x: laneCenterX } = laneCenterAtY(stateRef.current.activeLane, playerY, w, h);
 
     const palette = feedbackBurst.ok
       ? [stateRef.current.accentColor, '#10B981', '#FACC15', '#F6F3EC']
       : ['#6B7280', '#9CA3AF', '#E63946'];
 
-    for (let i = 0; i < (feedbackBurst.ok ? 24 : 12); i++) {
-      const angle = (Math.PI * 2 * i) / (feedbackBurst.ok ? 24 : 12) + Math.random() * 0.3;
-      const speed = 75 + Math.random() * 145;
+    for (let i = 0; i < (feedbackBurst.ok ? 28 : 14); i++) {
+      const angle = (Math.PI * 2 * i) / (feedbackBurst.ok ? 28 : 14) + Math.random() * 0.3;
+      const speed = 85 + Math.random() * 165;
       animRef.current.particles.push({
         x: laneCenterX,
-        y: playerY - 12,
+        y: playerY - 14,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 40,
-        size: 3 + Math.random() * 4,
+        vy: Math.sin(angle) * speed - 50,
+        size: 3 + Math.random() * 4.5,
         color: palette[i % palette.length],
-        life: 0.75,
-        maxLife: 0.75,
+        life: 0.85,
+        maxLife: 0.85,
       });
     }
 
-    // Spawn drifting buzzword pills rising from the AI Slop cloud on wrong calls
     if (!feedbackBurst.ok) {
       for (let i = 0; i < 3; i++) {
         animRef.current.buzzwords.push({
           text: SLOP_WORDS[Math.floor(Math.random() * SLOP_WORDS.length)],
           x: w * (0.22 + i * 0.28),
-          y: h - 38,
-          vy: -(48 + Math.random() * 30),
-          vx: (Math.random() - 0.5) * 28,
-          life: 1.4,
-          maxLife: 1.4,
+          y: h - 54,
+          vy: -(52 + Math.random() * 34),
+          vx: (Math.random() - 0.5) * 30,
+          life: 1.5,
+          maxLife: 1.5,
         });
       }
     }
@@ -156,28 +172,26 @@ export function RunnerCanvas({
       const a = animRef.current;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth || 340;
-      const h = canvas.clientHeight || 250;
+      const w = canvas.clientWidth || 350;
+      const h = canvas.clientHeight || 390;
 
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
       }
 
-      // Smooth spring-eased lane switching (~120ms settle)
       const laneDiff = s.activeLane - a.laneX;
       a.prevLaneX = a.laneX;
       a.laneX += laneDiff * Math.min(1, dt * 18);
       const velocityX = (a.laneX - a.prevLaneX) / Math.max(dt, 0.001);
-      const leanRad = reducedMotion ? 0 : Math.max(-0.22, Math.min(0.22, velocityX * 0.035));
+      const leanRad = reducedMotion ? 0 : Math.max(-0.24, Math.min(0.24, velocityX * 0.036));
 
-      // Scroll speed: 1.0x cruising, 0.22x Bullet-Time
-      const roadSpeed = reducedMotion ? 0 : s.isBulletTime ? 58 : 260;
-      a.scrollY = (a.scrollY + roadSpeed * dt) % 44;
+      const roadSpeed = reducedMotion ? 0 : s.isBulletTime ? 72 : 330;
+      a.scrollY = (a.scrollY + roadSpeed * dt) % 48;
 
       if (a.shakeTime > 0) a.shakeTime = Math.max(0, a.shakeTime - dt);
       if (a.turboTime > 0) a.turboTime = Math.max(0, a.turboTime - dt);
-      if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.1);
+      if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.05);
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -187,68 +201,91 @@ export function RunnerCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. Track Background + Subtle Brand Glow
+      // 1. Deep Stage + Ambient Spotlight
       ctx.fillStyle = '#0B0B0F';
       ctx.fillRect(0, 0, w, h);
 
-      const topGlow = ctx.createLinearGradient(0, 0, 0, h * 0.5);
-      topGlow.addColorStop(0, `${s.accentColor}26`);
-      topGlow.addColorStop(1, 'transparent');
-      ctx.fillStyle = topGlow;
-      ctx.fillRect(0, 0, w, h * 0.5);
+      const spotlight = ctx.createRadialGradient(w / 2, h * 0.58, 20, w / 2, h * 0.58, w * 0.72);
+      spotlight.addColorStop(0, `${s.accentColor}2A`);
+      spotlight.addColorStop(1, 'transparent');
+      ctx.fillStyle = spotlight;
+      ctx.fillRect(0, 0, w, h);
 
-      const laneW = w / 3;
+      // 2. Perspective 3-Lane Highway Geometry
+      const topLeft = w * 0.14;
+      const topRight = w * 0.86;
+      const botLeft = w * 0.01;
+      const botRight = w * 0.99;
 
-      // Highlight active lane floor gently
-      ctx.fillStyle = `${s.accentColor}16`;
-      ctx.fillRect(s.activeLane * laneW + 4, 0, laneW - 8, h);
+      const activeTopL = topLeft + (s.activeLane / 3) * (topRight - topLeft);
+      const activeTopR = topLeft + ((s.activeLane + 1) / 3) * (topRight - topLeft);
+      const activeBotL = botLeft + (s.activeLane / 3) * (botRight - botLeft);
+      const activeBotR = botLeft + ((s.activeLane + 1) / 3) * (botRight - botLeft);
 
-      // 2. Retro Scrolling 3-Lane Dashed Dividers
-      ctx.strokeStyle = `${s.accentColor}88`;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([20, 24]);
-      ctx.lineDashOffset = -a.scrollY;
+      const laneBeam = ctx.createLinearGradient(0, 0, 0, h);
+      laneBeam.addColorStop(0, `${s.accentColor}08`);
+      laneBeam.addColorStop(0.65, `${s.accentColor}26`);
+      laneBeam.addColorStop(1, `${s.accentColor}10`);
+      ctx.fillStyle = laneBeam;
       ctx.beginPath();
-      ctx.moveTo(laneW, 0);
-      ctx.lineTo(laneW, h);
-      ctx.moveTo(laneW * 2, 0);
-      ctx.lineTo(laneW * 2, h);
+      ctx.moveTo(activeTopL, 0);
+      ctx.lineTo(activeTopR, 0);
+      ctx.lineTo(activeBotR, h);
+      ctx.lineTo(activeBotL, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(230, 57, 70, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(topLeft, 0);
+      ctx.lineTo(botLeft, h);
+      ctx.moveTo(topRight, 0);
+      ctx.lineTo(botRight, h);
       ctx.stroke();
+
+      ctx.strokeStyle = `${s.accentColor}99`;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([22, 26]);
+      ctx.lineDashOffset = -a.scrollY;
+      for (const frac of [1 / 3, 2 / 3]) {
+        const tx = topLeft + frac * (topRight - topLeft);
+        const bx = botLeft + frac * (botRight - botLeft);
+        ctx.beginPath();
+        ctx.moveTo(tx, 0);
+        ctx.lineTo(bx, h);
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
 
-      // Speed lines + scrolling retro gutter markers on outer edges
       if (!reducedMotion) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 4; i++) {
-          const ly = ((a.scrollY * 1.6 + i * 70) % (h + 40)) - 20;
-          ctx.beginPath();
-          ctx.moveTo(8, ly);
-          ctx.lineTo(8, ly + 18);
-          ctx.moveTo(w - 8, ly + 12);
-          ctx.lineTo(w - 8, ly + 30);
-          ctx.stroke();
-
-          // Retro pixel gutter chevrons
-          ctx.fillStyle = `${s.accentColor}55`;
-          ctx.fillRect(3, ly + 4, 3, 6);
-          ctx.fillRect(w - 6, ly + 16, 3, 6);
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(230, 57, 70, 0.55)';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < 6; i++) {
+          const cy = ((a.scrollY * 1.6 + i * 68) % (h + 40)) - 20;
+          ctx.fillText('>>', 12, cy);
+          ctx.fillText('<<', w - 12, cy + 20);
         }
       }
 
-      // 3. Approaching 3-Lane Decision Archway during Bullet-Time
-      const playerY = h * 0.64;
+      // 3. Approaching 3-Lane Neon Decision Gate Archways during Bullet-Time
+      const playerY = h * 0.67;
       if (s.isBulletTime && s.gateProgress >= 0) {
-        const gateY = 26 + s.gateProgress * (playerY - 46);
+        const gateY = 92 + s.gateProgress * (playerY - 116);
         for (let lane = 0; lane < 3; lane++) {
-          const gx = lane * laneW + 8;
-          const gw = laneW - 16;
+          const { x: lx, laneWidth } = laneCenterAtY(lane, gateY, w, h);
+          const gw = laneWidth - 10;
+          const gx = lx - gw / 2;
           const isTarget = lane === s.activeLane;
-          ctx.fillStyle = isTarget ? `${s.accentColor}44` : 'rgba(246, 243, 236, 0.10)';
-          ctx.strokeStyle = isTarget ? s.accentColor : 'rgba(246, 243, 236, 0.45)';
+          const badgeColor =
+            lane === 0 ? '#E63946' : lane === 1 ? '#10B981' : '#F59E0B';
+
+          ctx.fillStyle = isTarget ? `${badgeColor}38` : 'rgba(17, 17, 20, 0.72)';
+          ctx.strokeStyle = isTarget ? badgeColor : `${badgeColor}88`;
           ctx.lineWidth = isTarget ? 2.5 : 1.5;
           ctx.beginPath();
-          ctx.roundRect(gx, gateY - 16, gw, 28, 7);
+          ctx.roundRect(gx, gateY - 16, gw, 30, 8);
           ctx.fill();
           ctx.stroke();
 
@@ -256,85 +293,182 @@ export function RunnerCanvas({
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(lane === 0 ? 'LEFT' : lane === 1 ? 'CENTER' : 'RIGHT', gx + gw / 2, gateY - 2);
+          ctx.fillText(
+            lane === 0 ? 'LEFT' : lane === 1 ? 'CENTER' : 'RIGHT',
+            lx,
+            gateY - 1
+          );
         }
       }
 
-      // 4. Ground Dust Puffs & Turbo Flame Trail behind Mascot
-      const playerX = (a.laneX + 0.5) * laneW;
-      const stride = reducedMotion ? 0.25 : ((now / 1000) * (s.isBulletTime ? 2.1 : 4.2)) % 1;
-      const bobY = reducedMotion ? 0 : Math.abs(Math.sin(stride * Math.PI * 2)) * -4.5;
+      // 4. Animated Mascot Physics (Squash & Stretch + Motion Afterimages + Dust Puffs)
+      const { x: playerX } = laneCenterAtY(a.laneX, playerY, w, h);
+      const strideRate = s.isBulletTime ? 2.5 : 4.8;
+      const stride = reducedMotion ? 0.25 : ((now / 1000) * strideRate) % 1;
+      const bounceWave = Math.abs(Math.sin(stride * Math.PI * 2));
+      const bobY = reducedMotion ? 0 : -bounceWave * (s.emotion === 'hyped' ? 10 : 6);
+      const scaleX = reducedMotion
+        ? 1
+        : 1 + Math.sin(stride * Math.PI * 2) * (s.emotion === 'hyped' ? 0.06 : 0.04);
+      const scaleY = reducedMotion ? 1 : 2 - scaleX;
+      const strideTilt = reducedMotion
+        ? 0
+        : Math.cos(stride * Math.PI * 2) * (s.emotion === 'panicked' ? 0.09 : 0.045);
+
+      if (!reducedMotion) {
+        a.dustTimer += dt;
+        if (a.dustTimer > (s.isBulletTime ? 0.16 : 0.08)) {
+          a.dustTimer = 0;
+          a.particles.push({
+            x: playerX + (Math.random() - 0.5) * 20,
+            y: playerY + 34,
+            vx: (Math.random() - 0.5) * 24,
+            vy: 42 + Math.random() * 25,
+            size: 2.5 + Math.random() * 2.5,
+            color: a.turboTime > 0 ? s.accentColor : 'rgba(246,243,236,0.45)',
+            life: 0.35,
+            maxLife: 0.35,
+          });
+        }
+
+        if (Math.abs(laneDiff) > 0.08 || a.turboTime > 0) {
+          a.ghosts.unshift({ x: playerX, y: playerY + bobY + 8, alpha: 0.32 });
+          if (a.ghosts.length > 4) a.ghosts.pop();
+        }
+      }
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(playerX, playerY + 40, 28 - bounceWave * 5, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       if (a.turboTime > 0 && !reducedMotion) {
-        const flicker = 0.8 + Math.sin(now * 0.04) * 0.2;
+        const flicker = 0.8 + Math.sin(now * 0.045) * 0.22;
         ctx.save();
         ctx.globalAlpha = Math.min(0.9, a.turboTime);
         ctx.fillStyle = s.accentColor;
         ctx.beginPath();
-        ctx.moveTo(playerX - 18, playerY + 26);
-        ctx.lineTo(playerX, playerY + 58 * flicker);
-        ctx.lineTo(playerX + 18, playerY + 26);
+        ctx.moveTo(playerX - 20, playerY + 28);
+        ctx.lineTo(playerX, playerY + 68 * flicker);
+        ctx.lineTo(playerX + 20, playerY + 28);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = '#FACC15';
         ctx.beginPath();
-        ctx.moveTo(playerX - 9, playerY + 26);
-        ctx.lineTo(playerX, playerY + 44 * flicker);
-        ctx.lineTo(playerX + 9, playerY + 26);
+        ctx.moveTo(playerX - 10, playerY + 28);
+        ctx.lineTo(playerX, playerY + 50 * flicker);
+        ctx.lineTo(playerX + 10, playerY + 28);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
       }
 
-      // 5. Draw Mascot Sprite (Hot-Swapped Nano Banana PNG or SVG Caricature)
       const mascotImg = getCachedSpriteImage(s.mascotSlug, s.emotion, {
         accentColor: s.accentColor,
         stride,
       });
 
+      for (let gi = a.ghosts.length - 1; gi >= 0; gi--) {
+        const g = a.ghosts[gi];
+        g.alpha -= dt * 1.8;
+        g.y += dt * 48;
+        if (g.alpha <= 0) {
+          a.ghosts.splice(gi, 1);
+          continue;
+        }
+        if (mascotImg) {
+          ctx.save();
+          ctx.globalAlpha = g.alpha;
+          ctx.drawImage(mascotImg, g.x - 42, g.y - 42, 84, 84);
+          ctx.restore();
+        }
+      }
+
       ctx.save();
       ctx.translate(playerX, playerY + bobY);
-      ctx.rotate(leanRad);
+      ctx.rotate(leanRad + strideTilt);
+      ctx.scale(scaleX, scaleY);
       if (s.emotion === 'panicked') {
-        ctx.filter = 'saturate(0.45)';
+        ctx.filter = 'saturate(0.55)';
       }
       if (mascotImg) {
-        ctx.drawImage(mascotImg, -44, -44, 88, 88);
+        ctx.drawImage(mascotImg, -48, -48, 96, 96);
       } else {
         ctx.fillStyle = s.accentColor;
         ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // 6. Trailing GENERIC AI SLOP Cloud at Bottom Edge
-      const slopY = h - 38 - s.slopProximity * 34;
+      if (!reducedMotion) {
+        const orbitT = now / 1000;
+        const dotColors = ['#F59E0B', '#10B981'];
+        dotColors.forEach((col, idx) => {
+          const ang = orbitT * 3.2 + idx * Math.PI;
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(playerX + Math.cos(ang) * 44, playerY + Math.sin(ang) * 14, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 5. Trailing GENERIC AI SLOP Cloud + Persistent Buzzword Chips
+      const slopY = h - 52 - s.slopProximity * 32;
       const slopImg = getCachedSpriteImage('ai-slop', 'sprint', {
         stride: ((now / 1000) * 1.2) % 1,
       });
       ctx.save();
-      ctx.globalAlpha = 0.94;
+      ctx.globalAlpha = 0.92;
       if (slopImg) {
-        const cloudW = Math.min(w * 0.72, 230);
+        const cloudW = Math.min(w * 0.7, 236);
         const cloudH = cloudW * (120 / 220);
         const driftX = reducedMotion ? 0 : Math.sin((now / 1000) * 2.2) * 10;
         ctx.drawImage(slopImg, w / 2 - cloudW / 2 + driftX, slopY - cloudH * 0.45, cloudW, cloudH);
       }
       ctx.restore();
 
-      // Bottom AI Slop Threat Strip
-      ctx.fillStyle = 'rgba(17, 17, 20, 0.85)';
-      ctx.fillRect(0, h - 22, w, 22);
-      ctx.fillStyle = s.slopProximity > 0.55 ? '#F87171' : '#9CA3AF';
+      const chips: Array<{ label: string; color: string; xFrac: number }> = [
+        { label: 'SYNERGY', color: '#E63946', xFrac: 0.24 },
+        { label: 'ELEVATE', color: '#10B981', xFrac: 0.5 },
+        { label: 'SEAMLESS', color: '#F59E0B', xFrac: 0.76 },
+      ];
+      chips.forEach((c, idx) => {
+        const cx = w * c.xFrac;
+        const cy = h - 40 + (reducedMotion ? 0 : Math.sin(now / 420 + idx * 1.8) * 2.5);
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        const cw = ctx.measureText(c.label).width + 14;
+        ctx.fillStyle = '#14151B';
+        ctx.strokeStyle = c.color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cx - cw / 2, cy - 9, cw, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#F6F3EC';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.label, cx, cy);
+      });
+
+      ctx.fillStyle = 'rgba(17, 17, 20, 0.92)';
+      ctx.strokeStyle = '#E63946';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(8, h - 26, w - 16, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = s.slopProximity > 0.55 ? '#F87171' : '#CBD5E1';
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('☁ GENERIC AI SLOP', 10, h - 11);
+      ctx.fillText('☁ GENERIC AI SLOP', 16, h - 16);
       ctx.textAlign = 'right';
-      ctx.fillText(s.slopProximity > 0.55 ? 'CLOSING IN!' : 'CHASING...', w - 10, h - 11);
+      ctx.fillStyle = '#E63946';
+      ctx.fillText(s.slopProximity > 0.55 ? 'CLOSING IN!' : 'CHASING...', w - 16, h - 16);
 
-      // 7. Particles, Buzzword Bubbles & Pop Score Text
+      // 6. Particles, Burst Buzzwords & Pop Score Text
       for (let i = a.buzzwords.length - 1; i >= 0; i--) {
         const b = a.buzzwords[i];
         b.x += b.vx * dt;
@@ -349,13 +483,13 @@ export function RunnerCanvas({
         ctx.font = '700 9px "JetBrains Mono", monospace';
         const tw = ctx.measureText(b.text).width + 12;
         ctx.fillStyle = '#1F2937';
-        ctx.strokeStyle = '#9CA3AF';
+        ctx.strokeStyle = '#E63946';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.roundRect(b.x - tw / 2, b.y - 8, tw, 16, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#E5E7EB';
+        ctx.fillStyle = '#F6F3EC';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(b.text, b.x, b.y);
@@ -366,7 +500,7 @@ export function RunnerCanvas({
         const p = a.particles[i];
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.vy += 240 * dt;
+        p.vy += 180 * dt;
         p.life -= dt;
         if (p.life <= 0) {
           a.particles.splice(i, 1);
@@ -384,9 +518,9 @@ export function RunnerCanvas({
         ctx.font = '800 15px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0B0B0F';
-        ctx.fillText(a.popText, playerX + 1.5, playerY - 56 - (1 - a.popLife) * 24 + 1.5);
+        ctx.fillText(a.popText, playerX + 1.5, playerY - 62 - (1 - a.popLife) * 26 + 1.5);
         ctx.fillStyle = a.popColor;
-        ctx.fillText(a.popText, playerX, playerY - 56 - (1 - a.popLife) * 24);
+        ctx.fillText(a.popText, playerX, playerY - 62 - (1 - a.popLife) * 26);
         ctx.restore();
       }
 
@@ -401,7 +535,7 @@ export function RunnerCanvas({
   return (
     <canvas
       ref={canvasRef}
-      className="w-full h-[238px] sm:h-[252px] block rounded-xl"
+      className="w-full h-full min-h-[340px] sm:min-h-[400px] block rounded-xl"
       aria-label="2D 3-lane arcade runner viewport"
     />
   );

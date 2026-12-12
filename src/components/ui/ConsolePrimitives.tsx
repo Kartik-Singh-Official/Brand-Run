@@ -108,16 +108,18 @@ export function ConsoleHeader({
 export function CrtScreen({
   children,
   className = '',
+  innerClassName = '',
 }: {
   children: React.ReactNode;
   className?: string;
+  innerClassName?: string;
 }) {
   return (
     <div
       className={`relative rounded-[18px] bg-[var(--console-crt)] text-[#F6F3EC] border-[3px] border-[var(--console-ink)] shadow-[0_5px_0_#111114] overflow-hidden ${className}`}
     >
       <div className="pointer-events-none absolute inset-0 crt-scanlines z-10" />
-      <div className="relative z-20">{children}</div>
+      <div className={`relative z-20 ${innerClassName}`}>{children}</div>
     </div>
   );
 }

@@ -243,14 +243,19 @@ export function ArcadeLobby({
                 </div>
 
                 {/* Built-in Funky 2D Caricature (or Nano Banana Drop-In PNG) */}
-                <div className="h-[68px] w-full rounded-lg bg-[var(--console-bg)] border border-[var(--console-ink)]/15 flex items-center justify-center">
-                  <BrandSprite
-                    slug={brand.mascotSlug}
-                    emotion="sprint"
-                    accentColor={brand.accentColor}
-                    alt={brand.name}
-                    className="w-16 h-16"
-                  />
+                <div className="h-[68px] w-full rounded-lg bg-[var(--console-bg)] border border-[var(--console-ink)]/15 flex items-center justify-center overflow-hidden">
+                  <div
+                    className="animate-mascot-sprint"
+                    style={{ animationDelay: `${index * 95}ms` }}
+                  >
+                    <BrandSprite
+                      slug={brand.mascotSlug}
+                      emotion="sprint"
+                      accentColor={brand.accentColor}
+                      alt={brand.name}
+                      className="w-16 h-16"
+                    />
+                  </div>
                 </div>
 
                 <div className="min-w-0">

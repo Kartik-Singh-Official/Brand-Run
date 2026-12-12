@@ -86,6 +86,35 @@
   scrollbar-width: none;
 }
 
+@keyframes mascotBounce {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+
+@keyframes mascotHyped {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+
+@keyframes holoSweep {
+  0% { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
+  30% { opacity: 0.35; }
+  70% { opacity: 0.35; }
+  100% { transform: translateX(230%) skewX(-18deg); opacity: 0; }
+}
+
+.animate-mascot-sprint {
+  animation: mascotBounce 0.9s ease-in-out infinite;
+}
+
+.animate-mascot-hyped {
+  animation: mascotHyped 1.2s ease-in-out infinite;
+}
+
+.animate-holo-sweep {
+  animation: holoSweep 4.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

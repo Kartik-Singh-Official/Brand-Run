@@ -257,68 +257,120 @@ export function VerdictPlaybook({
         </button>
       </div>
 
-      {/* Live Cartridge Share Card Preview */}
+      {/* Live Collectible Cartridge Share Card Preview */}
       {cardFormat === 'ig' ? (
-        <div className="rounded-[20px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_5px_0_#111114] space-y-2.5">
-          <div className="flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)]">
-            <span className="flex items-center gap-1.5 font-bold text-[var(--console-ink)]">
-              <span className="w-2 h-2 rounded-full bg-[var(--jam)]" />
-              {brand.romCode} // IG STORY CARD
-            </span>
-            <span className="font-bold text-[var(--jam)]">{verdict.shortTier}</span>
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+          className="relative overflow-hidden rounded-[22px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5"
+        >
+          {/* Animated Holographic Foil Sweep */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
+            <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/25 to-transparent animate-holo-sweep" />
           </div>
 
-          <div className="rounded-2xl bg-[#0B0B0F] text-[#F6F3EC] border-[2px] border-[var(--console-ink)] p-4 text-center space-y-3 relative overflow-hidden">
+          <div className="relative z-10 flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)]">
+            <span className="flex items-center gap-1.5 font-bold text-[var(--console-ink)]">
+              <span className="w-2 h-2 rounded-full bg-[var(--jam)] animate-pulse" />
+              {brand.romCode} // {brand.handle}
+            </span>
+            <span
+              className="font-extrabold px-2 py-0.5 rounded-full text-[#111114] border border-[#111114]/30 shadow-sm"
+              style={{
+                background:
+                  verdict.score === 4
+                    ? 'linear-gradient(135deg, #FDE047, #D4AF37)'
+                    : verdict.badgeColor,
+              }}
+            >
+              {verdict.score}/4 · {verdict.shortTier}
+            </span>
+          </div>
+
+          {/* Dark Illuminated Poster Stage with Animated Mascot + 4-Gate Lights */}
+          <div className="relative z-10 rounded-2xl bg-[#0B0B0F] text-[#F6F3EC] border-[2px] border-[var(--console-ink)] p-4 text-center space-y-3 overflow-hidden">
             <div
-              className="w-36 h-36 rounded-full blur-2xl opacity-25 mx-auto absolute left-1/2 -translate-x-1/2 top-4"
+              className="w-44 h-44 rounded-full blur-2xl opacity-30 mx-auto absolute left-1/2 -translate-x-1/2 top-2"
               style={{ backgroundColor: brand.accentColor }}
             />
-            <div className="relative z-10 flex flex-col items-center space-y-2">
+            <div className="relative z-10 flex flex-col items-center space-y-2.5">
+              <div className={verdict.score >= 3 ? 'animate-mascot-hyped' : 'animate-mascot-sprint'}>
+                <BrandSprite
+                  slug={brand.mascotSlug}
+                  emotion={emotion}
+                  accentColor={brand.accentColor}
+                  alt={brand.name}
+                  className="w-28 h-28 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
+                />
+              </div>
+
+              <div className="space-y-0.5">
+                <div className="font-display font-extrabold text-xl leading-tight tracking-tight">
+                  {verdict.title}
+                </div>
+                <p className="text-[11px] text-[#CBD5E1] font-medium">
+                  {brand.name} Survival Run · {verdict.score === 4 ? '100% On-Brand' : `${verdict.score}/4 Gates Cleared`}
+                </p>
+              </div>
+
+              {/* 4-Light Pass/Fail Pill Matrix inside Stage */}
+              <div className="grid grid-cols-4 gap-1 w-full pt-0.5">
+                {results.map((r) => (
+                  <div
+                    key={r.gate.id}
+                    className={`rounded-lg px-1 py-1 font-mono-hud text-[9px] font-bold flex items-center justify-center gap-0.5 border ${
+                      r.isCorrect
+                        ? 'bg-[#10B981]/15 border-[#10B981]/50 text-[#34D399]'
+                        : 'bg-[#E63946]/15 border-[#E63946]/50 text-[#F87171]'
+                    }`}
+                  >
+                    <span>{r.isCorrect ? '✓' : '✕'}</span>
+                    <span className="truncate">{r.gate.dimensionLabel.split(' ')[0]}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="relative z-10 w-full rounded-xl border-2 border-dashed py-2 px-2.5 text-center font-mono-hud text-[10px] font-bold"
+            style={{ borderColor: brand.accentColor }}
+          >
+            DROP IG LINK STICKER HERE → BEAT MY {verdict.score}/4
+          </div>
+
+          {/* Uncroppable Metallic Silver Barcode Seal */}
+          <div className="relative z-10 rounded-lg bg-gradient-to-r from-[#E5E7EB] via-[#F8FAFC] to-[#D1D5DB] text-[#111114] border-[2px] border-[var(--console-ink)] px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono-hud text-[10px] font-bold">
+            <span className="tracking-tighter">║║│║│║│</span>
+            <span className="truncate">MADE WITH JAMMIE · JOIN THE WAITLIST</span>
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+          className="relative overflow-hidden rounded-[22px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-4 shadow-[0_6px_0_#111114] space-y-3"
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
+            <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-holo-sweep" />
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between font-mono-hud text-[10px] pb-2 border-b-2 border-[var(--console-ink)]">
+            <span className="font-bold">RUN MY BRAND // {brand.name}</span>
+            <span className="font-bold text-[var(--jam)]">{verdict.score}/4 GATES</span>
+          </div>
+          <div className="relative z-10 flex items-center gap-3">
+            <div className={verdict.score >= 3 ? 'animate-mascot-hyped shrink-0' : 'animate-mascot-sprint shrink-0'}>
               <BrandSprite
                 slug={brand.mascotSlug}
                 emotion={emotion}
                 accentColor={brand.accentColor}
                 alt={brand.name}
-                className="w-24 h-24"
+                className="w-20 h-20"
               />
-              <div
-                className="font-mono-hud text-[11px] font-extrabold px-3 py-0.5 rounded-full text-[#111114]"
-                style={{ backgroundColor: verdict.badgeColor }}
-              >
-                {verdict.score}/4 · {verdict.shortTier}
-              </div>
-              <div className="font-display font-extrabold text-lg leading-tight">
-                {verdict.title}
-              </div>
-              <div
-                className="w-full rounded-xl border-2 border-dashed py-2 px-2.5 font-mono-hud text-[10px] font-bold"
-                style={{ borderColor: brand.accentColor }}
-              >
-                DROP IG LINK STICKER HERE → BEAT MY {verdict.score}/4
-              </div>
             </div>
-          </div>
-
-          {/* Uncroppable Metallic Barcode Seal */}
-          <div className="rounded-lg bg-[#E5E7EB] border-[2px] border-[var(--console-ink)] px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono-hud text-[10px] font-bold">
-            <span className="tracking-tighter">║║│║│║│</span>
-            <span className="truncate">MADE WITH JAMMIE · JOIN THE WAITLIST</span>
-          </div>
-        </div>
-      ) : (
-        <div className="rounded-[20px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-4 shadow-[0_5px_0_#111114] space-y-3">
-          <div className="flex items-center justify-between font-mono-hud text-[10px] pb-2 border-b-2 border-[var(--console-ink)]">
-            <span className="font-bold">RUN MY BRAND // {brand.name}</span>
-            <span className="font-bold text-[var(--jam)]">{verdict.score}/4 GATES</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <BrandSprite
-              slug={brand.mascotSlug}
-              emotion={emotion}
-              accentColor={brand.accentColor}
-              alt={brand.name}
-              className="w-16 h-16 shrink-0"
-            />
             <div>
               <div className="font-mono-hud text-[10px] font-bold text-[var(--jam)]">
                 VERDICT · {verdict.shortTier}
@@ -328,7 +380,7 @@ export function VerdictPlaybook({
               </div>
             </div>
           </div>
-          <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1.5 text-xs">
+          <div className="relative z-10 rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1.5 text-xs">
             {results.slice(0, 2).map((r) => (
               <div key={r.gate.id} className="leading-snug">
                 <span className="font-mono-hud text-[10px] font-bold mr-1.5">
@@ -338,11 +390,11 @@ export function VerdictPlaybook({
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between font-mono-hud text-[10px] pt-1">
+          <div className="relative z-10 flex items-center justify-between font-mono-hud text-[10px] pt-1">
             <span className="font-bold">Made with Jammie. Join the waitlist.</span>
             <span className="text-[var(--jam)] font-bold">jammie.ai</span>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Signer Name + Save + Copy + Rematch Actions */}
