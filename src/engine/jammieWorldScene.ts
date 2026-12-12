@@ -9,6 +9,8 @@ export type WorldZoneId =
   | 'ai-slop-factory'
   | 'rival-boulevard';
 
+export type StripMood = 'normal' | 'streak' | 'hit' | 'boss';
+
 export interface WorldZoneConfig {
   id: WorldZoneId;
   code: string;
@@ -19,7 +21,9 @@ export interface WorldZoneConfig {
   roadBase: string;
   roadRib: string;
   curbAccent: string;
+  facadeTint: string;
   slopWords: readonly string[];
+  stripBadges: readonly string[];
 }
 
 export const WORLD_ZONES: Record<WorldZoneId, WorldZoneConfig> = {
@@ -27,49 +31,57 @@ export const WORLD_ZONES: Record<WorldZoneId, WorldZoneConfig> = {
     id: 'identity-avenue',
     code: 'WORLD 01',
     title: 'IDENTITY AVENUE',
-    skyTop: '#070914',
-    skyMid: '#11162B',
+    skyTop: '#080B18',
+    skyMid: '#131B36',
     horizonGlow: '#38BDF8',
-    roadBase: '#0E111A',
-    roadRib: 'rgba(148, 163, 184, 0.14)',
+    roadBase: '#0E121D',
+    roadRib: 'rgba(148, 163, 184, 0.16)',
     curbAccent: '#38BDF8',
+    facadeTint: '#131A2C',
     slopWords: ['MASS APPEAL', 'SAFE BEIGE', 'CLONE'],
+    stripBadges: ['NO CLONES', 'ICONIC', 'PURE DNA', 'CRAFT'],
   },
   'creator-district': {
     id: 'creator-district',
     code: 'WORLD 02',
     title: 'CREATOR DISTRICT',
-    skyTop: '#0E0717',
-    skyMid: '#1C0E2E',
+    skyTop: '#10081B',
+    skyMid: '#23113A',
     horizonGlow: '#EC4899',
-    roadBase: '#110D1B',
-    roadRib: 'rgba(236, 72, 153, 0.15)',
+    roadBase: '#120D1E',
+    roadRib: 'rgba(236, 72, 153, 0.18)',
     curbAccent: '#EC4899',
+    facadeTint: '#1D1230',
     slopWords: ['PDF BRIEF', 'FAKE HYPE', 'SCRIPTED'],
+    stripBadges: ['ON AIR', 'REEL IT', 'LIVE CAM', 'HOT TAKE'],
   },
   'ai-slop-factory': {
     id: 'ai-slop-factory',
     code: 'WORLD 03',
     title: 'AI SLOP FACTORY',
-    skyTop: '#0A100F',
-    skyMid: '#15201D',
+    skyTop: '#0A1210',
+    skyMid: '#162621',
     horizonGlow: '#10B981',
-    roadBase: '#0C1211',
-    roadRib: 'rgba(16, 185, 129, 0.14)',
+    roadBase: '#0C1412',
+    roadRib: 'rgba(16, 185, 129, 0.16)',
     curbAccent: '#10B981',
+    facadeTint: '#12211D',
     slopWords: ['SYNERGY', 'ELEVATE', 'CURATED', 'SEAMLESS', 'PARADIGM'],
+    stripBadges: ['NO SLOP', 'GLITCH', 'PROMPT 99', 'REAL INK'],
   },
   'rival-boulevard': {
     id: 'rival-boulevard',
     code: 'WORLD 04',
     title: 'RIVAL BOULEVARD',
-    skyTop: '#13070B',
-    skyMid: '#240C14',
+    skyTop: '#16080E',
+    skyMid: '#2B0E18',
     horizonGlow: '#E63946',
-    roadBase: '#120C10',
-    roadRib: 'rgba(230, 57, 70, 0.16)',
+    roadBase: '#150C11',
+    roadRib: 'rgba(230, 57, 70, 0.18)',
     curbAccent: '#F59E0B',
+    facadeTint: '#221018',
     slopWords: ['50% OFF', 'COUPON WAR', 'COPYCAT'],
+    stripBadges: ['WIN BIG', 'BOSS RUN', 'OWN IT', 'FINALE'],
   },
 };
 

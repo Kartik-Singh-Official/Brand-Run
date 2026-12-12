@@ -344,6 +344,7 @@ export function BulletTimeHUD({
           brandName={brand.name}
           accentColor={brand.accentColor}
           gateIndex={gateIndex}
+          streak={streak}
           activeLane={activeLane}
           emotion={emotion}
           isBulletTime={phase === 'bullet'}
@@ -458,40 +459,116 @@ export function BulletTimeHUD({
           </div>
         </div>
 
-        {/* High-Contrast Dimensional Question Brief Card */}
+        {/* Unified Upper Command Module: Question + Docked 3-Lane Options Together */}
         <motion.div
-          key={`${gateIndex}-${phase}`}
-          initial={{ opacity: 0.72, y: -4 }}
+          key={`${gateIndex}-${phase === 'resolve' ? 'resolve' : 'play'}`}
+          initial={{ opacity: 0.85, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-          className="rounded-2xl px-3 py-2.5 border-[2.5px] border-[#111114] shadow-[0_5px_0_#111114] backdrop-blur-md space-y-1"
-          style={{
-            backgroundColor:
-              phase === 'bullet' ? 'rgba(246, 243, 236, 0.96)' : 'rgba(17, 17, 20, 0.88)',
-            color: phase === 'bullet' ? '#111114' : '#F6F3EC',
-          }}
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          className="pointer-events-auto rounded-2xl overflow-hidden border-[2.5px] border-[#111114] shadow-[0_6px_0_#111114] bg-[#F6F3EC] text-[#111114]"
         >
-          <div className="flex items-center justify-between gap-2 font-mono-hud text-[9px] font-bold">
-            <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-white"
-              style={{ backgroundColor: brand.accentColor || 'var(--jam)' }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-white" />
-              GATE 0{gateIndex + 1}/04 · {currentGate?.dimensionLabel.toUpperCase()}
-            </span>
-            <span className="opacity-75">
+          {/* Question Header */}
+          <div className="px-3 pt-2.5 pb-2 space-y-1">
+            <div className="flex items-center justify-between gap-2 font-mono-hud text-[9px] font-bold">
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-white"
+                style={{ backgroundColor: brand.accentColor || 'var(--jam)' }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                GATE 0{gateIndex + 1}/04 · {currentGate?.dimensionLabel.toUpperCase()}
+              </span>
+              <span className="text-[#111114]/70">
+                {phase === 'cruise'
+                  ? 'GET READY...'
+                  : phase === 'bullet'
+                    ? 'TAP OR SWIPE LANE'
+                    : 'RESOLVED'}
+              </span>
+            </div>
+            <p className="text-[13px] sm:text-sm font-bold leading-snug text-[#111114]">
               {phase === 'cruise'
-                ? 'INCOMING ZONE'
-                : phase === 'bullet'
-                  ? 'BULLET-TIME · PICK A LANE'
-                  : 'GATE RESOLVED'}
-            </span>
+                ? `Entering ${currentGate?.dimensionLabel} Zone — ready your swipe...`
+                : currentGate?.crisis}
+            </p>
           </div>
-          <p className="text-[13px] sm:text-sm font-bold leading-snug">
-            {phase === 'cruise'
-              ? `Entering ${currentGate?.dimensionLabel} Zone — ready your swipe...`
-              : currentGate?.crisis}
-          </p>
+
+          {/* Fuse Progress Bar bridging Question -> Docked Options */}
+          <div className="h-1.5 w-full bg-[#111114]/10 overflow-hidden">
+            <div
+              className="h-full transition-none"
+              style={{
+                width: `${phase === 'bullet' ? (timeLeft / BULLET_TIME_SEC) * 100 : 100}%`,
+                backgroundColor:
+                  phase === 'bullet'
+                    ? timeLeft < 2.0
+                      ? '#E63946'
+                      : brand.accentColor || '#F59E0B'
+                    : '#111114',
+              }}
+            />
+          </div>
+
+          {/* 3 Docked Option Panels directly under the Question */}
+          <div className="grid grid-cols-3 divide-x-[2px] divide-[#111114]/15 bg-[#EFEAE0]">
+            {([0, 1, 2] as LaneIndex[]).map((lane) => {
+              const opt = currentGate?.options[lane];
+              const isSelected = activeLane === lane;
+              const isUrgent = phase === 'bullet' && timeLeft < 2.0 && isSelected;
+              return (
+                <button
+                  key={lane}
+                  type="button"
+                  onClick={() => handleLaneCardTap(lane)}
+                  className={`relative px-2 py-2 min-h-[70px] flex flex-col justify-between text-left transition-colors duration-150 ${
+                    isSelected
+                      ? 'bg-white text-[#111114] shadow-[inset_0_3px_0_0_var(--jam)]'
+                      : 'bg-[#E7E1D5]/80 text-[#111114]/75 hover:bg-white/60'
+                  }`}
+                  style={
+                    isSelected
+                      ? { boxShadow: `inset 0 4px 0 0 ${brand.accentColor || '#D7192F'}` }
+                      : undefined
+                  }
+                >
+                  <div className="flex items-center justify-between gap-1 w-full">
+                    <span
+                      className={`font-mono-hud text-[8.5px] font-extrabold px-1.5 py-0.5 rounded ${
+                        isSelected ? 'text-white' : 'bg-[#111114]/10 text-[#111114]/70'
+                      }`}
+                      style={isSelected ? { backgroundColor: brand.accentColor || '#111114' } : undefined}
+                    >
+                      {LANE_LABELS[lane]}
+                    </span>
+                    {isSelected && phase === 'bullet' && (
+                      <span
+                        className={`font-mono-hud text-[8px] font-extrabold px-1 rounded text-[#111114] ${
+                          isUrgent ? 'bg-[#E63946] text-white animate-pulse' : 'bg-[#FDE047]'
+                        }`}
+                      >
+                        LOCK✓
+                      </span>
+                    )}
+                  </div>
+
+                  <span
+                    className={`text-[11px] sm:text-xs font-bold leading-tight mt-1 transition-transform duration-150 ${
+                      isSelected ? 'scale-[1.02] origin-left text-[#111114]' : 'text-[#111114]/80'
+                    }`}
+                  >
+                    {phase === 'cruise' ? '...' : opt?.label}
+                  </span>
+
+                  {/* Active bottom pointer strip pointing straight onto track */}
+                  {isSelected && (
+                    <span
+                      className="absolute bottom-0 inset-x-0 h-[3px]"
+                      style={{ backgroundColor: brand.accentColor || '#D7192F' }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </motion.div>
       </div>
 
@@ -510,74 +587,56 @@ export function BulletTimeHUD({
         </motion.div>
       )}
 
-      {/* Floating Bottom Thumb-Zone Stationary Decision Deck */}
-      <div className="relative z-30 px-2.5 pb-3 pt-1">
-        <div className="rounded-[20px] bg-[#111114]/88 backdrop-blur-md border-[2.5px] border-white/15 p-2 shadow-[0_8px_24px_rgba(0,0,0,0.5)] space-y-1.5">
-          {/* Active Lane Glow Track Bar */}
-          <div className="grid grid-cols-3 gap-1.5 px-1">
-            {([0, 1, 2] as LaneIndex[]).map((lane) => (
-              <div
-                key={lane}
-                className="h-1.5 rounded-full transition-[background-color,box-shadow] duration-150"
-                style={{
-                  backgroundColor:
-                    activeLane === lane ? brand.accentColor : 'rgba(255,255,255,0.16)',
-                  boxShadow: activeLane === lane ? `0 0 10px ${brand.accentColor}` : 'none',
-                }}
-              />
-            ))}
+      {/* Slim One-Handed Bottom Thumb Action Rail (Leaves Open 2.5D Track Clear) */}
+      <div className="relative z-30 px-2.5 pb-2.5 pt-1">
+        <div className="rounded-2xl bg-[#111114]/88 backdrop-blur-md border-[2px] border-white/15 p-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.5)] flex items-center gap-2">
+          {/* Quick Lane Stepper Controls */}
+          <div className="flex items-center rounded-xl bg-white/10 border border-white/15 overflow-hidden shrink-0">
+            <button
+              type="button"
+              aria-label="Move lane left"
+              onClick={() => switchLane(Math.max(0, activeLaneRef.current - 1) as LaneIndex)}
+              disabled={activeLane === 0 || paused}
+              className="w-9 h-9 font-mono-hud text-sm font-extrabold text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
+            >
+              ◀
+            </button>
+            <div className="px-2 font-mono-hud text-[10px] font-extrabold text-[#FDE047] tracking-wider min-w-[54px] text-center">
+              {LANE_LABELS[activeLane]}
+            </div>
+            <button
+              type="button"
+              aria-label="Move lane right"
+              onClick={() => switchLane(Math.min(2, activeLaneRef.current + 1) as LaneIndex)}
+              disabled={activeLane === 2 || paused}
+              className="w-9 h-9 font-mono-hud text-sm font-extrabold text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
+            >
+              ▶
+            </button>
           </div>
 
-          <div className="flex items-center justify-between font-mono-hud text-[9px] text-white/65 px-1">
-            <span>SELECT_LANE // G0{gateIndex + 1}</span>
-            <span className="text-[#FDE047] font-bold">
-              {phase === 'bullet' ? 'TAP ACTIVE CARD TO LOCK ✓' : 'SWIPE OR TAP LANE'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            {([0, 1, 2] as LaneIndex[]).map((lane) => {
-              const opt = currentGate?.options[lane];
-              const isSelected = activeLane === lane;
-              return (
-                <button
-                  key={lane}
-                  type="button"
-                  onClick={() => handleLaneCardTap(lane)}
-                  className={`rounded-xl p-2 min-h-[78px] flex flex-col justify-between text-left border-[2px] transition-[transform,background-color,border-color] duration-150 ${
-                    isSelected
-                      ? 'bg-[#F6F3EC] text-[#111114] border-white -translate-y-0.5 shadow-[0_4px_0_#000]'
-                      : 'bg-[#1D202B]/92 text-[#F6F3EC] border-white/15 hover:border-white/35'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 w-full">
-                    <span
-                      className={`font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded self-start ${
-                        isSelected
-                          ? 'text-white'
-                          : 'bg-white/10 text-white/80'
-                      }`}
-                      style={isSelected ? { backgroundColor: brand.accentColor || '#111114' } : undefined}
-                    >
-                      {LANE_LABELS[lane]}
-                    </span>
-                    {isSelected && phase === 'bullet' && (
-                      <span className="font-mono-hud text-[8px] font-extrabold text-[#111114] bg-[#FDE047] px-1 rounded">
-                        LOCK ✓
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] sm:text-xs font-bold leading-tight mt-1">
-                    {phase === 'cruise' ? '...' : opt?.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-lg bg-white/5 border border-white/10 py-1 text-center font-mono-hud text-[9px] font-bold text-white/55">
-            ‹ SWIPE LEFT / RIGHT · PRESS ← ↑ → · TAP ACTIVE TO LOCK ›
-          </div>
+          {/* Primary Instant Lock / Execute CTA */}
+          <button
+            type="button"
+            disabled={phase !== 'bullet' || paused}
+            onClick={() => resolveGate(activeLaneRef.current)}
+            className={`flex-1 h-9 rounded-xl font-mono-hud text-[11px] font-extrabold tracking-wide uppercase border-[2px] border-[#111114] shadow-[0_3px_0_#000] active:translate-y-[2px] active:shadow-none transition ${
+              phase === 'bullet'
+                ? 'text-white'
+                : 'bg-[#23262F] text-white/55 border-white/10 shadow-none'
+            }`}
+            style={
+              phase === 'bullet'
+                ? { backgroundColor: brand.accentColor || '#D7192F' }
+                : undefined
+            }
+          >
+            {phase === 'bullet'
+              ? `LOCK ${LANE_LABELS[activeLane]} ✓`
+              : phase === 'cruise'
+                ? '‹ SWIPE TRACK ›'
+                : 'LOCKED!'}
+          </button>
         </div>
       </div>
 

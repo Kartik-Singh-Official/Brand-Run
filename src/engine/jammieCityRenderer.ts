@@ -1,22 +1,45 @@
 // 5-Layer Pseudo-3D Parallax Canvas 2D Renderer for JAMMIE BRAND CITY
-// Performance-tuned: object-pooled scenery, cached gradients, depth-sorted props, zero shadowBlur.
+// Performance-tuned: object-pooled 2.5D strip facades, cached gradients, depth-sorted props, zero shadowBlur.
 
-import type { BrandWorldPersonality, WorldZoneConfig } from './jammieWorldScene';
+import type {
+  BrandWorldPersonality,
+  StripMood,
+  WorldZoneConfig,
+} from './jammieWorldScene';
 
 export interface SkylineTower {
   side: -1 | 1;
-  offsetFrac: number; // Horizontal spread away from center horizon
+  offsetFrac: number;
   widthFrac: number;
   heightFrac: number;
   litRows: number;
   roofStyle: 0 | 1 | 2;
 }
 
+export interface StripBlock {
+  z: number; // Back edge z (0.04 -> 1.12)
+  side: -1 | 1;
+  heightTier: 0 | 1 | 2;
+  variant: 0 | 1 | 2 | 3;
+  symbolIdx: number;
+}
+
 export interface MidgroundProp {
-  z: number; // 0.04 (horizon) -> 1.06 (past camera)
+  z: number;
   side: -1 | 1;
   variant: 0 | 1 | 2 | 3;
   symbolIdx: number;
+}
+
+export interface HypeToken {
+  z: number; // 0.08 (horizon) -> 1.04
+  lane: 0 | 1 | 2;
+  kind: 'coin' | 'bolt';
+  collectedAtZoneCycle: number;
+}
+
+export interface OverheadArch {
+  z: number;
 }
 
 export interface CloudBand {
@@ -51,7 +74,10 @@ export interface ConfettiPiece {
 
 export class JammieCitySceneState {
   towers: SkylineTower[];
+  stripBlocks: StripBlock[];
   props: MidgroundProp[];
+  tokens: HypeToken[];
+  arches: OverheadArch[];
   clouds: CloudBand[];
   streaks: SpeedStreak[];
   confetti: ConfettiPiece[];
@@ -62,6 +88,7 @@ export class JammieCitySceneState {
   private glowGrad: CanvasGradient | null = null;
   private beamKey = '';
   private laneBeamGrad: CanvasGradient | null = null;
+  private stripCycle = 0;
 
   constructor() {
     this.towers = Array.from({ length: 14 }, (_, i) => {
@@ -77,25 +104,43 @@ export class JammieCitySceneState {
       };
     });
 
-    this.props = Array.from({ length: 12 }, (_, i) => ({
-      z: 0.06 + (i / 12) * 0.96,
+    // 10 extruded 2.5D roadside strip facade blocks (5 pairs depth-sorted)
+    this.stripBlocks = Array.from({ length: 10 }, (_, i) => ({
+      z: 0.04 + Math.floor(i / 2) * 0.21,
+      side: (i % 2 === 0 ? -1 : 1) as -1 | 1,
+      heightTier: ((i * 3 + Math.floor(i / 2)) % 3) as 0 | 1 | 2,
+      variant: ((i + Math.floor(i / 2)) % 4) as 0 | 1 | 2 | 3,
+      symbolIdx: i % 4,
+    }));
+
+    this.props = Array.from({ length: 8 }, (_, i) => ({
+      z: 0.1 + (i / 8) * 0.94,
       side: i % 2 === 0 ? -1 : 1,
       variant: (Math.floor(i / 2) % 4) as 0 | 1 | 2 | 3,
       symbolIdx: i % 4,
     }));
 
+    this.tokens = Array.from({ length: 6 }, (_, i) => ({
+      z: 0.12 + (i / 6) * 0.88,
+      lane: ((i * 2 + 1) % 3) as 0 | 1 | 2,
+      kind: i % 3 === 0 ? 'bolt' : 'coin',
+      collectedAtZoneCycle: 0,
+    }));
+
+    this.arches = [{ z: 0.22 }, { z: 0.68 }];
+
     this.clouds = Array.from({ length: 5 }, (_, i) => ({
       xFrac: (i * 0.23) % 1,
-      yFrac: 0.045 + (i % 3) * 0.038,
-      width: 44 + (i % 3) * 22,
+      yFrac: 0.055 + (i % 3) * 0.038,
+      width: 46 + (i % 3) * 22,
       speed: 0.012 + (i % 2) * 0.008,
     }));
 
-    this.streaks = Array.from({ length: 16 }, (_, i) => ({
-      xFrac: (i % 4) * 0.045,
+    this.streaks = Array.from({ length: 18 }, (_, i) => ({
+      xFrac: (i % 4) * 0.042,
       yFrac: (i * 0.17) % 1,
-      len: 26 + (i % 3) * 20,
-      speed: 1.5 + (i % 3) * 0.45,
+      len: 28 + (i % 3) * 20,
+      speed: 1.55 + (i % 3) * 0.45,
       side: i % 2 === 0 ? -1 : 1,
     }));
 
@@ -122,7 +167,7 @@ export class JammieCitySceneState {
       const c = this.confetti[i];
       c.active = true;
       c.x = w * (0.2 + Math.random() * 0.6);
-      c.y = h * 0.28 + Math.random() * 40;
+      c.y = h * 0.34 + Math.random() * 40;
       c.vx = (Math.random() - 0.5) * 260;
       c.vy = -120 - Math.random() * 190;
       c.w = 6 + Math.random() * 5;
@@ -144,19 +189,19 @@ export class JammieCitySceneState {
     zone: WorldZoneConfig,
     brand: BrandWorldPersonality
   ): void {
-    const key = `${w}x${h}-${zone.id}-${brand.slug}-${brand.primary}`;
+    const key = `${w}x${h}-${Math.round(horizonY)}-${zone.id}-${brand.slug}-${brand.primary}`;
     if (this.gradKey === key && this.skyGrad && this.glowGrad) return;
     this.gradKey = key;
 
-    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 30);
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 34);
     sky.addColorStop(0, zone.skyTop);
-    sky.addColorStop(0.65, zone.skyMid);
+    sky.addColorStop(0.62, zone.skyMid);
     sky.addColorStop(1, '#090A10');
     this.skyGrad = sky;
 
-    const glow = ctx.createRadialGradient(w / 2, horizonY, 8, w / 2, horizonY, w * 0.72);
-    glow.addColorStop(0, `${brand.primary}3A`);
-    glow.addColorStop(0.45, `${zone.horizonGlow}22`);
+    const glow = ctx.createRadialGradient(w / 2, horizonY, 10, w / 2, horizonY, w * 0.72);
+    glow.addColorStop(0, `${brand.primary}44`);
+    glow.addColorStop(0.45, `${zone.horizonGlow}28`);
     glow.addColorStop(1, 'transparent');
     this.glowGrad = glow;
   }
@@ -169,13 +214,13 @@ export class JammieCitySceneState {
     zone: WorldZoneConfig,
     brand: BrandWorldPersonality
   ): CanvasGradient {
-    const key = `${w}x${h}-${zone.id}-${brand.primary}`;
+    const key = `${w}x${h}-${Math.round(horizonY)}-${zone.id}-${brand.primary}`;
     if (this.beamKey === key && this.laneBeamGrad) return this.laneBeamGrad;
     this.beamKey = key;
     const beam = ctx.createLinearGradient(0, horizonY, 0, h);
-    beam.addColorStop(0, `${brand.primary}12`);
-    beam.addColorStop(0.6, `${brand.primary}44`);
-    beam.addColorStop(1, `${zone.curbAccent}20`);
+    beam.addColorStop(0, `${brand.primary}18`);
+    beam.addColorStop(0.55, `${brand.primary}4A`);
+    beam.addColorStop(1, `${zone.curbAccent}2C`);
     this.laneBeamGrad = beam;
     return beam;
   }
@@ -203,7 +248,7 @@ export class JammieCitySceneState {
 
     // Distant celestial brand ring / megastructure arch centered at horizon
     ctx.save();
-    ctx.strokeStyle = `${brand.primary}40`;
+    ctx.strokeStyle = `${brand.primary}45`;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(w / 2, horizonY - 4, Math.min(w * 0.24, 96), Math.PI, 0);
@@ -211,7 +256,7 @@ export class JammieCitySceneState {
 
     if (brand.motif === 'nothing-glyph') {
       ctx.setLineDash([5, 6]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
       ctx.beginPath();
       ctx.arc(w / 2, horizonY - 4, Math.min(w * 0.18, 72), Math.PI, 0);
       ctx.stroke();
@@ -226,7 +271,8 @@ export class JammieCitySceneState {
       }
       const cx = (c.xFrac - 0.12) * w;
       const cy = c.yFrac * h;
-      ctx.fillStyle = zone.id === 'ai-slop-factory' ? 'rgba(148,163,184,0.16)' : 'rgba(246,243,236,0.08)';
+      ctx.fillStyle =
+        zone.id === 'ai-slop-factory' ? 'rgba(148,163,184,0.18)' : 'rgba(246,243,236,0.09)';
       ctx.beginPath();
       ctx.roundRect(cx, cy, c.width, 10, 5);
       ctx.roundRect(cx + c.width * 0.2, cy - 6, c.width * 0.55, 10, 5);
@@ -237,30 +283,28 @@ export class JammieCitySceneState {
     const sway = reducedMotion ? 0 : Math.sin(nowSec * 0.45 + scrollRatio * 0.02) * 3;
     for (const t of this.towers) {
       const tw = w * t.widthFrac;
-      const th = h * t.heightFrac;
+      const th = h * t.heightFrac * 0.78;
       const bx = w / 2 + t.side * (w * t.offsetFrac) - (t.side < 0 ? tw : 0) + sway * t.side;
       const by = horizonY - th;
 
-      ctx.fillStyle = brand.motif === 'cred-vault' ? '#101218' : '#121521';
+      ctx.fillStyle = brand.motif === 'cred-vault' ? '#101218' : '#121625';
       ctx.fillRect(bx, by, tw, th + 2);
 
-      ctx.strokeStyle = `${brand.primary}38`;
+      ctx.strokeStyle = `${brand.primary}40`;
       ctx.lineWidth = 1;
       ctx.strokeRect(bx, by, tw, th);
 
-      // Rooftop architectural flair
       if (t.roofStyle === 1) {
         ctx.fillStyle = zone.horizonGlow;
-        ctx.fillRect(bx + tw * 0.44, by - 9, Math.max(2, tw * 0.12), 9);
+        ctx.fillRect(bx + tw * 0.44, by - 7, Math.max(2, tw * 0.12), 7);
       } else if (t.roofStyle === 2) {
         ctx.fillStyle = brand.primary;
-        ctx.fillRect(bx + 2, by - 3, tw - 4, 3);
+        ctx.fillRect(bx + 2, by - 2.5, tw - 4, 2.5);
       }
 
-      // Lit skyline window pixels
-      ctx.fillStyle = `${zone.horizonGlow}55`;
+      ctx.fillStyle = `${zone.horizonGlow}5A`;
       for (let r = 0; r < t.litRows; r++) {
-        const wy = by + 6 + r * 8;
+        const wy = by + 5 + r * 7;
         if (wy < horizonY - 4) {
           ctx.fillRect(bx + 4, wy, Math.max(4, tw - 8), 2.5);
         }
@@ -269,12 +313,12 @@ export class JammieCitySceneState {
 
     // Horizon seam glow
     ctx.fillStyle = zone.horizonGlow;
-    ctx.globalAlpha = 0.45;
-    ctx.fillRect(0, horizonY - 1, w, 2);
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(0, horizonY - 1, w, 2.5);
     ctx.globalAlpha = 1;
   }
 
-  /** LAYER 4 (Ground): Raised 2.5D Platform, Curbs, Surface Markings, 3 Lanes & Beam */
+  /** LAYER 4 (Ground): Raised 2.5D Platform, Striped Hazard Curbs, Chevrons & Active Beam */
   renderRoadPlatform(
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -283,18 +327,32 @@ export class JammieCitySceneState {
     scrollOffset: number,
     activeLane: number,
     zone: WorldZoneConfig,
-    brand: BrandWorldPersonality
+    brand: BrandWorldPersonality,
+    mood: StripMood
   ): void {
-    const roadTopHalf = w * 0.13;
-    const roadBotHalf = w * 0.51;
+    const roadTopHalf = w * 0.135;
+    const roadBotHalf = w * 0.46;
     const curbTopExtra = w * 0.025;
-    const curbBotExtra = w * 0.075;
+    const curbBotExtra = w * 0.068;
 
-    // Ground shoulder floor outside the road platform
-    ctx.fillStyle = '#07080D';
+    // Ground sidewalk apron flanking both road sides
+    ctx.fillStyle = zone.facadeTint;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // Outer shoulder curbs
+    // Subtle sidewalk paving lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 9; i++) {
+      const z = ((scrollOffset / 64 + i) / 9) % 1;
+      const p = z * z;
+      const ry = horizonY + p * (h - horizonY);
+      ctx.beginPath();
+      ctx.moveTo(0, ry);
+      ctx.lineTo(w, ry);
+      ctx.stroke();
+    }
+
+    // Raised 2.5D sidewalk curb strip base
     ctx.fillStyle = '#181B26';
     ctx.beginPath();
     ctx.moveTo(w / 2 - roadTopHalf - curbTopExtra, horizonY);
@@ -304,7 +362,34 @@ export class JammieCitySceneState {
     ctx.closePath();
     ctx.fill();
 
-    // Main dark textured asphalt platform
+    // Alternating hazard/arcade curb blocks along both edges
+    const curbAccent = mood === 'hit' ? '#E63946' : mood === 'streak' ? '#FACC15' : brand.primary;
+    for (let i = 0; i < 10; i++) {
+      const z0 = ((scrollOffset / 64 + i) / 10) % 1;
+      const z1 = Math.min(1, z0 + 0.055);
+      const p0 = z0 * z0;
+      const p1 = z1 * z1;
+      if (p1 <= p0) continue;
+      const y0 = horizonY + p0 * (h - horizonY);
+      const y1 = horizonY + p1 * (h - horizonY);
+      const r0 = roadTopHalf + p0 * (roadBotHalf - roadTopHalf);
+      const r1 = roadTopHalf + p1 * (roadBotHalf - roadTopHalf);
+      const c0 = curbTopExtra + p0 * (curbBotExtra - curbTopExtra);
+      const c1 = curbTopExtra + p1 * (curbBotExtra - curbTopExtra);
+
+      ctx.fillStyle = i % 2 === 0 ? curbAccent : '#232838';
+      for (const side of [-1, 1] as const) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + side * r0, y0);
+        ctx.lineTo(w / 2 + side * (r0 + c0 * 0.72), y0);
+        ctx.lineTo(w / 2 + side * (r1 + c1 * 0.72), y1);
+        ctx.lineTo(w / 2 + side * r1, y1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Main asphalt runner deck
     ctx.fillStyle = zone.roadBase;
     ctx.beginPath();
     ctx.moveTo(w / 2 - roadTopHalf, horizonY);
@@ -344,8 +429,29 @@ export class JammieCitySceneState {
     ctx.closePath();
     ctx.fill();
 
+    // Kinetic scrolling Chevron Strips inside active lane floor
+    ctx.strokeStyle = mood === 'hit' ? '#FCA5A5' : '#FDE047';
+    ctx.globalAlpha = 0.45;
+    for (let i = 0; i < 5; i++) {
+      const z = ((scrollOffset / 64 + i * 1.4) / 5) % 1;
+      const p = z * z;
+      const cy = horizonY + p * (h - horizonY);
+      const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf);
+      const lw = (rHalf * 2) / 3;
+      const cx = w / 2 - rHalf + (activeLane + 0.5) * lw;
+      const cw = lw * 0.28;
+      const ch = 4 + p * 8;
+      ctx.lineWidth = 1.4 + p * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - cw, cy + ch);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + cw, cy + ch);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // Glowing roadside rail curbs
-    ctx.strokeStyle = brand.primary;
+    ctx.strokeStyle = curbAccent;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(w / 2 - roadTopHalf, horizonY);
@@ -370,7 +476,302 @@ export class JammieCitySceneState {
     ctx.setLineDash([]);
   }
 
-  /** LAYER 3: Depth-Sorted Zone & Brand Midground Scenery Props */
+  /** LAYER 2.5: True Extruded 2.5D Roadside Strip Facades + Reactive Animated Strip Faces */
+  renderCorridorStripFacades(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    dt: number,
+    worldSpeedNorm: number,
+    nowSec: number,
+    reducedMotion: boolean,
+    zone: WorldZoneConfig,
+    brand: BrandWorldPersonality,
+    mood: StripMood
+  ): void {
+    const roadTopHalf = w * 0.135;
+    const roadBotHalf = w * 0.46;
+    const curbTopExtra = w * 0.025;
+    const curbBotExtra = w * 0.068;
+
+    if (!reducedMotion) {
+      this.stripCycle += dt * worldSpeedNorm;
+      for (const blk of this.stripBlocks) {
+        blk.z += dt * worldSpeedNorm * 0.4;
+        if (blk.z > 1.06) {
+          blk.z -= 1.05;
+        }
+      }
+    }
+
+    this.stripBlocks.sort((a, b) => a.z - b.z);
+
+    for (const blk of this.stripBlocks) {
+      const zBack = blk.z;
+      const zFront = Math.min(1.12, blk.z + 0.16);
+      if (zFront < 0.05 || zBack > 1.04) continue;
+
+      const pB = Math.max(0.002, zBack * zBack);
+      const pF = Math.min(1.22, zFront * zFront);
+
+      const yB = horizonY + pB * (h - horizonY);
+      const yF = horizonY + pF * (h - horizonY);
+
+      const innerB = w / 2 + blk.side * (roadTopHalf + curbTopExtra + pB * (roadBotHalf - roadTopHalf + curbBotExtra - curbTopExtra));
+      const innerF = w / 2 + blk.side * (roadTopHalf + curbTopExtra + pF * (roadBotHalf - roadTopHalf + curbBotExtra - curbTopExtra));
+
+      const scB = 0.25 + pB * 1.15;
+      const scF = 0.25 + pF * 1.15;
+      const baseH = 54 + blk.heightTier * 22;
+      const hB = baseH * scB;
+      const hF = baseH * scF;
+
+      const outerEdge = blk.side < 0 ? -8 : w + 8;
+
+      const facadeColor =
+        mood === 'hit'
+          ? '#261018'
+          : mood === 'streak'
+            ? '#15201D'
+            : zone.facadeTint;
+
+      const trimColor =
+        mood === 'hit'
+          ? '#E63946'
+          : mood === 'streak'
+            ? '#FACC15'
+            : blk.variant % 2 === 0
+              ? brand.primary
+              : zone.horizonGlow;
+
+      // 1) Camera-facing Front Wall (connects corner edge out to screen edge)
+      ctx.fillStyle = '#0F121D';
+      ctx.beginPath();
+      ctx.moveTo(innerF, yF - hF);
+      ctx.lineTo(outerEdge, yF - hF);
+      ctx.lineTo(outerEdge, yF);
+      ctx.lineTo(innerF, yF);
+      ctx.closePath();
+      ctx.fill();
+
+      // Front wall lit horizontal architectural bars
+      ctx.fillStyle = `${trimColor}40`;
+      ctx.fillRect(
+        blk.side < 0 ? outerEdge + 8 : innerF + 4,
+        yF - hF + 8 * scF,
+        Math.abs(outerEdge - innerF) - 12,
+        4 * scF
+      );
+
+      // 2) Angled Inner Street Strip Face (the visible 2.5D roadside wall!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(innerB, yB - hB);
+      ctx.lineTo(innerF, yF - hF);
+      ctx.lineTo(innerF, yF);
+      ctx.lineTo(innerB, yB);
+      ctx.closePath();
+      ctx.fillStyle = facadeColor;
+      ctx.fill();
+      ctx.strokeStyle = trimColor;
+      ctx.lineWidth = Math.max(1, 1.5 * scF);
+      ctx.stroke();
+
+      // Clip interior of the angled 2.5D strip face so animated signs/windows align with perspective!
+      ctx.clip();
+
+      // Animated Scrolling Window / LED Strip Facade Bands
+      const animTick = Math.floor(nowSec * 3.5 + blk.variant) % 3;
+      const rows = 3;
+      for (let r = 0; r < rows; r++) {
+        const fracTop = 0.16 + r * 0.22;
+        const fracBot = fracTop + 0.1;
+        const lit =
+          mood === 'hit'
+            ? (animTick + r) % 2 === 0
+            : mood === 'streak'
+              ? true
+              : (r + animTick) % 3 !== 2;
+
+        ctx.fillStyle = lit
+          ? mood === 'hit'
+            ? 'rgba(230, 57, 70, 0.55)'
+            : mood === 'streak'
+              ? 'rgba(250, 204, 21, 0.65)'
+              : `${trimColor}7A`
+          : 'rgba(255, 255, 255, 0.08)';
+
+        ctx.beginPath();
+        ctx.moveTo(innerB, yB - hB * (1 - fracTop));
+        ctx.lineTo(innerF, yF - hF * (1 - fracTop));
+        ctx.lineTo(innerF, yF - hF * (1 - fracBot));
+        ctx.lineTo(innerB, yB - hB * (1 - fracBot));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Dynamic Billboard / "Strip Face" Screen Panel inside larger near/mid strip walls
+      const midX = (innerB + innerF) / 2;
+      const midTop = (yB - hB + (yF - hF)) / 2;
+      const midBot = (yB + yF) / 2;
+      const stripW = Math.abs(innerF - innerB) * 0.72;
+      if (stripW > 10 && scF > 0.45) {
+        const screenY = midTop + (midBot - midTop) * 0.42;
+        const slant = Math.atan2(yF - yB, innerF - innerB);
+        ctx.save();
+        ctx.translate(midX, screenY);
+        ctx.transform(1, Math.tan(slant) * 0.55 * blk.side * (blk.side < 0 ? -1 : 1), 0, 1, 0, 0);
+
+        const badge =
+          mood === 'streak'
+            ? '★ FIRE'
+            : mood === 'hit'
+              ? 'SLOP!'
+              : zone.stripBadges[(blk.symbolIdx + Math.floor(this.stripCycle * 0.4)) % zone.stripBadges.length];
+
+        ctx.fillStyle = '#090B11';
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 1.2;
+        const bw = Math.max(20, stripW);
+        const bh = 16 * scF;
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+
+        // Mini reactive Strip Face emoji/bars or scrolling badge text
+        if (blk.variant % 2 === 0 || mood !== 'normal') {
+          const glyph = mood === 'streak' ? '^◡^' : mood === 'hit' ? 'X_X' : '•◡•';
+          ctx.fillStyle = mood === 'hit' ? '#FCA5A5' : '#FDE047';
+          ctx.font = `800 ${Math.max(7, Math.round(8.5 * scF))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(bw > 34 ? `${glyph} ${badge}` : glyph, 0, 0);
+        } else {
+          ctx.fillStyle = '#F6F3EC';
+          ctx.font = `800 ${Math.max(6, Math.round(7.5 * scF))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badge, 0, 0);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  /** Overhead 2.5D Perspective Light Gantries + Collectibles on Track */
+  renderOverheadArchesAndTokens(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    playerY: number,
+    dt: number,
+    worldSpeedNorm: number,
+    nowSec: number,
+    activeLane: number,
+    reducedMotion: boolean,
+    zone: WorldZoneConfig,
+    brand: BrandWorldPersonality
+  ): number {
+    const roadTopHalf = w * 0.135;
+    const roadBotHalf = w * 0.46;
+    let collectedThisFrame = 0;
+
+    // 1) Overhead neon tunnel gantries sweeping past camera
+    for (const arch of this.arches) {
+      if (!reducedMotion) {
+        arch.z += dt * worldSpeedNorm * 0.36;
+        if (arch.z > 1.05) arch.z -= 1.0;
+      }
+      if (arch.z < 0.06 || arch.z > 0.96) continue;
+      const p = arch.z * arch.z;
+      const ay = horizonY + p * (h - horizonY);
+      const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf) + 12 * (0.3 + p);
+      const beamH = 42 + p * 68;
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.65, 0.2 + p * 0.55);
+      ctx.strokeStyle = zone.horizonGlow;
+      ctx.lineWidth = 1.5 + p * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - rHalf, ay);
+      ctx.lineTo(w / 2 - rHalf, ay - beamH);
+      ctx.lineTo(w / 2 + rHalf, ay - beamH);
+      ctx.lineTo(w / 2 + rHalf, ay);
+      ctx.stroke();
+
+      // Blinking truss pods
+      ctx.fillStyle = Math.sin(nowSec * 5 + arch.z * 6) > 0 ? brand.primary : '#FACC15';
+      ctx.fillRect(w / 2 - 14 * (0.4 + p), ay - beamH - 2, 28 * (0.4 + p), 4);
+      ctx.restore();
+    }
+
+    // 2) Collectible Hype Coins / Bolts scrolling smoothly down the 3 lanes
+    for (const tok of this.tokens) {
+      if (!reducedMotion) {
+        tok.z += dt * worldSpeedNorm * 0.48;
+        if (tok.z > 1.02) {
+          tok.z -= 0.96;
+          tok.lane = ((tok.lane + 1) % 3) as 0 | 1 | 2;
+          tok.collectedAtZoneCycle = 0;
+        }
+      }
+      if (tok.z < 0.08 || tok.z > 0.98) continue;
+      const p = tok.z * tok.z;
+      const ty = horizonY + p * (h - horizonY);
+
+      // Detect playful pickup right as token passes mascot in matching lane
+      if (
+        !reducedMotion &&
+        tok.collectedAtZoneCycle === 0 &&
+        ty >= playerY - 16 &&
+        ty <= playerY + 18 &&
+        tok.lane === activeLane
+      ) {
+        tok.collectedAtZoneCycle = 1;
+        collectedThisFrame++;
+      }
+      if (tok.collectedAtZoneCycle === 1) continue;
+
+      const rHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf);
+      const laneW = (rHalf * 2) / 3;
+      const tx = w / 2 - rHalf + (tok.lane + 0.5) * laneW;
+      const r = 4.5 + p * 9.5;
+      const floatOff = reducedMotion ? 0 : Math.sin(nowSec * 6 + tok.z * 10) * (2 + p * 3);
+
+      // Ground glow ring under token
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(tx, ty + r * 0.5, r * 0.85, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gold coin / lightning pip
+      const cy = ty - r * 1.15 + floatOff;
+      ctx.save();
+      ctx.fillStyle = tok.kind === 'bolt' ? '#38BDF8' : '#FACC15';
+      ctx.strokeStyle = '#111114';
+      ctx.lineWidth = Math.max(1, 1.5 * (0.4 + p));
+      ctx.beginPath();
+      ctx.arc(tx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (r > 6.5) {
+        ctx.fillStyle = '#111114';
+        ctx.font = `900 ${Math.round(r * 1.05)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tok.kind === 'bolt' ? '⚡' : '★', tx, cy + 0.5);
+      }
+      ctx.restore();
+    }
+
+    return collectedThisFrame;
+  }
+
+  /** LAYER 3: Depth-Sorted Zone & Brand Midground Curbside Props */
   renderMidgroundProps(
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -383,10 +784,9 @@ export class JammieCitySceneState {
     zone: WorldZoneConfig,
     brand: BrandWorldPersonality
   ): void {
-    const roadTopHalf = w * 0.13;
-    const roadBotHalf = w * 0.51;
+    const roadTopHalf = w * 0.135;
+    const roadBotHalf = w * 0.46;
 
-    // Advance prop depth cleanly toward camera
     if (!reducedMotion) {
       for (const prop of this.props) {
         prop.z += dt * worldSpeedNorm * 0.42;
@@ -396,25 +796,23 @@ export class JammieCitySceneState {
       }
     }
 
-    // Depth sort back-to-front (smallest z drawn first)
     this.props.sort((a, b) => a.z - b.z);
 
     for (const prop of this.props) {
-      if (prop.z < 0.04 || prop.z > 1.02) continue; // Offscreen cull
+      if (prop.z < 0.06 || prop.z > 1.02) continue;
       const p = prop.z * prop.z;
       const py = horizonY + p * (h - horizonY);
       const roadHalf = roadTopHalf + p * (roadBotHalf - roadTopHalf);
-      const shoulderOffset = 14 + p * 34;
-      const px = w / 2 + prop.side * (roadHalf + shoulderOffset);
-      const sc = 0.24 + p * 0.92;
+      const curbOffset = 10 + p * 22;
+      const px = w / 2 + prop.side * (roadHalf + curbOffset);
+      const sc = 0.22 + p * 0.85;
 
       ctx.save();
       ctx.translate(px, py);
 
-      // Ground contact shadow
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.beginPath();
-      ctx.ellipse(0, 2, 18 * sc, 5 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 14 * sc, 4 * sc, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (zone.id === 'identity-avenue') {
@@ -438,25 +836,24 @@ export class JammieCitySceneState {
     brand: BrandWorldPersonality,
     symIdx: number
   ): void {
-    const bw = 34 * sc;
-    const bh = (52 + variant * 8) * sc;
+    const bw = 26 * sc;
+    const bh = (40 + variant * 6) * sc;
     ctx.fillStyle = '#151926';
     ctx.strokeStyle = brand.primary;
     ctx.lineWidth = Math.max(1, 2 * sc);
     ctx.beginPath();
-    ctx.roundRect(-bw / 2, -bh, bw, bh, 5 * sc);
+    ctx.roundRect(-bw / 2, -bh, bw, bh, 4 * sc);
     ctx.fill();
     ctx.stroke();
 
-    // Glowing brand monolith sign
-    if (sc > 0.42) {
+    if (sc > 0.45) {
       ctx.fillStyle = brand.primary;
-      ctx.fillRect(-bw * 0.36, -bh + 7 * sc, bw * 0.72, 14 * sc);
+      ctx.fillRect(-bw * 0.36, -bh + 6 * sc, bw * 0.72, 12 * sc);
       ctx.fillStyle = '#111114';
-      ctx.font = `800 ${Math.round(8 * sc)}px "JetBrains Mono", monospace`;
+      ctx.font = `800 ${Math.round(7 * sc)}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(brand.skylineSymbols[symIdx % brand.skylineSymbols.length], 0, -bh + 14 * sc);
+      ctx.fillText(brand.skylineSymbols[symIdx % brand.skylineSymbols.length], 0, -bh + 12 * sc);
     }
   }
 
@@ -468,42 +865,40 @@ export class JammieCitySceneState {
     nowSec: number
   ): void {
     if (variant % 2 === 0) {
-      // Stylized Ring Light Tripod
-      ctx.strokeStyle = '#64748B';
-      ctx.lineWidth = Math.max(1.5, 2.5 * sc);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = Math.max(1.5, 2.2 * sc);
       ctx.beginPath();
-      ctx.moveTo(0, -48 * sc);
-      ctx.lineTo(-10 * sc, 0);
-      ctx.moveTo(0, -48 * sc);
-      ctx.lineTo(10 * sc, 0);
+      ctx.moveTo(0, -40 * sc);
+      ctx.lineTo(-8 * sc, 0);
+      ctx.moveTo(0, -40 * sc);
+      ctx.lineTo(8 * sc, 0);
       ctx.stroke();
 
       ctx.strokeStyle = '#F6F3EC';
-      ctx.lineWidth = Math.max(2, 4 * sc);
+      ctx.lineWidth = Math.max(2, 3.5 * sc);
       ctx.beginPath();
-      ctx.arc(0, -56 * sc, 13 * sc, 0, Math.PI * 2);
+      ctx.arc(0, -48 * sc, 11 * sc, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = brand.primary;
       ctx.beginPath();
-      ctx.arc(0, -56 * sc, 3.5 * sc, 0, Math.PI * 2);
+      ctx.arc(0, -48 * sc, 3 * sc, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Vertical 9:16 Video Frame Installation with blinking REC dot
-      const fw = 26 * sc;
-      const fh = 46 * sc;
+      const fw = 22 * sc;
+      const fh = 38 * sc;
       ctx.fillStyle = '#181228';
       ctx.strokeStyle = '#EC4899';
       ctx.lineWidth = Math.max(1, 2 * sc);
       ctx.beginPath();
-      ctx.roundRect(-fw / 2, -fh - 6 * sc, fw, fh, 5 * sc);
+      ctx.roundRect(-fw / 2, -fh - 4 * sc, fw, fh, 4 * sc);
       ctx.fill();
       ctx.stroke();
 
       if (Math.sin(nowSec * 5) > 0) {
         ctx.fillStyle = '#E63946';
         ctx.beginPath();
-        ctx.arc(-fw * 0.25, -fh, 3 * sc, 0, Math.PI * 2);
+        ctx.arc(-fw * 0.25, -fh, 2.8 * sc, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -518,9 +913,8 @@ export class JammieCitySceneState {
     nowSec: number,
     symIdx: number
   ): void {
-    // Oversized Printer / Glitch Machinery spitting buzzwords
-    const mw = 38 * sc;
-    const mh = 44 * sc;
+    const mw = 30 * sc;
+    const mh = 36 * sc;
     ctx.fillStyle = '#16201D';
     ctx.strokeStyle = variant % 2 === 0 ? '#10B981' : '#E63946';
     ctx.lineWidth = Math.max(1, 2 * sc);
@@ -529,27 +923,25 @@ export class JammieCitySceneState {
     ctx.fill();
     ctx.stroke();
 
-    // Animated spinning factory gear
     ctx.save();
     ctx.translate(0, -mh * 0.45);
     ctx.rotate(nowSec * 2.4);
     ctx.strokeStyle = brand.primary;
     ctx.lineWidth = Math.max(1, 2 * sc);
-    ctx.strokeRect(-7 * sc, -7 * sc, 14 * sc, 14 * sc);
+    ctx.strokeRect(-6 * sc, -6 * sc, 12 * sc, 12 * sc);
     ctx.restore();
 
-    // Floating Slop Buzzword Screen
-    if (sc > 0.45) {
+    if (sc > 0.48) {
       const word = zone.slopWords[symIdx % zone.slopWords.length];
       ctx.fillStyle = '#0B0B0F';
       ctx.strokeStyle = '#E63946';
-      ctx.fillRect(-mw * 0.55, -mh - 18 * sc, mw * 1.1, 13 * sc);
-      ctx.strokeRect(-mw * 0.55, -mh - 18 * sc, mw * 1.1, 13 * sc);
+      ctx.fillRect(-mw * 0.52, -mh - 14 * sc, mw * 1.04, 11 * sc);
+      ctx.strokeRect(-mw * 0.52, -mh - 14 * sc, mw * 1.04, 11 * sc);
       ctx.fillStyle = '#FCA5A5';
-      ctx.font = `700 ${Math.round(7 * sc)}px "JetBrains Mono", monospace`;
+      ctx.font = `700 ${Math.round(6.5 * sc)}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(word, 0, -mh - 11.5 * sc);
+      ctx.fillText(word, 0, -mh - 8.5 * sc);
     }
   }
 
@@ -560,8 +952,8 @@ export class JammieCitySceneState {
     brand: BrandWorldPersonality,
     nowSec: number
   ): void {
-    const bw = 36 * sc;
-    const bh = 58 * sc;
+    const bw = 28 * sc;
+    const bh = 46 * sc;
     ctx.fillStyle = '#1D1016';
     ctx.strokeStyle = variant % 2 === 0 ? '#E63946' : '#F59E0B';
     ctx.lineWidth = Math.max(1, 2 * sc);
@@ -570,17 +962,17 @@ export class JammieCitySceneState {
     ctx.fill();
     ctx.stroke();
 
-    if (sc > 0.44) {
+    if (sc > 0.48) {
       const flash = Math.sin(nowSec * 6 + variant) > 0;
       ctx.fillStyle = flash ? '#E63946' : '#F59E0B';
-      ctx.fillRect(-bw * 0.4, -bh + 8 * sc, bw * 0.8, 16 * sc);
+      ctx.fillRect(-bw * 0.4, -bh + 7 * sc, bw * 0.8, 13 * sc);
       ctx.fillStyle = '#111114';
-      ctx.font = `800 ${Math.round(8 * sc)}px "JetBrains Mono", monospace`;
+      ctx.font = `800 ${Math.round(7 * sc)}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(variant % 2 === 0 ? '50% OFF' : 'RIVAL', 0, -bh + 16 * sc);
+      ctx.fillText(variant % 2 === 0 ? '50% OFF' : 'RIVAL', 0, -bh + 13.5 * sc);
       ctx.fillStyle = brand.primary;
-      ctx.fillRect(-bw * 0.3, -bh + 30 * sc, bw * 0.6, 4 * sc);
+      ctx.fillRect(-bw * 0.3, -bh + 25 * sc, bw * 0.6, 3.5 * sc);
     }
   }
 
@@ -594,14 +986,13 @@ export class JammieCitySceneState {
     brandName: string,
     accentColor: string
   ): void {
-    const p = 0.25 + approachProgress * 0.45;
-    const archY = horizonY + p * (h * 0.44 - horizonY);
-    const halfW = w * (0.18 + p * 0.34);
-    const pillarW = 14 + p * 14;
-    const archH = 44 + p * 44;
+    const p = 0.25 + approachProgress * 0.42;
+    const archY = horizonY + p * (h * 0.56 - horizonY);
+    const halfW = w * (0.17 + p * 0.28);
+    const pillarW = 12 + p * 12;
+    const archH = 42 + p * 40;
 
     ctx.save();
-    // Left & Right Pillars
     ctx.fillStyle = '#111114';
     ctx.strokeStyle = '#D4AF37';
     ctx.lineWidth = 2.5;
@@ -610,16 +1001,15 @@ export class JammieCitySceneState {
     ctx.fillRect(w / 2 + halfW - pillarW / 2, archY - archH, pillarW, archH + 10);
     ctx.strokeRect(w / 2 + halfW - pillarW / 2, archY - archH, pillarW, archH + 10);
 
-    // Overhead Finish Banner Beam
     ctx.fillStyle = '#111114';
     ctx.beginPath();
-    ctx.roundRect(w / 2 - halfW - pillarW / 2, archY - archH - 24, halfW * 2 + pillarW, 28, 8);
+    ctx.roundRect(w / 2 - halfW - pillarW / 2, archY - archH - 22, halfW * 2 + pillarW, 24, 7);
     ctx.fill();
     ctx.strokeStyle = accentColor;
     ctx.stroke();
 
     ctx.fillStyle = '#FACC15';
-    ctx.font = `800 ${Math.round(10 + p * 5)}px "JetBrains Mono", monospace`;
+    ctx.font = `800 ${Math.round(9.5 + p * 4)}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`★ ${brandName.toUpperCase()} FINISH ARCH ★`, w / 2, archY - archH - 10);

@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from 'react';
 import type { GateDimension, LaneIndex } from '@/data/iconicBrands';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { getCachedSpriteImage } from '@/lib/spriteResolver';
-import { resolveBrandWorldTheme, resolveWorldZone } from '@/engine/jammieWorldScene';
+import {
+  resolveBrandWorldTheme,
+  resolveWorldZone,
+  type StripMood,
+} from '@/engine/jammieWorldScene';
 import { JammieCitySceneState } from '@/engine/jammieCityRenderer';
 
 export interface RunnerCanvasProps {
@@ -12,6 +16,7 @@ export interface RunnerCanvasProps {
   brandName?: string;
   accentColor: string;
   gateIndex?: number;
+  streak?: number;
   activeLane: LaneIndex;
   emotion: SpriteEmotion;
   isBulletTime: boolean;
@@ -54,9 +59,9 @@ const GATE_DIMENSIONS: GateDimension[] = ['buyer', 'brief', 'ai_slop', 'rival'];
 const MAX_PARTICLES = 44;
 
 function laneCenterAtY(lane: number, y: number, w: number, h: number): { x: number; laneWidth: number } {
-  const horizonY = h * 0.25;
+  const horizonY = h * 0.34;
   const t = Math.max(0, Math.min(1, (y - horizonY) / Math.max(1, h - horizonY)));
-  const roadHalf = w * (0.13 + t * 0.38);
+  const roadHalf = w * (0.135 + t * 0.325);
   const roadLeft = w / 2 - roadHalf;
   const laneWidth = (roadHalf * 2) / 3;
   return { x: roadLeft + (lane + 0.5) * laneWidth, laneWidth };
@@ -67,6 +72,7 @@ export function RunnerCanvas({
   brandName = 'BRAND',
   accentColor,
   gateIndex = 0,
+  streak = 0,
   activeLane,
   emotion,
   isBulletTime,
@@ -81,6 +87,7 @@ export function RunnerCanvas({
     brandName,
     accentColor,
     gateIndex,
+    streak,
     activeLane,
     emotion,
     isBulletTime,
@@ -94,6 +101,7 @@ export function RunnerCanvas({
     brandName,
     accentColor,
     gateIndex,
+    streak,
     activeLane,
     emotion,
     isBulletTime,
@@ -155,7 +163,7 @@ export function RunnerCanvas({
     const canvas = canvasRef.current;
     const w = canvas?.clientWidth || 390;
     const h = canvas?.clientHeight || 680;
-    const playerY = h * 0.63;
+    const playerY = h * 0.72;
     const { x: laneCenterX } = laneCenterAtY(stateRef.current.activeLane, playerY, w, h);
 
     a.shockwaveX = laneCenterX;
@@ -297,7 +305,16 @@ export function RunnerCanvas({
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      const horizonY = h * 0.25;
+      const horizonY = h * 0.34;
+      const playerY = h * 0.72;
+      const stripMood: StripMood =
+        a.stumbleTime > 0
+          ? 'hit'
+          : s.streak >= 2 || a.turboTime > 0
+            ? 'streak'
+            : isBoss
+              ? 'boss'
+              : 'normal';
 
       // LAYER 1 & 2: Atmospheric Sky, Celestial Brand Ring, Clouds & Parallax Skyline
       city.renderSkyAndSkyline(
@@ -313,7 +330,7 @@ export function RunnerCanvas({
         brandTheme
       );
 
-      // LAYER 4 (Ground): Raised 2.5D Road Platform, Curbs, Markings & Lane Beam
+      // LAYER 4 (Ground): Raised 2.5D Road Platform, Striped Hazard Curbs & Kinetic Chevrons
       city.renderRoadPlatform(
         ctx,
         w,
@@ -322,7 +339,23 @@ export function RunnerCanvas({
         a.scrollY,
         s.activeLane,
         zone,
-        brandTheme
+        brandTheme,
+        stripMood
+      );
+
+      // LAYER 2.5: True Extruded 2.5D Roadside Strip Facades + Reactive Strip Faces
+      city.renderCorridorStripFacades(
+        ctx,
+        w,
+        h,
+        horizonY,
+        dt,
+        worldSpeedNorm,
+        nowSec,
+        reducedMotion,
+        zone,
+        brandTheme,
+        stripMood
       );
 
       // LAYER 3: Depth-Sorted Zone & Brand Midground Props
@@ -339,6 +372,42 @@ export function RunnerCanvas({
         brandTheme
       );
 
+      // Overhead Perspective Light Gantries + Collectible Hype Coins on Lanes
+      const coinsPicked = city.renderOverheadArchesAndTokens(
+        ctx,
+        w,
+        h,
+        horizonY,
+        playerY,
+        dt,
+        worldSpeedNorm,
+        nowSec,
+        s.activeLane,
+        reducedMotion,
+        zone,
+        brandTheme
+      );
+
+      if (coinsPicked > 0) {
+        const { x: coinX } = laneCenterAtY(s.activeLane, playerY, w, h);
+        let coinSparks = 0;
+        for (let i = 0; i < a.particles.length && coinSparks < 8; i++) {
+          const p = a.particles[i];
+          if (p.active) continue;
+          p.active = true;
+          p.x = coinX;
+          p.y = playerY - 10;
+          const ang = (Math.PI * 2 * coinSparks) / 8;
+          p.vx = Math.cos(ang) * 75;
+          p.vy = Math.sin(ang) * 75 - 40;
+          p.size = 2.8;
+          p.color = '#FDE047';
+          p.life = 0.42;
+          p.maxLife = 0.42;
+          coinSparks++;
+        }
+      }
+
       // Gate 4 / Rival Boulevard Branded Finish-Line Archway
       if (isBoss) {
         const finishProgress = s.isBulletTime && s.gateProgress >= 0 ? s.gateProgress : 0.25;
@@ -353,16 +422,16 @@ export function RunnerCanvas({
         );
       }
 
-      // Zone Identity Pill cleanly positioned above bottom thumb cards
+      // Zone Identity Pill cleanly positioned just below the horizon
       if (a.zoneBannerTimer > 0 || !s.isBulletTime) {
-        const zAlpha = !s.isBulletTime ? 0.9 : Math.min(1, a.zoneBannerTimer * 1.4);
+        const zAlpha = !s.isBulletTime ? 0.92 : Math.min(1, a.zoneBannerTimer * 1.4);
         ctx.save();
         ctx.globalAlpha = zAlpha;
-        ctx.fillStyle = 'rgba(11, 11, 15, 0.85)';
+        ctx.fillStyle = 'rgba(11, 11, 15, 0.88)';
         ctx.strokeStyle = zone.horizonGlow;
         ctx.lineWidth = 1.5;
         const bw = 204;
-        const by = h * 0.27;
+        const by = horizonY + 8;
         ctx.beginPath();
         ctx.roundRect(w / 2 - bw / 2, by, bw, 22, 11);
         ctx.fill();
@@ -375,11 +444,9 @@ export function RunnerCanvas({
         ctx.restore();
       }
 
-      // Approaching 3-Lane Decision Gate Archways during Bullet-Time
-      // (Starts cleanly below floating Question card at h*0.30 and stays above bottom Thumb Deck)
-      const playerY = h * 0.63;
+      // Approaching 3-Lane Decision Gate Energy Pads during Bullet-Time
       if (s.isBulletTime && s.gateProgress >= 0) {
-        const gateY = h * 0.31 + s.gateProgress * (playerY - h * 0.34);
+        const gateY = horizonY + 26 + s.gateProgress * (playerY - (horizonY + 52));
         for (let lane = 0; lane < 3; lane++) {
           const { x: lx, laneWidth } = laneCenterAtY(lane, gateY, w, h);
           const gw = laneWidth - 8;
@@ -388,28 +455,34 @@ export function RunnerCanvas({
           const badgeColor =
             lane === 0 ? '#E63946' : lane === 1 ? '#10B981' : '#F59E0B';
 
-          // Subtle ground gate shadow
-          ctx.fillStyle = 'rgba(0,0,0,0.45)';
-          ctx.beginPath();
-          ctx.ellipse(lx, gateY + 18, gw * 0.45, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = isTarget ? `${badgeColor}42` : 'rgba(17, 17, 20, 0.78)';
-          ctx.strokeStyle = isTarget ? badgeColor : `${badgeColor}88`;
+          // Perspective energy portal ring + low-profile floor pad
+          ctx.fillStyle = isTarget ? `${badgeColor}44` : 'rgba(17, 17, 20, 0.72)';
+          ctx.strokeStyle = isTarget ? badgeColor : `${badgeColor}77`;
           ctx.lineWidth = isTarget ? 2.5 : 1.5;
           ctx.beginPath();
-          ctx.roundRect(gx, gateY - 16, gw, 30, 8);
+          ctx.roundRect(gx, gateY - 12, gw, 24, 7);
           ctx.fill();
           ctx.stroke();
 
+          if (isTarget) {
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(lx - gw * 0.28, gateY - 16);
+            ctx.lineTo(lx - gw * 0.28, gateY - 28);
+            ctx.lineTo(lx + gw * 0.28, gateY - 28);
+            ctx.lineTo(lx + gw * 0.28, gateY - 16);
+            ctx.stroke();
+          }
+
           ctx.fillStyle = isTarget ? '#FFFFFF' : '#CBD5E1';
-          ctx.font = '800 10px "JetBrains Mono", monospace';
+          ctx.font = '800 9.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(
-            lane === 0 ? '◀ LEFT' : lane === 1 ? '▲ CENTER' : 'RIGHT ▶',
+            lane === 0 ? '◀ L' : lane === 1 ? '▲ C' : 'R ▶',
             lx,
-            gateY - 1
+            gateY
           );
         }
       }
@@ -473,6 +546,19 @@ export function RunnerCanvas({
       ctx.beginPath();
       ctx.ellipse(playerX, playerY + 41, 27 - bounceWave * 5, 7, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Streak flame halo behind mascot when streak >= 2
+      if (s.streak >= 2 && !reducedMotion) {
+        const pulseR = 46 + Math.sin(nowSec * 9) * 5;
+        ctx.save();
+        ctx.strokeStyle = '#FACC15';
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(playerX, playerY + bobY, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (a.turboTime > 0 && !reducedMotion) {
         const flicker = 0.8 + Math.sin(now * 0.045) * 0.22;
@@ -543,18 +629,42 @@ export function RunnerCanvas({
         }
       }
 
-      // Expressive Trailing GENERIC AI SLOP Cloud reacting to zone & mistakes
-      const slopY = playerY + 86 - s.slopProximity * 26 - a.slopRecoil * 12;
+      // Expressive Trailing GENERIC AI SLOP Cloud reacting to zone, hits & on-brand streaks
+      const slopY = playerY + 80 - s.slopProximity * 22 - a.slopRecoil * 12;
       const slopImg = getCachedSpriteImage('ai-slop', 'sprint', {
         stride: (nowSec * 1.3) % 1,
       });
       if (slopImg) {
-        const cloudW = Math.min(w * 0.56, 200);
+        const cloudW = Math.min(w * 0.54, 192);
         const cloudH = cloudW * (120 / 220);
         const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.2) * 12;
+        const cx = w / 2 + driftX;
         ctx.save();
-        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.95 : 0.78;
-        ctx.drawImage(slopImg, w / 2 - cloudW / 2 + driftX, slopY - cloudH * 0.5, cloudW, cloudH);
+        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.96 : 0.84;
+        ctx.drawImage(slopImg, cx - cloudW / 2, slopY - cloudH * 0.5, cloudW, cloudH);
+
+        // Dynamic facial mood reaction overlays on the AI Slop cloud
+        if (a.slopRecoil > 0.18) {
+          // On-brand beatdown: dizzy shock swirls above eyes
+          ctx.strokeStyle = '#FACC15';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx - 18, slopY - 8, 7, 0, Math.PI * 1.5);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx + 18, slopY - 8, 7, Math.PI, Math.PI * 0.5);
+          ctx.stroke();
+        } else if (a.slopRecoil < -0.18) {
+          // Mistake hit: angry crimson surge eyebrows
+          ctx.strokeStyle = '#E63946';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, slopY - 14);
+          ctx.lineTo(cx - 8, slopY - 8);
+          ctx.moveTo(cx + 26, slopY - 14);
+          ctx.lineTo(cx + 8, slopY - 8);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
