@@ -7,6 +7,7 @@ import type { BrandDefinition, LaneIndex, PreparedGate } from '@/data/iconicBran
 import type { SpriteEmotion } from '@/lib/caricatureSvg';
 import type { GatePlayResult } from '@/lib/canvasExporter';
 import { audioSynth } from '@/lib/audioSynth';
+import { voiceManager } from '@/lib/voiceManager';
 import { RunnerCanvas } from './RunnerCanvas';
 import { CrtScreen } from './ui/ConsolePrimitives';
 
@@ -59,6 +60,13 @@ export function BulletTimeHUD({
     audioSynth.playSwitchLane(nextLane);
   }, []);
 
+  // Preload verdict callout voices lazily by Gate 3 so reveal has zero delay
+  useEffect(() => {
+    if (gateIndex >= 2) {
+      voiceManager.preloadVerdict();
+    }
+  }, [gateIndex]);
+
   // Synchronize mascot running footsteps cleanly with gameplay phase (never inside rAF/render)
   useEffect(() => {
     if (phase === 'cruise') {
@@ -93,6 +101,22 @@ export function BulletTimeHUD({
         setSlopProximity((p) => Math.max(0.08, p - 0.28));
         setFeedbackBurst({ id: Date.now(), ok: true, label: '+1 · ON-BRAND!' });
         audioSynth.playCorrect(nextStreak);
+        if (gateIndex + 1 >= gates.length) {
+          voiceManager.play('finished', {
+            delayMs: 200,
+            dedupeToken: `finish-${gateIndex}`,
+          });
+        } else if (nextStreak >= 2) {
+          voiceManager.play('wow', {
+            delayMs: 170,
+            dedupeToken: `gate-${gateIndex}-ok`,
+          });
+        } else {
+          voiceManager.play('great', {
+            delayMs: 170,
+            dedupeToken: `gate-${gateIndex}-ok`,
+          });
+        }
       } else {
         setStreak(0);
         setEmotion('panicked');
@@ -101,6 +125,17 @@ export function BulletTimeHUD({
         setFeedbackBurst({ id: Date.now(), ok: false, label: '0 · AI SLOP SURGE!' });
         audioSynth.playWrong();
         audioSynth.playFounderTip();
+        if (gateIndex + 1 >= gates.length) {
+          voiceManager.play('finished', {
+            delayMs: 200,
+            dedupeToken: `finish-${gateIndex}`,
+          });
+        } else {
+          voiceManager.play(gateIndex % 2 === 0 ? 'nope' : 'no-way', {
+            delayMs: 180,
+            dedupeToken: `gate-${gateIndex}-err`,
+          });
+        }
 
         // 1.5s Sonner Founder Tip Toast explaining why that call hurt the brand
         toast.custom(

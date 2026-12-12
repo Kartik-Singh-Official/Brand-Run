@@ -155,16 +155,6 @@ class PlinkSoundEngine {
     this.currentVolume = clamped;
     volume(clamped);
 
-    if (clamped > 0 && this.currentMuted) {
-      this.currentMuted = false;
-      muted(false);
-      try {
-        window.localStorage.setItem(STORAGE_MUTED_KEY, '0');
-      } catch {
-        // ignore
-      }
-    }
-
     try {
       window.localStorage.setItem(STORAGE_VOLUME_KEY, clamped.toFixed(2));
     } catch {

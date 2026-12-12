@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BarChart3, ChevronDown, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, ChevronDown, Mic, MicOff, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { resolveSpriteSrc, syncSpriteManifest } from '@/lib/spriteResolver';
 import { audioSynth } from '@/lib/audioSynth';
@@ -32,8 +32,12 @@ export function ConsoleShell({
 export function ConsoleHeader({
   muted,
   onToggleMute,
-  soundVolume = 0.75,
-  onChangeVolume,
+  masterVolume = 0.75,
+  onChangeMasterVolume,
+  voiceEnabled = true,
+  onToggleVoice,
+  voiceVolume = 0.85,
+  onChangeVoiceVolume,
   theme = 'light',
   onToggleTheme,
   onOpenStats,
@@ -43,8 +47,12 @@ export function ConsoleHeader({
 }: {
   muted: boolean;
   onToggleMute: () => void;
-  soundVolume?: number;
-  onChangeVolume?: (v: number) => void;
+  masterVolume?: number;
+  onChangeMasterVolume?: (v: number) => void;
+  voiceEnabled?: boolean;
+  onToggleVoice?: () => void;
+  voiceVolume?: number;
+  onChangeVoiceVolume?: (v: number) => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   onOpenStats: () => void;
@@ -105,15 +113,15 @@ export function ConsoleHeader({
             <button
               type="button"
               onClick={onToggleMute}
-              aria-label={muted ? 'Unmute PlinkFX sound' : 'Mute PlinkFX sound'}
+              aria-label={muted ? 'Turn sound effects ON' : 'Turn sound effects OFF'}
               className="console-bevel h-9 pl-2 pr-1.5 rounded-l-xl bg-[var(--console-surface)] flex items-center justify-center gap-1 border-r-0"
             >
-              {muted || soundVolume <= 0 ? (
+              {muted || masterVolume <= 0 ? (
                 <VolumeX className="w-4 h-4 text-[var(--console-muted)]" />
               ) : (
                 <Volume2 className="w-4 h-4" />
               )}
-              {isAudioLive && !muted && soundVolume > 0 && (
+              {isAudioLive && (!muted || voiceEnabled) && masterVolume > 0 && (
                 <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
                   <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
                   <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
@@ -127,7 +135,7 @@ export function ConsoleHeader({
                 audioSynth.playClick('soft');
                 setVolOpen((o) => !o);
               }}
-              aria-label="Adjust sound volume"
+              aria-label="Open audio settings"
               aria-expanded={volOpen}
               className="console-bevel h-9 px-1 rounded-r-xl bg-[var(--console-surface)] flex items-center justify-center"
             >
@@ -136,45 +144,97 @@ export function ConsoleHeader({
           </div>
 
           {volOpen && (
-            <div className="absolute right-0 top-11 z-40 w-44 rounded-xl bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-2.5 shadow-[0_6px_0_#111114] space-y-2">
-              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
-                <span>SFX VOLUME</span>
-                <span className="text-[var(--jam)]">
-                  {muted ? 'MUTED' : `${Math.round(soundVolume * 100)}%`}
-                </span>
+            <div className="absolute right-0 top-11 z-40 w-60 max-w-[calc(100vw-24px)] rounded-xl bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_6px_0_#111114] space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[var(--console-ink)]/15 pb-1.5">
+                <span className="font-mono-hud text-[10px] font-bold">AUDIO MIXER</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioSynth.playClick('soft');
+                    setVolOpen(false);
+                  }}
+                  className="font-mono-hud text-[9px] font-bold text-[var(--console-muted)] underline"
+                >
+                  CLOSE
+                </button>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={muted ? 0 : Math.round(soundVolume * 100)}
-                aria-label="Sound effects volume"
-                onChange={(e) => {
-                  const pct = Number(e.target.value) / 100;
-                  onChangeVolume?.(pct);
-                  if (pct > 0) audioSynth.playVolumeTick();
-                }}
-                className="w-full accent-[var(--jam)] cursor-pointer"
-              />
-              <div className="grid grid-cols-3 gap-1 font-mono-hud text-[9px] font-bold">
-                {[0, 0.5, 1].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      if (preset === 0) {
-                        if (!muted) onToggleMute();
-                      } else {
-                        onChangeVolume?.(preset);
-                        audioSynth.playVolumeTick();
-                      }
-                    }}
-                    className="rounded border border-[var(--console-ink)]/30 py-0.5 hover:bg-[var(--console-bg)]"
-                  >
-                    {preset === 0 ? 'OFF' : `${preset * 100}%`}
-                  </button>
-                ))}
+
+              {/* Independent SFX vs Announcer Voice Toggles */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
+                    !muted ? 'bg-[#111114] text-[#10B981]' : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1">
+                    {muted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                    SFX
+                  </span>
+                  <span>{muted ? 'OFF' : 'ON'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleVoice}
+                  className={`rounded-lg border-[1.5px] border-[var(--console-ink)] px-2 py-1.5 font-mono-hud text-[9px] font-bold flex items-center justify-between ${
+                    voiceEnabled
+                      ? 'bg-[#111114] text-[#F59E0B]'
+                      : 'bg-[var(--console-bg)] text-[var(--console-muted)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1">
+                    {voiceEnabled ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
+                    VOICE
+                  </span>
+                  <span>{voiceEnabled ? 'ON' : 'OFF'}</span>
+                </button>
+              </div>
+
+              {/* Master Volume */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
+                  <span>MASTER VOL</span>
+                  <span className="text-[var(--jam)]">{Math.round(masterVolume * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={Math.round(masterVolume * 100)}
+                  aria-label="Master volume"
+                  onChange={(e) => {
+                    const pct = Number(e.target.value) / 100;
+                    onChangeMasterVolume?.(pct);
+                    if (pct > 0) audioSynth.playVolumeTick();
+                  }}
+                  className="w-full accent-[var(--jam)] cursor-pointer"
+                />
+              </div>
+
+              {/* Coqui Announcer Voice Volume */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
+                  <span>VOICE VOL</span>
+                  <span className="text-[var(--amber)]">
+                    {voiceEnabled ? `${Math.round(voiceVolume * 100)}%` : 'OFF'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={voiceEnabled ? Math.round(voiceVolume * 100) : 0}
+                  aria-label="Announcer voice volume"
+                  onChange={(e) => {
+                    const pct = Number(e.target.value) / 100;
+                    onChangeVoiceVolume?.(pct);
+                  }}
+                  className="w-full accent-[var(--amber)] cursor-pointer"
+                />
               </div>
             </div>
           )}

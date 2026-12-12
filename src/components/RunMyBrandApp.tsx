@@ -15,6 +15,7 @@ import type { ChallengerItem } from '@/app/api/stats/route';
 import type { GatePlayResult } from '@/lib/canvasExporter';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
+import { voiceManager } from '@/lib/voiceManager';
 import { decodeCustomBrandPayload } from '@/lib/urlCodec';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
 import { ArcadeLobby } from './ArcadeLobby';
@@ -84,7 +85,9 @@ export function RunMyBrandApp({
   );
   const [results, setResults] = useState<GatePlayResult[]>([]);
   const [muted, setMuted] = useState(false);
-  const [soundVolume, setSoundVolume] = useState(0.75);
+  const [masterVolume, setMasterVolume] = useState(0.75);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceVolume, setVoiceVolume] = useState(0.85);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [challengeBanner, setChallengeBanner] = useState(referralChallenge);
@@ -151,11 +154,16 @@ export function RunMyBrandApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync persisted PlinkFX mute/volume preferences & bind browser first-gesture audio unlock
+  // Sync persisted PlinkFX & Coqui voice preferences & bind browser first-gesture audio unlock
   useEffect(() => {
+    const initialVol = audioSynth.getVolume();
     setMuted(audioSynth.isMuted());
-    setSoundVolume(audioSynth.getVolume());
+    setMasterVolume(initialVol);
+    setVoiceEnabled(voiceManager.isEnabled());
+    setVoiceVolume(voiceManager.getVoiceVolume());
+    voiceManager.syncMasterVolume(initialVol);
     audioSynth.unlock();
+    voiceManager.unlock();
   }, []);
 
   // Sync browser chrome theme-color meta tag with Light / Midnight Console
@@ -172,13 +180,34 @@ export function RunMyBrandApp({
     audioSynth.setMuted(next);
   };
 
-  const handleChangeVolume = (nextVol: number) => {
+  const handleChangeMasterVolume = (nextVol: number) => {
     audioSynth.setVolume(nextVol);
-    setSoundVolume(audioSynth.getVolume());
-    setMuted(audioSynth.isMuted());
+    const updated = audioSynth.getVolume();
+    setMasterVolume(updated);
+    voiceManager.syncMasterVolume(updated);
+  };
+
+  const handleToggleVoice = () => {
+    const next = !voiceEnabled;
+    audioSynth.playToggle(next);
+    setVoiceEnabled(next);
+    voiceManager.setEnabled(next);
+    if (next) {
+      voiceManager.play('lets-go', { delayMs: 80, priority: 2, cooldownMs: 300 });
+    }
+  };
+
+  const handleChangeVoiceVolume = (nextVol: number) => {
+    voiceManager.setVoiceVolume(nextVol);
+    setVoiceVolume(voiceManager.getVoiceVolume());
+    setVoiceEnabled(voiceManager.isEnabled());
+    if (nextVol > 0) {
+      voiceManager.play('great', { priority: 2, cooldownMs: 450 });
+    }
   };
 
   const openBrandBrief = (brand: BrandDefinition) => {
+    voiceManager.resetDedupeSession();
     setActiveBrand(brand);
     setPreparedGates(prepareRunGates(brand.gates));
     setResults([]);
@@ -210,7 +239,13 @@ export function RunMyBrandApp({
   const handleStartRun = () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    voiceManager.unlock();
+    voiceManager.resetDedupeSession();
     audioSynth.playRunStart();
+    voiceManager.play('lets-go', {
+      delayMs: 170,
+      dedupeToken: `run-start-${activeBrand.slug}-${Date.now()}`,
+    });
     setPreparedGates(prepareRunGates(activeBrand.gates));
     setResults([]);
     setPhase('runner');
@@ -239,7 +274,13 @@ export function RunMyBrandApp({
   const handleRematch = () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    voiceManager.unlock();
+    voiceManager.resetDedupeSession();
     audioSynth.playRunStart();
+    voiceManager.play('lets-go', {
+      delayMs: 170,
+      dedupeToken: `rematch-${activeBrand.slug}-${Date.now()}`,
+    });
     setPreparedGates(prepareRunGates(activeBrand.gates));
     setResults([]);
     setPhase('runner');
@@ -251,6 +292,8 @@ export function RunMyBrandApp({
   };
 
   const handleBackToLobby = () => {
+    audioSynth.stopFootsteps();
+    voiceManager.stopAll();
     audioSynth.playBack();
     setChallengeBanner(null);
     setActiveBrand(null);
@@ -269,14 +312,18 @@ export function RunMyBrandApp({
       <ConsoleHeader
         muted={muted}
         onToggleMute={handleToggleMute}
-        soundVolume={soundVolume}
-        onChangeVolume={handleChangeVolume}
+        masterVolume={masterVolume}
+        onChangeMasterVolume={handleChangeMasterVolume}
+        voiceEnabled={voiceEnabled}
+        onToggleVoice={handleToggleVoice}
+        voiceVolume={voiceVolume}
+        onChangeVoiceVolume={handleChangeVoiceVolume}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenStats={() => setJudgeOpen(true)}
         onGoHome={handleBackToLobby}
         rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}
-        isAudioLive={!muted && phase === 'runner'}
+        isAudioLive={(!muted || voiceEnabled) && phase === 'runner'}
       />
 
       <AnimatePresence mode="wait">

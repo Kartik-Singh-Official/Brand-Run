@@ -6,6 +6,7 @@ import { ArrowLeft, Play, Swords } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import { preloadBrandSprites } from '@/lib/spriteResolver';
 import { audioSynth } from '@/lib/audioSynth';
+import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
@@ -23,7 +24,13 @@ export function BrandBrief({
 }) {
   useEffect(() => {
     preloadBrandSprites(brand.mascotSlug, brand.accentColor);
+    voiceManager.preloadEssential();
     audioSynth.playBriefEnter();
+    voiceManager.play('get-ready', {
+      delayMs: 140,
+      cooldownMs: 2500,
+      dedupeToken: `brief-${brand.slug}`,
+    });
   }, [brand.mascotSlug, brand.accentColor, brand.slug]);
 
   return (

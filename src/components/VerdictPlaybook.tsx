@@ -8,6 +8,7 @@ import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
 import { exportShareCardPng, type GatePlayResult } from '@/lib/canvasExporter';
 import { buildChallengeShareUrl } from '@/lib/urlCodec';
 import { audioSynth } from '@/lib/audioSynth';
+import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, HardwareButton } from './ui/ConsolePrimitives';
@@ -78,9 +79,21 @@ export function VerdictPlaybook({
     void loadRoast();
   }, [brand.slug, verdict.score]);
 
-  // Synchronize impact stamp sound with Executive Verdict Card appearance
+  // Synchronize impact stamp sound + score-matched Coqui announcer callout on Verdict reveal
   useEffect(() => {
     audioSynth.playVerdictStamp();
+    const verdictVoice =
+      verdict.score === 4
+        ? 'new-high-score'
+        : verdict.score === 3
+          ? 'you-got-it'
+          : verdict.score === 2
+            ? 'alright'
+            : 'good-luck';
+    voiceManager.play(verdictVoice, {
+      delayMs: 260,
+      dedupeToken: `verdict-${brand.slug}-${verdict.score}`,
+    });
   }, [brand.slug, verdict.score]);
 
   const getChallengeUrl = () => {
@@ -146,6 +159,7 @@ export function VerdictPlaybook({
 
       onSaveCardEvent();
       audioSynth.playShareExportReady();
+      voiceManager.play('all-done', { delayMs: 140, cooldownMs: 1500 });
       toast.success(`Card ready! Tag ${brand.handle} + @jammie.ai`, {
         description: 'Challenge link copied—paste it as your IG Link Sticker.',
       });
