@@ -1,58 +1,190 @@
-// Lightweight Web Audio API micro-synth + tactile haptics (zero external MP3 downloads)
+// PlinkFX-powered procedural SFX + synchronized runner cadence & tactile haptics
 
-class RetroAudioSynth {
-  private ctx: AudioContext | null = null;
-  private muted = false;
+import { muted, play, preload, stopAll, unlockAudio, volume } from 'plinkfx/core';
+import {
+  accessGranted,
+  achievement,
+  bonk,
+  buzzerWrong,
+  cancel,
+  cardDeal,
+  cardFlip,
+  cardPlace,
+  checkpoint,
+  clickHard,
+  clickSoft,
+  coinDouble,
+  comboChain,
+  computerBeep,
+  countdown,
+  countdownGo,
+  dash,
+  diceRoll,
+  dingCorrect,
+  error,
+  explosionSmall,
+  firework,
+  gameOver,
+  glitch,
+  highscore,
+  hop,
+  hurt,
+  jumpSoft,
+  land,
+  levelComplete,
+  lose,
+  menuClose,
+  menuOpen,
+  notify,
+  pieceLock,
+  plink,
+  pop,
+  roundStart,
+  scan,
+  select,
+  selectSoft,
+  sparkle,
+  speedUp,
+  spring,
+  staticBurst,
+  stepRetro,
+  success,
+  swipe,
+  tap,
+  tick,
+  toggleOff,
+  toggleOn,
+  victory,
+  whoosh,
+} from 'plinkfx/sounds';
+import type { Sound } from 'plinkfx/core';
+
+const STORAGE_MUTED_KEY = 'rmb_audio_muted';
+const STORAGE_VOLUME_KEY = 'rmb_audio_volume';
+
+class PlinkSoundEngine {
+  private initialized = false;
+  private preloaded = false;
+  private currentMuted = false;
+  private currentVolume = 0.75;
+  private stepTimer: ReturnType<typeof setInterval> | null = null;
+  private stepAlt = false;
+
+  private ensureInit(): void {
+    if (this.initialized || typeof window === 'undefined') return;
+    this.initialized = true;
+
+    try {
+      const savedMuted = window.localStorage.getItem(STORAGE_MUTED_KEY);
+      const savedVol = window.localStorage.getItem(STORAGE_VOLUME_KEY);
+      if (savedMuted === '1') {
+        this.currentMuted = true;
+      }
+      if (savedVol !== null) {
+        const parsed = Number(savedVol);
+        if (Number.isFinite(parsed)) {
+          this.currentVolume = Math.max(0, Math.min(1, parsed));
+        }
+      }
+    } catch {
+      // Ignore storage failures in restricted mobile webviews
+    }
+
+    muted(this.currentMuted);
+    volume(this.currentVolume);
+    unlockAudio();
+  }
 
   unlock(): void {
+    this.ensureInit();
     if (typeof window === 'undefined') return;
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-      }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => undefined);
+    unlockAudio();
+
+    if (!this.preloaded) {
+      this.preloaded = true;
+      void preload(
+        [
+          tap,
+          clickHard,
+          cardFlip,
+          stepRetro,
+          whoosh,
+          dash,
+          dingCorrect,
+          comboChain,
+          buzzerWrong,
+          bonk,
+          glitch,
+          countdown,
+          countdownGo,
+          roundStart,
+          victory,
+          pieceLock,
+        ],
+        2
+      );
     }
   }
 
-  setMuted(muted: boolean): void {
-    this.muted = muted;
+  setMuted(nextMuted: boolean): void {
+    this.ensureInit();
+    this.currentMuted = nextMuted;
+    muted(nextMuted);
+    if (nextMuted) {
+      this.stopFootsteps();
+      stopAll();
+    } else {
+      this.unlock();
+      this.fire(toggleOn, { volume: 0.45 });
+    }
+    try {
+      window.localStorage.setItem(STORAGE_MUTED_KEY, nextMuted ? '1' : '0');
+    } catch {
+      // ignore
+    }
   }
 
   isMuted(): boolean {
-    return this.muted;
+    this.ensureInit();
+    return this.currentMuted;
   }
 
-  private tone(
-    freqStart: number,
-    freqEnd: number,
-    durationMs: number,
-    type: OscillatorType = 'triangle',
-    gainPeak = 0.08
+  setVolume(nextVol: number): void {
+    this.ensureInit();
+    const clamped = Math.max(0, Math.min(1, nextVol));
+    this.currentVolume = clamped;
+    volume(clamped);
+
+    if (clamped > 0 && this.currentMuted) {
+      this.currentMuted = false;
+      muted(false);
+      try {
+        window.localStorage.setItem(STORAGE_MUTED_KEY, '0');
+      } catch {
+        // ignore
+      }
+    }
+
+    try {
+      window.localStorage.setItem(STORAGE_VOLUME_KEY, clamped.toFixed(2));
+    } catch {
+      // ignore
+    }
+  }
+
+  getVolume(): number {
+    this.ensureInit();
+    return this.currentVolume;
+  }
+
+  private fire(
+    sound: Sound,
+    opts?: { volume?: number; rate?: number; pan?: number; delay?: number; cooldown?: number; voices?: number }
   ): void {
-    if (this.muted || typeof window === 'undefined') return;
-    this.unlock();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + durationMs / 1000);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + durationMs / 1000 + 0.02);
+    if (typeof window === 'undefined') return;
+    this.ensureInit();
+    if (this.currentMuted || this.currentVolume <= 0) return;
+    play(sound, opts);
   }
 
   vibrate(pattern: number | number[]): void {
@@ -65,41 +197,210 @@ class RetroAudioSynth {
     }
   }
 
-  playSwitchLane(): void {
-    this.tone(360, 520, 65, 'triangle', 0.05);
+  // --- UI & Navigation Sounds ---
+
+  playClick(kind: 'soft' | 'hard' | 'tap' = 'tap'): void {
+    const s = kind === 'hard' ? clickHard : kind === 'soft' ? clickSoft : tap;
+    this.fire(s, { volume: 0.42, cooldown: 0.04 });
+    this.vibrate(6);
+  }
+
+  playVolumeTick(): void {
+    this.fire(tick, { volume: 0.35, cooldown: 0.06, voices: 2 });
+  }
+
+  playToggle(on: boolean): void {
+    this.fire(on ? toggleOn : toggleOff, { volume: 0.45, cooldown: 0.06 });
+    this.vibrate(6);
+  }
+
+  playMenu(open: boolean): void {
+    this.fire(open ? menuOpen : menuClose, { volume: 0.45, cooldown: 0.08 });
+  }
+
+  playTabSwitch(): void {
+    this.fire(swipe, { volume: 0.38, rate: 1.1, cooldown: 0.05 });
+    this.fire(clickSoft, { volume: 0.3, delay: 0.03 });
+  }
+
+  playSelectCard(isIconic = true): void {
+    if (isIconic) {
+      this.fire(cardFlip, { volume: 0.58, cooldown: 0.06 });
+      this.fire(pop, { volume: 0.32, delay: 0.04 });
+    } else {
+      this.fire(select, { volume: 0.45, cooldown: 0.06 });
+    }
     this.vibrate(8);
   }
 
-  playBulletTimeEnter(): void {
-    this.tone(580, 290, 140, 'sine', 0.055);
+  playPickOption(pitchOffset = 0): void {
+    this.fire(selectSoft, { volume: 0.42, rate: 1 + pitchOffset * 0.05, cooldown: 0.04 });
+    this.vibrate(6);
   }
 
-  playCountdownTick(): void {
-    this.tone(880, 660, 42, 'sine', 0.04);
+  playPickColor(index: number): void {
+    this.fire(plink, { volume: 0.45, rate: 0.88 + index * 0.07, cooldown: 0.04 });
+    this.vibrate(6);
+  }
+
+  playDiceRoll(): void {
+    this.fire(diceRoll, { volume: 0.5, cooldown: 0.1 });
+    this.vibrate(10);
+  }
+
+  playBack(): void {
+    this.fire(cancel, { volume: 0.4, cooldown: 0.06 });
+  }
+
+  playError(): void {
+    this.fire(error, { volume: 0.45, cooldown: 0.1 });
+  }
+
+  playCopySuccess(): void {
+    this.fire(success, { volume: 0.52, cooldown: 0.08 });
+    this.vibrate(10);
+  }
+
+  playStudioScanStart(): void {
+    this.fire(scan, { volume: 0.48, cooldown: 0.2 });
+  }
+
+  playStudioStep(): void {
+    this.fire(computerBeep, { volume: 0.25, cooldown: 0.12 });
+  }
+
+  playStudioReady(): void {
+    this.fire(accessGranted, { volume: 0.58, cooldown: 0.15 });
+    this.fire(sparkle, { volume: 0.35, delay: 0.08 });
+  }
+
+  playBriefEnter(): void {
+    this.fire(spring, { volume: 0.42, rate: 1.05, cooldown: 0.15 });
+    this.fire(hop, { volume: 0.32, delay: 0.09 });
+  }
+
+  // --- Character & Runner Sounds ---
+
+  setRunnerCadence(mode: 'sprint' | 'bullet' | 'idle'): void {
+    this.stopFootsteps();
+    if (mode === 'idle' || typeof window === 'undefined' || this.currentMuted) return;
+
+    const intervalMs = mode === 'bullet' ? 360 : 195;
+    const stepVol = mode === 'bullet' ? 0.14 : 0.21;
+
+    this.stepTimer = setInterval(() => {
+      if (this.currentMuted || document.hidden) return;
+      this.stepAlt = !this.stepAlt;
+      this.fire(stepRetro, {
+        volume: stepVol,
+        pan: this.stepAlt ? -0.25 : 0.25,
+        rate: mode === 'bullet' ? 0.82 : 1.05,
+        cooldown: 0.12,
+        voices: 2,
+      });
+    }, intervalMs);
+  }
+
+  stopFootsteps(): void {
+    if (this.stepTimer !== null) {
+      clearInterval(this.stepTimer);
+      this.stepTimer = null;
+    }
+  }
+
+  playRunStart(): void {
+    this.fire(roundStart, { volume: 0.55, cooldown: 0.2 });
+    this.fire(countdownGo, { volume: 0.42, delay: 0.14 });
+    this.vibrate([12, 20, 14]);
+  }
+
+  playSwitchLane(lane: 0 | 1 | 2 = 1): void {
+    const pan = lane === 0 ? -0.45 : lane === 2 ? 0.45 : 0;
+    this.fire(whoosh, { volume: 0.42, rate: 1.28, pan, cooldown: 0.04, voices: 2 });
+    this.fire(dash, { volume: 0.24, pan, cooldown: 0.04, voices: 2 });
+    this.fire(land, { volume: 0.2, rate: 1.2, delay: 0.05, pan, cooldown: 0.05 });
+    this.vibrate(7);
+  }
+
+  playBulletTimeEnter(): void {
+    this.fire(checkpoint, { volume: 0.42, rate: 0.92, cooldown: 0.1 });
+    this.fire(swipe, { volume: 0.28, rate: 0.75, delay: 0.04 });
+  }
+
+  playCountdownTick(step = 3): void {
+    this.fire(countdown, { volume: 0.36, rate: 1 + (3 - step) * 0.1, cooldown: 0.08 });
     this.vibrate(5);
   }
 
-  playCorrect(): void {
-    this.tone(523.25, 659.25, 95, 'triangle', 0.09);
-    setTimeout(() => this.tone(659.25, 1046.5, 140, 'triangle', 0.09), 75);
+  playCorrect(streak = 1): void {
+    const clampedStreak = Math.min(4, Math.max(1, streak));
+    this.fire(dingCorrect, { volume: 0.55, cooldown: 0.08 });
+    this.fire(comboChain, {
+      volume: 0.45,
+      rate: Math.pow(2, (clampedStreak - 1) / 12),
+      delay: 0.06,
+    });
+    this.fire(jumpSoft, { volume: 0.3, delay: 0.08 });
+    this.fire(explosionSmall, { volume: 0.24, rate: 1.35, delay: 0.1 });
+    this.fire(speedUp, { volume: 0.26, delay: 0.14 });
     this.vibrate([12, 24, 16]);
   }
 
   playWrong(): void {
-    this.tone(210, 95, 180, 'sawtooth', 0.075);
-    this.vibrate([30, 20, 40]);
+    this.fire(bonk, { volume: 0.5, cooldown: 0.08 });
+    this.fire(glitch, { volume: 0.26, delay: 0.04, voices: 2 });
+    this.fire(staticBurst, { volume: 0.2, delay: 0.06 });
+    this.fire(buzzerWrong, { volume: 0.32, rate: 0.96, delay: 0.08 });
+    this.fire(hurt, { volume: 0.24, delay: 0.12 });
+    this.vibrate([26, 18, 36]);
   }
 
+  playFounderTip(): void {
+    this.fire(notify, { volume: 0.32, delay: 0.16, cooldown: 0.15 });
+  }
+
+  playGateAdvance(): void {
+    this.fire(pop, { volume: 0.3, rate: 1.15, cooldown: 0.1 });
+  }
+
+  // --- Finish Line & Result Verdict Sounds ---
+
   playFinish(score: number): void {
-    if (score >= 3) {
-      this.tone(523.25, 659.25, 90, 'triangle', 0.08);
-      setTimeout(() => this.tone(659.25, 783.99, 95, 'triangle', 0.08), 90);
-      setTimeout(() => this.tone(783.99, 1046.5, 190, 'triangle', 0.09), 185);
+    this.stopFootsteps();
+    if (score === 4) {
+      this.fire(highscore, { volume: 0.6 });
+      this.fire(victory, { volume: 0.52, delay: 0.12 });
+      this.fire(firework, { volume: 0.4, delay: 0.24 });
+      this.fire(achievement, { volume: 0.45, delay: 0.34 });
+    } else if (score >= 3) {
+      this.fire(levelComplete, { volume: 0.56 });
+      this.fire(sparkle, { volume: 0.38, delay: 0.18 });
     } else {
-      this.tone(340, 240, 140, 'triangle', 0.07);
-      setTimeout(() => this.tone(240, 175, 220, 'triangle', 0.07), 130);
+      this.fire(lose, { volume: 0.42 });
+      this.fire(gameOver, { volume: 0.32, delay: 0.18 });
     }
+  }
+
+  playVerdictStamp(): void {
+    this.fire(pieceLock, { volume: 0.5, delay: 0.18, cooldown: 0.15 });
+    this.fire(cardPlace, { volume: 0.35, delay: 0.22 });
+  }
+
+  playShareExportStart(): void {
+    this.fire(cardDeal, { volume: 0.45, cooldown: 0.1 });
+  }
+
+  playShareExportReady(): void {
+    this.fire(success, { volume: 0.55, cooldown: 0.1 });
+    this.fire(sparkle, { volume: 0.38, delay: 0.07 });
+    this.vibrate([10, 18, 12]);
+  }
+
+  playWaitlistClick(): void {
+    this.fire(coinDouble, { volume: 0.55, cooldown: 0.1 });
+    this.fire(sparkle, { volume: 0.36, delay: 0.08 });
+    this.vibrate([10, 15, 14]);
   }
 }
 
-export const audioSynth = new RetroAudioSynth();
+export const audioSynth = new PlinkSoundEngine();

@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, ChevronDown, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { resolveSpriteSrc, syncSpriteManifest } from '@/lib/spriteResolver';
+import { audioSynth } from '@/lib/audioSynth';
 
 export function ConsoleShell({
   children,
@@ -31,6 +32,8 @@ export function ConsoleShell({
 export function ConsoleHeader({
   muted,
   onToggleMute,
+  soundVolume = 0.75,
+  onChangeVolume,
   theme = 'light',
   onToggleTheme,
   onOpenStats,
@@ -40,6 +43,8 @@ export function ConsoleHeader({
 }: {
   muted: boolean;
   onToggleMute: () => void;
+  soundVolume?: number;
+  onChangeVolume?: (v: number) => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   onOpenStats: () => void;
@@ -47,11 +52,16 @@ export function ConsoleHeader({
   rightBadge?: string;
   isAudioLive?: boolean;
 }) {
+  const [volOpen, setVolOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 bg-[var(--console-bg)]/95 backdrop-blur-sm border-b-[2.5px] border-[var(--console-ink)] px-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
       <button
         type="button"
-        onClick={onGoHome}
+        onClick={() => {
+          audioSynth.playClick('soft');
+          onGoHome?.();
+        }}
         className="flex items-center gap-2 text-left min-h-[36px] touch-manipulation"
         aria-label="Run My Brand Home"
       >
@@ -79,31 +89,104 @@ export function ConsoleHeader({
         {onToggleTheme && (
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={() => {
+              audioSynth.playToggle(theme === 'light');
+              onToggleTheme();
+            }}
             aria-label={theme === 'dark' ? 'Switch to Cream Console' : 'Switch to Midnight Console'}
             className="console-bevel w-9 h-9 rounded-xl bg-[var(--console-surface)] flex items-center justify-center"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-[var(--amber)]" /> : <Moon className="w-4 h-4" />}
           </button>
         )}
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Unmute retro sound' : 'Mute retro sound'}
-          className="console-bevel h-9 px-2 rounded-xl bg-[var(--console-surface)] flex items-center justify-center gap-1"
-        >
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          {isAudioLive && !muted && (
-            <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
-              <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-1.5" style={{ animationDelay: '240ms' }} />
-            </span>
+
+        <div className="relative">
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Unmute PlinkFX sound' : 'Mute PlinkFX sound'}
+              className="console-bevel h-9 pl-2 pr-1.5 rounded-l-xl bg-[var(--console-surface)] flex items-center justify-center gap-1 border-r-0"
+            >
+              {muted || soundVolume <= 0 ? (
+                <VolumeX className="w-4 h-4 text-[var(--console-muted)]" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
+              {isAudioLive && !muted && soundVolume > 0 && (
+                <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-2" />
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-3" style={{ animationDelay: '120ms' }} />
+                  <span className="w-[2px] bg-[var(--jam)] rounded-full animate-pulse h-1.5" style={{ animationDelay: '240ms' }} />
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioSynth.playClick('soft');
+                setVolOpen((o) => !o);
+              }}
+              aria-label="Adjust sound volume"
+              aria-expanded={volOpen}
+              className="console-bevel h-9 px-1 rounded-r-xl bg-[var(--console-surface)] flex items-center justify-center"
+            >
+              <ChevronDown className={`w-3 h-3 transition-transform ${volOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+
+          {volOpen && (
+            <div className="absolute right-0 top-11 z-40 w-44 rounded-xl bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-2.5 shadow-[0_6px_0_#111114] space-y-2">
+              <div className="flex items-center justify-between font-mono-hud text-[10px] font-bold">
+                <span>SFX VOLUME</span>
+                <span className="text-[var(--jam)]">
+                  {muted ? 'MUTED' : `${Math.round(soundVolume * 100)}%`}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={muted ? 0 : Math.round(soundVolume * 100)}
+                aria-label="Sound effects volume"
+                onChange={(e) => {
+                  const pct = Number(e.target.value) / 100;
+                  onChangeVolume?.(pct);
+                  if (pct > 0) audioSynth.playVolumeTick();
+                }}
+                className="w-full accent-[var(--jam)] cursor-pointer"
+              />
+              <div className="grid grid-cols-3 gap-1 font-mono-hud text-[9px] font-bold">
+                {[0, 0.5, 1].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      if (preset === 0) {
+                        if (!muted) onToggleMute();
+                      } else {
+                        onChangeVolume?.(preset);
+                        audioSynth.playVolumeTick();
+                      }
+                    }}
+                    className="rounded border border-[var(--console-ink)]/30 py-0.5 hover:bg-[var(--console-bg)]"
+                  >
+                    {preset === 0 ? 'OFF' : `${preset * 100}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
-        </button>
+        </div>
+
         <button
           type="button"
-          onClick={onOpenStats}
+          onClick={() => {
+            audioSynth.playMenu(true);
+            setVolOpen(false);
+            onOpenStats();
+          }}
           className="console-bevel h-9 px-2.5 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold tracking-tight text-[var(--jam)]"
         >
           <BarChart3 className="w-3.5 h-3.5" />
@@ -137,6 +220,7 @@ export function HardwareButton({
   children,
   onClick,
   variant = 'crimson',
+  sfx = 'default',
   disabled = false,
   type = 'button',
   className = '',
@@ -144,6 +228,7 @@ export function HardwareButton({
   children: React.ReactNode;
   onClick?: () => void;
   variant?: 'crimson' | 'ink' | 'cream' | 'mint';
+  sfx?: 'default' | 'none';
   disabled?: boolean;
   type?: 'button' | 'submit';
   className?: string;
@@ -160,8 +245,10 @@ export function HardwareButton({
       type={type}
       disabled={disabled}
       onClick={() => {
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          navigator.vibrate(8);
+        if (sfx === 'default') {
+          audioSynth.playClick(variant === 'crimson' ? 'hard' : 'tap');
+        } else {
+          audioSynth.vibrate(8);
         }
         onClick?.();
       }}

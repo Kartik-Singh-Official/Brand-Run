@@ -5,6 +5,7 @@ import { ArrowUpRight, Check, X } from 'lucide-react';
 import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
 import type { GatePlayResult } from '@/lib/canvasExporter';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
+import { audioSynth } from '@/lib/audioSynth';
 
 export function WaitlistBridge({
   brand,
@@ -72,7 +73,10 @@ export function WaitlistBridge({
         href={waitlistUrl}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => onWaitlistClick(firstMissed?.gate.dimension)}
+        onClick={() => {
+          audioSynth.playWaitlistClick();
+          onWaitlistClick(firstMissed?.gate.dimension);
+        }}
         className="console-bevel w-full min-h-[48px] px-4 py-2.5 rounded-[14px] bg-[#0D7A56] text-white font-mono-hud font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-center"
       >
         <span>

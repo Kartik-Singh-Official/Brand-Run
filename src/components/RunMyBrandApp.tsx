@@ -84,6 +84,7 @@ export function RunMyBrandApp({
   );
   const [results, setResults] = useState<GatePlayResult[]>([]);
   const [muted, setMuted] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(0.75);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [challengeBanner, setChallengeBanner] = useState(referralChallenge);
@@ -150,6 +151,13 @@ export function RunMyBrandApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Sync persisted PlinkFX mute/volume preferences & bind browser first-gesture audio unlock
+  useEffect(() => {
+    setMuted(audioSynth.isMuted());
+    setSoundVolume(audioSynth.getVolume());
+    audioSynth.unlock();
+  }, []);
+
   // Sync browser chrome theme-color meta tag with Light / Midnight Console
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -162,6 +170,12 @@ export function RunMyBrandApp({
     const next = !muted;
     setMuted(next);
     audioSynth.setMuted(next);
+  };
+
+  const handleChangeVolume = (nextVol: number) => {
+    audioSynth.setVolume(nextVol);
+    setSoundVolume(audioSynth.getVolume());
+    setMuted(audioSynth.isMuted());
   };
 
   const openBrandBrief = (brand: BrandDefinition) => {
@@ -196,6 +210,7 @@ export function RunMyBrandApp({
   const handleStartRun = () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    audioSynth.playRunStart();
     setPreparedGates(prepareRunGates(activeBrand.gates));
     setResults([]);
     setPhase('runner');
@@ -224,6 +239,7 @@ export function RunMyBrandApp({
   const handleRematch = () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    audioSynth.playRunStart();
     setPreparedGates(prepareRunGates(activeBrand.gates));
     setResults([]);
     setPhase('runner');
@@ -235,6 +251,7 @@ export function RunMyBrandApp({
   };
 
   const handleBackToLobby = () => {
+    audioSynth.playBack();
     setChallengeBanner(null);
     setActiveBrand(null);
     setResults([]);
@@ -252,6 +269,8 @@ export function RunMyBrandApp({
       <ConsoleHeader
         muted={muted}
         onToggleMute={handleToggleMute}
+        soundVolume={soundVolume}
+        onChangeVolume={handleChangeVolume}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenStats={() => setJudgeOpen(true)}
@@ -348,7 +367,13 @@ export function RunMyBrandApp({
         </motion.div>
       </AnimatePresence>
 
-      <JudgeDrawer open={judgeOpen} onClose={() => setJudgeOpen(false)} />
+      <JudgeDrawer
+        open={judgeOpen}
+        onClose={() => {
+          audioSynth.playMenu(false);
+          setJudgeOpen(false);
+        }}
+      />
     </ConsoleShell>
   );
 }

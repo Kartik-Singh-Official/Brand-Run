@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Activity, RefreshCw, X } from 'lucide-react';
+import { audioSynth } from '@/lib/audioSynth';
 
 interface StatsPayload {
   connected: boolean;
@@ -74,7 +75,10 @@ export function JudgeDrawer({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={load}
+                  onClick={() => {
+                    audioSynth.playStudioScanStart();
+                    void load();
+                  }}
                   aria-label="Refresh telemetry"
                   className="console-bevel w-8 h-8 rounded-lg bg-[var(--console-surface)] flex items-center justify-center"
                 >

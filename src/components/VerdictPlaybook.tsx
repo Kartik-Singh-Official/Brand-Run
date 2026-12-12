@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
 import { exportShareCardPng, type GatePlayResult } from '@/lib/canvasExporter';
 import { buildChallengeShareUrl } from '@/lib/urlCodec';
+import { audioSynth } from '@/lib/audioSynth';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, HardwareButton } from './ui/ConsolePrimitives';
@@ -77,6 +78,11 @@ export function VerdictPlaybook({
     void loadRoast();
   }, [brand.slug, verdict.score]);
 
+  // Synchronize impact stamp sound with Executive Verdict Card appearance
+  useEffect(() => {
+    audioSynth.playVerdictStamp();
+  }, [brand.slug, verdict.score]);
+
   const getChallengeUrl = () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     return buildChallengeShareUrl({
@@ -88,6 +94,7 @@ export function VerdictPlaybook({
   };
 
   const handleSaveAndShare = async () => {
+    audioSynth.playShareExportStart();
     setExporting(true);
     try {
       const challengeUrl = getChallengeUrl();
@@ -138,10 +145,12 @@ export function VerdictPlaybook({
       }
 
       onSaveCardEvent();
+      audioSynth.playShareExportReady();
       toast.success(`Card ready! Tag ${brand.handle} + @jammie.ai`, {
         description: 'Challenge link copied—paste it as your IG Link Sticker.',
       });
     } catch {
+      audioSynth.playError();
       toast.error('Could not export card—long-press the preview image instead.');
     } finally {
       setExporting(false);
@@ -153,6 +162,7 @@ export function VerdictPlaybook({
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
       setCopiedLink(true);
+      audioSynth.playCopySuccess();
       toast.success('Challenge link copied!');
     }
   };
@@ -172,7 +182,10 @@ export function VerdictPlaybook({
           </div>
           <button
             type="button"
-            onClick={() => setAvatarRoll((r) => r + 1)}
+            onClick={() => {
+              audioSynth.playDiceRoll();
+              setAvatarRoll((r) => r + 1);
+            }}
             aria-label="Shuffle founder cartoon avatar"
             title="Shuffle avatar"
             className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[var(--jam)] text-white border border-black flex items-center justify-center shadow active:scale-90"
@@ -208,7 +221,10 @@ export function VerdictPlaybook({
         </div>
         <button
           type="button"
-          onClick={loadRoast}
+          onClick={() => {
+            audioSynth.playDiceRoll();
+            void loadRoast();
+          }}
           disabled={loadingRoast}
           aria-label="Get another joke"
           className="console-bevel shrink-0 px-2 py-1.5 rounded-lg bg-[var(--console-bg)] font-mono-hud text-[10px] font-bold"
@@ -233,6 +249,7 @@ export function VerdictPlaybook({
                 href={brand.storeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => audioSynth.playClick('soft')}
                 className="font-mono-hud text-xs font-bold underline text-[var(--jam)]"
               >
                 Redeem at Store →
@@ -247,6 +264,7 @@ export function VerdictPlaybook({
         <button
           type="button"
           onClick={() => {
+            audioSynth.playTabSwitch();
             setCardFormat('ig');
             setExportedImageUrl(null);
           }}
@@ -261,6 +279,7 @@ export function VerdictPlaybook({
         <button
           type="button"
           onClick={() => {
+            audioSynth.playTabSwitch();
             setCardFormat('linkedin');
             setExportedImageUrl(null);
           }}
@@ -447,6 +466,7 @@ export function VerdictPlaybook({
           onClick={handleSaveAndShare}
           disabled={exporting}
           variant="crimson"
+          sfx="none"
           className="w-full"
         >
           <Share2 className="w-4 h-4" />
@@ -454,11 +474,11 @@ export function VerdictPlaybook({
         </HardwareButton>
 
         <div className="grid grid-cols-2 gap-2">
-          <HardwareButton onClick={onRematch} variant="ink">
+          <HardwareButton onClick={onRematch} variant="ink" sfx="none">
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{verdict.score < 4 ? 'REMATCH 4/4' : 'RUN AGAIN'}</span>
           </HardwareButton>
-          <HardwareButton onClick={handleCopyOnly} variant="cream">
+          <HardwareButton onClick={handleCopyOnly} variant="cream" sfx="none">
             <Copy className="w-3.5 h-3.5" />
             <span>{copiedLink ? 'LINK COPIED!' : 'COPY LINK'}</span>
           </HardwareButton>
@@ -492,7 +512,10 @@ export function VerdictPlaybook({
           </h3>
           <button
             type="button"
-            onClick={onBackToLobby}
+            onClick={() => {
+              audioSynth.playClick('soft');
+              onBackToLobby();
+            }}
             className="font-mono-hud text-[10px] font-bold text-[var(--jam)] underline"
           >
             TRY ANOTHER BRAND

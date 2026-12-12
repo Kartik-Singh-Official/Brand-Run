@@ -5,6 +5,7 @@ import { ArrowLeft, Cpu, Dices, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/iconicBrands';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
+import { audioSynth } from '@/lib/audioSynth';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
@@ -31,14 +32,20 @@ export function CustomBrandStudio({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandName.trim()) {
+      audioSynth.playError();
       toast.error('Enter your brand name first');
       return;
     }
 
+    audioSynth.playStudioScanStart();
     setScanning(true);
     setScanStep(1);
     const stepTimer = setInterval(() => {
-      setScanStep((s) => (s < 3 ? s + 1 : 3));
+      setScanStep((s) => {
+        const next = s < 3 ? s + 1 : 3;
+        if (next !== s) audioSynth.playStudioStep();
+        return next;
+      });
     }, 950);
 
     try {
@@ -64,11 +71,13 @@ export function CustomBrandStudio({
       setTimeout(() => {
         clearInterval(stepTimer);
         setScanning(false);
+        audioSynth.playStudioReady();
         onCreated(data.brand!);
       }, 180);
     } catch {
       clearInterval(stepTimer);
       setScanning(false);
+      audioSynth.playError();
       toast.error('Could not mint your brand right now—try again.');
     }
   };
@@ -78,7 +87,10 @@ export function CustomBrandStudio({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            audioSynth.playBack();
+            onBack();
+          }}
           className="console-bevel h-9 px-3 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -111,7 +123,10 @@ export function CustomBrandStudio({
             </div>
             <button
               type="button"
-              onClick={() => setFounderRoll((r) => r + 1)}
+              onClick={() => {
+                audioSynth.playDiceRoll();
+                setFounderRoll((r) => r + 1);
+              }}
               aria-label="Shuffle founder avatar"
               title="Shuffle Founder Avatar"
               className="absolute -bottom-2.5 -right-2.5 w-10 h-10 rounded-full bg-[#1E2028] border-2 border-white/30 overflow-hidden flex items-center justify-center shadow active:scale-95"
@@ -129,7 +144,10 @@ export function CustomBrandStudio({
               </div>
               <button
                 type="button"
-                onClick={() => setFounderRoll((r) => r + 1)}
+                onClick={() => {
+                  audioSynth.playDiceRoll();
+                  setFounderRoll((r) => r + 1);
+                }}
                 className="font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#CBD5E1] flex items-center gap-1 shrink-0"
               >
                 <Dices className="w-3 h-3" />
@@ -166,13 +184,14 @@ export function CustomBrandStudio({
             1. PICK MASCOT BODY (8 ARCHETYPES)
           </div>
           <div className="grid grid-cols-4 gap-1.5">
-            {SLOT7_ARCHETYPES.map((arch) => {
+            {SLOT7_ARCHETYPES.map((arch, idx) => {
               const active = mascotBody === arch.slug;
               return (
                 <button
                   key={arch.slug}
                   type="button"
                   onClick={() => {
+                    audioSynth.playPickOption(idx % 4);
                     setMascotBody(arch.slug);
                     setAccentColor(arch.defaultColor);
                   }}
@@ -202,12 +221,15 @@ export function CustomBrandStudio({
               TRACK ACCENT
             </span>
             <div className="flex items-center gap-1">
-              {PRESET_COLORS.map((hex) => (
+              {PRESET_COLORS.map((hex, idx) => (
                 <button
                   key={hex}
                   type="button"
                   aria-label={`Color ${hex}`}
-                  onClick={() => setAccentColor(hex)}
+                  onClick={() => {
+                    audioSynth.playPickColor(idx);
+                    setAccentColor(hex);
+                  }}
                   className="w-9 h-9 rounded-full flex items-center justify-center active:scale-95"
                 >
                   <span
@@ -283,7 +305,7 @@ export function CustomBrandStudio({
         </div>
 
         <div className="sticky bottom-0 z-20 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
-          <HardwareButton type="submit" disabled={scanning} variant="crimson" className="w-full py-3.5">
+          <HardwareButton type="submit" disabled={scanning} variant="crimson" sfx="none" className="w-full py-3.5">
             {scanning ? <Cpu className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             <span>{scanning ? 'MINTING BRAND TRACK...' : 'MINT MY 25s BRAND RUN →'}</span>
           </HardwareButton>

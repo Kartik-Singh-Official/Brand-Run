@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { ArrowLeft, Play, Swords } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import { preloadBrandSprites } from '@/lib/spriteResolver';
+import { audioSynth } from '@/lib/audioSynth';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
@@ -22,7 +23,8 @@ export function BrandBrief({
 }) {
   useEffect(() => {
     preloadBrandSprites(brand.mascotSlug, brand.accentColor);
-  }, [brand.mascotSlug, brand.accentColor]);
+    audioSynth.playBriefEnter();
+  }, [brand.mascotSlug, brand.accentColor, brand.slug]);
 
   return (
     <div className="px-3.5 py-4 flex-1 flex flex-col justify-between gap-4">
@@ -30,7 +32,10 @@ export function BrandBrief({
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              audioSynth.playBack();
+              onBack();
+            }}
             className="console-bevel h-9 px-3 rounded-xl bg-[var(--console-surface)] flex items-center gap-1.5 font-mono-hud text-[11px] font-bold"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -143,7 +148,7 @@ export function BrandBrief({
 
       {/* Sticky Thumb-Zone Launch Button */}
       <div className="sticky bottom-0 z-20 space-y-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
-        <HardwareButton onClick={onStartRun} variant="crimson" className="w-full py-3.5 text-sm">
+        <HardwareButton onClick={onStartRun} variant="crimson" sfx="none" className="w-full py-3.5 text-sm">
           <Play className="w-4 h-4 fill-current" />
           <span>START 25s RUN →</span>
         </HardwareButton>

@@ -56,11 +56,22 @@ export function BulletTimeHUD({
     if (activeLaneRef.current === nextLane) return;
     activeLaneRef.current = nextLane;
     setActiveLane(nextLane);
-    audioSynth.playSwitchLane();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(6);
-    }
+    audioSynth.playSwitchLane(nextLane);
   }, []);
+
+  // Synchronize mascot running footsteps cleanly with gameplay phase (never inside rAF/render)
+  useEffect(() => {
+    if (phase === 'cruise') {
+      audioSynth.setRunnerCadence('sprint');
+    } else if (phase === 'bullet') {
+      audioSynth.setRunnerCadence('bullet');
+    } else {
+      audioSynth.stopFootsteps();
+    }
+    return () => {
+      audioSynth.stopFootsteps();
+    };
+  }, [phase]);
 
   const resolveGate = useCallback(
     (chosenLane: LaneIndex) => {
@@ -74,16 +85,14 @@ export function BulletTimeHUD({
       setResults(nextResults);
 
       if (isCorrect) {
+        const nextStreak = streak + 1;
         setScore((s) => s + 1);
-        setStreak((s) => s + 1);
+        setStreak(nextStreak);
         setEmotion('hyped');
         setCrtPulse('pass');
         setSlopProximity((p) => Math.max(0.08, p - 0.28));
         setFeedbackBurst({ id: Date.now(), ok: true, label: '+1 · ON-BRAND!' });
-        audioSynth.playCorrect();
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          navigator.vibrate(14);
-        }
+        audioSynth.playCorrect(nextStreak);
       } else {
         setStreak(0);
         setEmotion('panicked');
@@ -91,9 +100,7 @@ export function BulletTimeHUD({
         setSlopProximity((p) => Math.min(0.85, p + 0.34));
         setFeedbackBurst({ id: Date.now(), ok: false, label: '0 · AI SLOP SURGE!' });
         audioSynth.playWrong();
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          navigator.vibrate([16, 28, 16]);
-        }
+        audioSynth.playFounderTip();
 
         // 1.5s Sonner Founder Tip Toast explaining why that call hurt the brand
         toast.custom(
@@ -124,9 +131,10 @@ export function BulletTimeHUD({
         setPhase('cruise');
         setGateProgress(-1);
         setTimeLeft(BULLET_TIME_SEC);
+        audioSynth.playGateAdvance();
       }, 950);
     },
-    [currentGate, gateIndex, gates.length, onComplete, results, score]
+    [currentGate, gateIndex, gates.length, onComplete, results, score, streak]
   );
 
   // Cruise -> Bullet-Time -> Auto-Lock Timer
@@ -157,7 +165,7 @@ export function BulletTimeHUD({
           const step = Math.ceil(remaining * 2); // 3 -> 2 -> 1
           if (step !== lastTickStepRef.current) {
             lastTickStepRef.current = step;
-            audioSynth.playCountdownTick();
+            audioSynth.playCountdownTick(step);
           }
         }
 

@@ -7,6 +7,7 @@ import { ICONIC_BRANDS, type BrandDefinition } from '@/data/iconicBrands';
 import type { ChallengerItem } from '@/app/api/stats/route';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { getCachedSpriteImage, syncSpriteManifest } from '@/lib/spriteResolver';
+import { audioSynth } from '@/lib/audioSynth';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
 
 const ATTRACT_MASCOTS = [
@@ -185,7 +186,10 @@ export function ArcadeLobby({
           </span>
           <button
             type="button"
-            onClick={onOpenStudio}
+            onClick={() => {
+              audioSynth.playClick('soft');
+              onOpenStudio();
+            }}
             className="font-mono-hud text-[10px] font-bold text-[var(--jam)] underline underline-offset-2"
           >
             + ADD YOURS
@@ -198,7 +202,10 @@ export function ArcadeLobby({
               <button
                 key={item.slug}
                 type="button"
-                onClick={() => onSelectChallenger(item)}
+                onClick={() => {
+                  audioSynth.playSelectCard(false);
+                  onSelectChallenger(item);
+                }}
                 className="console-bevel shrink-0 bg-[var(--console-surface)] rounded-full px-3 py-1.5 flex items-center gap-2 min-h-[38px]"
               >
                 <BrandSprite
@@ -235,7 +242,10 @@ export function ArcadeLobby({
             <motion.button
               key={brand.slug}
               type="button"
-              onClick={() => onSelectBrand(brand)}
+              onClick={() => {
+                audioSynth.playSelectCard(true);
+                onSelectBrand(brand);
+              }}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: index * 0.03, ease: [0.23, 1, 0.32, 1] }}
