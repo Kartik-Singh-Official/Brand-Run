@@ -8,6 +8,7 @@ import {
   Clock,
   Coins,
   Flag,
+  HelpCircle,
   Home,
   Info,
   Layers,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Shuffle,
   Sliders,
   Sparkles,
   Volume2,
@@ -23,9 +25,13 @@ import {
   Zap,
 } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
+import { BrandSprite } from '@/components/ui/ConsolePrimitives';
+import type { SpriteEmotion } from '@/lib/caricatureSvg';
 import {
   CRED_EDUCATION_CARDS,
+  CRED_JARGON_EXPLAINERS,
   CRED_SCENARIOS,
+  CRED_SPRITE_QUOTES,
   type AllocationBucketKey,
   type TransactionCategory,
 } from '@/data/games/credStatementData';
@@ -61,12 +67,37 @@ const SORT_BINS: Array<{
   key: TransactionCategory;
   label: string;
   sub: string;
+  beginnerTip: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'essential', label: 'ESSENTIAL', sub: 'Core bills', icon: Zap },
-  { key: 'subscription', label: 'SUBSCRIPTION', sub: 'Auto-renewals', icon: RefreshCw },
-  { key: 'optional', label: 'OPTIONAL', sub: 'Discretionary', icon: Sliders },
-  { key: 'duplicate', label: 'FLAG DUPLICATE', sub: 'Audit alert', icon: Flag },
+  {
+    key: 'essential',
+    label: 'ESSENTIAL',
+    sub: 'Must-pay bills',
+    beginnerTip: 'Power, wifi, commute & core living needs.',
+    icon: Zap,
+  },
+  {
+    key: 'subscription',
+    label: 'SUBSCRIPTION',
+    sub: 'Monthly autopay',
+    beginnerTip: 'Streaming or cloud apps billed every month.',
+    icon: RefreshCw,
+  },
+  {
+    key: 'optional',
+    label: 'OPTIONAL',
+    sub: 'Wants & treats',
+    beginnerTip: 'Fun lifestyle buys — flexible vs urgent bills.',
+    icon: Sliders,
+  },
+  {
+    key: 'duplicate',
+    label: 'FLAG DUPLICATE',
+    sub: 'Double swipe!',
+    beginnerTip: 'Exact same amount & time? Flag it for refund!',
+    icon: Flag,
+  },
 ];
 
 const SESSION_DURATION_SEC = 52;
@@ -92,6 +123,18 @@ export function CredStatementZero({
   const [microNote, setMicroNote] = useState('Your statement has entered the building.');
   const [activeEduTip, setActiveEduTip] = useState<string | null>(null);
   const [eduIndex, setEduIndex] = useState(0);
+  const [quoteIdx, setQuoteIdx] = useState(0);
+  const [spriteReaction, setSpriteReaction] = useState<{
+    emotion: SpriteEmotion;
+    speaker: string;
+    quote: string;
+    beginnerNote?: string;
+  } | null>(null);
+  const [openExplainer, setOpenExplainer] = useState<keyof typeof CRED_JARGON_EXPLAINERS | null>(null);
+  const [showZeroBurst, setShowZeroBurst] = useState(false);
+
+  const reactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const zeroTriggeredRef = useRef(false);
 
   const binRefs = useRef<Partial<Record<TransactionCategory, HTMLButtonElement | null>>>({});
   const bucketRefs = useRef<Partial<Record<AllocationBucketKey, HTMLDivElement | null>>>({});
@@ -121,6 +164,53 @@ export function CredStatementZero({
     return totals;
   }, [simState.scenario.transactions, simState.sortedMap]);
 
+  const triggerSpriteReaction = useCallback(
+    (emotion: SpriteEmotion, speaker: string, quote: string, beginnerNote?: string) => {
+      if (reactionTimeoutRef.current) clearTimeout(reactionTimeoutRef.current);
+      setSpriteReaction({ emotion, speaker, quote, beginnerNote });
+      reactionTimeoutRef.current = setTimeout(() => {
+        setSpriteReaction(null);
+      }, 4000);
+    },
+    []
+  );
+
+  // Cycle CRED Sprite Quote Shower lines naturally while active
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(() => {
+      setQuoteIdx((prev) => (prev + 1) % CRED_SPRITE_QUOTES.length);
+    }, 5800);
+    return () => clearInterval(t);
+  }, [paused]);
+
+  // Brief celebratory confetti burst when user clears Statement Due to ₹0
+  useEffect(() => {
+    if (metrics.statementClearedZero && !zeroTriggeredRef.current) {
+      zeroTriggeredRef.current = true;
+      setShowZeroBurst(true);
+      const t = setTimeout(() => setShowZeroBurst(false), 2600);
+      return () => clearTimeout(t);
+    }
+    if (!metrics.statementClearedZero) {
+      zeroTriggeredRef.current = false;
+    }
+  }, [metrics.statementClearedZero]);
+
+  const activeQuoteItem = useMemo(() => {
+    if (spriteReaction) return spriteReaction;
+    const base = CRED_SPRITE_QUOTES[quoteIdx];
+    if (timeRemaining <= 10 && phase !== 'intro' && phase !== 'reconciled') {
+      return {
+        emotion: 'panicked' as SpriteEmotion,
+        speaker: 'CLOCK TICKING!',
+        quote: '"Final 10s! Clear that Statement Due to ₹0 before closing bell."',
+        beginnerNote: 'Tap FULL CLEAR on Bucket #1 to smash your card bill cleanly!',
+      };
+    }
+    return base;
+  }, [phase, quoteIdx, spriteReaction, timeRemaining]);
+
   const enterControlRoom = useCallback(() => {
     audioSynth.unlock();
     audioSynth.playClick('soft');
@@ -129,8 +219,14 @@ export function CredStatementZero({
       onTrackEvent({ eventType: 'statement_started', brandSlug: 'cred' });
     }
     setMicroNote('Every rupee has a destination.');
+    triggerSpriteReaction(
+      'sprint',
+      'CONTROL ROOM READY',
+      '"Sort each bill into its real bucket — zero finance degree required!"',
+      'Tip: Swipe or tap any of the 4 bins below the card.'
+    );
     setPhase('sort');
-  }, [onTrackEvent]);
+  }, [onTrackEvent, triggerSpriteReaction]);
 
   // Brief cinematic opener auto-entry after 3.4s if user sits back to watch
   useEffect(() => {
@@ -189,6 +285,12 @@ export function CredStatementZero({
         audioSynth.playCoinPickup(true);
         setMicroNote(`Duplicate caught: +${formatInr(activeCard.amount)} restored to balance.`);
         setActiveEduTip(activeCard.note);
+        triggerSpriteReaction(
+          'hyped',
+          'HAWK-EYE AUDIT · +₹480 SAVED',
+          '"Caught that double latte swipe like a true deadpan legend!"',
+          'Plain English: You just prevented paying twice for the exact same purchase.'
+        );
       } else if (isExpected) {
         audioSynth.playPickOption(1);
         setMicroNote(
@@ -197,10 +299,24 @@ export function CredStatementZero({
             : 'Ledger organized.'
         );
         setActiveEduTip(activeCard.note);
+        triggerSpriteReaction(
+          category === 'subscription' ? 'sprint' : 'hyped',
+          category === 'subscription' ? 'AUTO-RENEW SPOTTED' : 'CLEAN SORT ✓',
+          category === 'subscription'
+            ? '"Another monthly autopay tagged. Watch out for silent free trials!"'
+            : '"Sorted cleanly. Every rupee now knows where it sits."',
+          activeCard.note
+        );
       } else {
         audioSynth.playPickOption(0);
         setMicroNote(activeCard.note);
         setActiveEduTip(activeCard.note);
+        triggerSpriteReaction(
+          'panicked',
+          'RE-CHECK THAT SLIP!',
+          '"Hmm, check the card badge — you can still clear the statement cleanly!"',
+          activeCard.note
+        );
       }
 
       onTrackEvent({
@@ -215,11 +331,17 @@ export function CredStatementZero({
         setTimeout(() => {
           audioSynth.playTabSwitch();
           setMicroNote('Priorities look good on you.');
+          triggerSpriteReaction(
+            'hyped',
+            'PHASE 2 · TIME TO PAY',
+            '"Now drop your money tokens onto the bills — aim for ₹0 Statement Due!"',
+            'Beginner guide: Bucket #1 (Statement Clear) avoids card interest completely.'
+          );
           setPhase('allocate');
         }, 380);
       }
     },
-    [activeCard, onTrackEvent, simState]
+    [activeCard, onTrackEvent, simState, triggerSpriteReaction]
   );
 
   const handleCardDragEnd = useCallback(
@@ -273,9 +395,22 @@ export function CredStatementZero({
       if (key === 'statement' && nextMetrics.statementClearedZero) {
         audioSynth.playCopySuccess();
         setMicroNote('Zero is a beautiful number.');
+        triggerSpriteReaction(
+          'hyped',
+          'STATEMENT ZERO ACHIEVED ★',
+          '"Indiranagar ka Gunda approves. ₹0 owed. Zero interest paid!"',
+          'You cleared the full bill on time — that’s peak financial hygiene.'
+        );
       } else {
         audioSynth.playCoinPickup(false);
         if (customMsg) setMicroNote(customMsg);
+        if (nextMetrics.deadlinesManagedCount === 3) {
+          triggerSpriteReaction(
+            'hyped',
+            'ALL 3 VAULTS COVERED',
+            '"Zero stress. Every due date is funded with cash left to spare!"'
+          );
+        }
       }
       return next;
     });
@@ -286,16 +421,28 @@ export function CredStatementZero({
     setSimState((prev) => allocateFundsToBucket(prev, 'statement', minAmt));
     setMicroNote('Minimum due paid — balance still open.');
     setActiveEduTip(eduNote);
+    triggerSpriteReaction(
+      'panicked',
+      'WAIT — MIN DUE TRAP!',
+      '"Minimum Due only dodges a late fee — ₹16,650 is still piling up interest!"',
+      'Tap FULL CLEAR instead so the remaining balance goes all the way to ₹0.'
+    );
   };
 
   const handleToggleSubAudit = () => {
     audioSynth.playToggle(!simState.subscriptionsTrimmed);
+    const willTrim = !simState.subscriptionsTrimmed;
     setSimState((prev) => toggleSubscriptionAudit(prev));
     setMicroNote(
-      simState.subscriptionsTrimmed
-        ? 'Restored full subscription vault.'
-        : 'Paused ₹2,400 unused auto-renewals.'
+      willTrim ? 'Paused ₹2,400 unused auto-renewals.' : 'Restored full subscription vault.'
     );
+    if (willTrim) {
+      triggerSpriteReaction(
+        'hyped',
+        'SUBSCRIPTION SLASHED · ₹2,400 SAVED',
+        '"CloudVault auto-renewal cancelled before payday. Subscriptions never forget, but you just remembered!"'
+      );
+    }
   };
 
   const handleProceedToCertificate = () => {
@@ -307,10 +454,13 @@ export function CredStatementZero({
 
   const handleRestart = () => {
     finishedOnceRef.current = false;
+    zeroTriggeredRef.current = false;
     setPaused(false);
     setSimState(createInitialCredState(CRED_SCENARIOS[0]));
     setTimeRemaining(SESSION_DURATION_SEC);
     setActiveEduTip(null);
+    setSpriteReaction(null);
+    setOpenExplainer(null);
     setMicroNote('Your statement has entered the building.');
     setPhase('sort');
     audioSynth.playRunStart();
@@ -353,18 +503,37 @@ export function CredStatementZero({
             </button>
           </div>
 
-          <div className="my-auto space-y-5 max-w-[330px] mx-auto">
+          <div className="my-auto space-y-4 max-w-[340px] mx-auto">
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.45 }}
-              className="w-20 h-20 mx-auto rounded-2xl border border-[#E5C158]/50 bg-gradient-to-br from-[#1C1D24] to-[#0B0C10] shadow-[0_0_32px_rgba(229,193,88,0.22)] flex flex-col items-center justify-center"
+              className="flex items-center justify-center gap-3"
             >
-              <span className="font-mono-hud text-[9px] tracking-[0.2em] text-[#E5C158]">LEDGER</span>
-              <span className="font-display font-extrabold text-2xl text-white tabular-nums">₹0</span>
+              <motion.div
+                animate={{ y: [0, -5, 0], rotate: [-2, 2, -2] }}
+                transition={{ repeat: Infinity, duration: 2.8, ease: 'easeInOut' }}
+                className="w-20 h-20 rounded-2xl border border-[#E5C158]/55 bg-gradient-to-br from-[#1C1D24] to-[#0B0C10] shadow-[0_0_32px_rgba(229,193,88,0.25)] flex items-center justify-center p-1.5"
+              >
+                <BrandSprite
+                  slug="cred"
+                  emotion="hyped"
+                  accentColor="#D4AF37"
+                  alt="CRED Mascot"
+                  className="w-16 h-16"
+                />
+              </motion.div>
+              <div className="rounded-xl bg-[#14151D] border border-[#E5C158]/35 px-3 py-2 text-left max-w-[190px]">
+                <div className="font-mono-hud text-[8.5px] font-bold tracking-wider text-[#E5C158]">
+                  CRED MASCOT · LIVE
+                </div>
+                <p className="text-[11px] text-white/90 leading-snug mt-0.5 italic">
+                  &ldquo;Calm face. Sharp receipts. Let&rsquo;s wipe ₹18,500 down to zero.&rdquo;
+                </p>
+              </div>
             </motion.div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <h1 className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-white">
                 STATEMENT ZERO
               </h1>
@@ -372,23 +541,25 @@ export function CredStatementZero({
                 &ldquo;One statement. Can you bring it to zero?&rdquo;
               </p>
               <p className="text-xs text-[#9CA3AF] leading-relaxed">
-                Your money has a system. Let&rsquo;s see how you manage yours across a fictional
-                monthly control room.
+                Zero finance jargon required — sort 6 quick card slips, dodge sneaky auto-renewals,
+                and clear the bill to ₹0.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-left">
               <div className="rounded-xl bg-[#13141B] border border-white/15 p-3">
-                <div className="font-mono-hud text-[9px] text-[#9CA3AF]">AVAILABLE FUNDS</div>
+                <div className="font-mono-hud text-[9px] text-[#9CA3AF]">BANK CASH READY</div>
                 <div className="font-mono-hud text-base font-extrabold text-white tabular-nums">
                   {formatInr(simState.scenario.availableFunds)}
                 </div>
+                <div className="text-[9.5px] text-white/50 mt-0.5">Money in your account</div>
               </div>
               <div className="rounded-xl bg-[#13141B] border border-[#E5C158]/40 p-3">
-                <div className="font-mono-hud text-[9px] text-[#E5C158]">STATEMENT DUE</div>
+                <div className="font-mono-hud text-[9px] text-[#E5C158]">CARD BILL TO CLEAR</div>
                 <div className="font-mono-hud text-base font-extrabold text-[#E5C158] tabular-nums">
                   {formatInr(simState.scenario.initialStatementDue)}
                 </div>
+                <div className="text-[9.5px] text-white/50 mt-0.5">Goal: bring this to ₹0</div>
               </div>
             </div>
 
@@ -478,17 +649,52 @@ export function CredStatementZero({
             </button>
           </div>
 
-          {/* Glowing Gold Ledger Summary Card */}
-          <div className="rounded-xl bg-[#13141C] border border-[#E5C158]/35 px-3 py-2 space-y-1.5">
+          {/* Glowing Gold Ledger Summary Card with Beginner ? Explain Toggles */}
+          <div className="rounded-xl bg-[#13141C] border border-[#E5C158]/35 px-3 py-2 space-y-1.5 relative overflow-hidden">
+            {showZeroBurst && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: [0, 1, 1, 0], y: [-2, -10, -16] }}
+                transition={{ duration: 2.2 }}
+                className="pointer-events-none absolute inset-x-0 top-1 flex justify-center gap-3 text-[11px] font-mono-hud font-extrabold text-[#10B981]"
+              >
+                <span>✨ ₹0 CLEARED ✨</span>
+                <span>★ ZERO INTEREST ★</span>
+              </motion.div>
+            )}
             <div className="grid grid-cols-2 divide-x divide-white/10">
               <div className="pr-2">
-                <div className="font-mono-hud text-[9px] text-[#9CA3AF]">AVAILABLE FUNDS</div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono-hud text-[9px] text-[#9CA3AF]">AVAILABLE FUNDS</span>
+                  <button
+                    type="button"
+                    aria-label="Explain Available Funds"
+                    onClick={() =>
+                      setOpenExplainer((cur) => (cur === 'availableFunds' ? null : 'availableFunds'))
+                    }
+                    className="text-white/55 hover:text-[#E5C158] transition"
+                  >
+                    <HelpCircle className="w-3 h-3" />
+                  </button>
+                </div>
                 <div className="font-mono-hud text-base font-extrabold text-white tabular-nums">
                   {formatInr(metrics.remainingFunds)}
                 </div>
               </div>
               <div className="pl-3">
-                <div className="font-mono-hud text-[9px] text-[#E5C158]">STATEMENT DUE</div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono-hud text-[9px] text-[#E5C158]">STATEMENT DUE</span>
+                  <button
+                    type="button"
+                    aria-label="Explain Statement Due"
+                    onClick={() =>
+                      setOpenExplainer((cur) => (cur === 'statementDue' ? null : 'statementDue'))
+                    }
+                    className="text-[#E5C158]/70 hover:text-[#FCE89C] transition"
+                  >
+                    <HelpCircle className="w-3 h-3" />
+                  </button>
+                </div>
                 <div
                   className="font-mono-hud text-base font-extrabold tabular-nums transition-colors"
                   style={{ color: metrics.statementClearedZero ? '#10B981' : '#E5C158' }}
@@ -506,6 +712,33 @@ export function CredStatementZero({
                 }}
               />
             </div>
+
+            <AnimatePresence>
+              {openExplainer && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-1 rounded-lg bg-[#0A0B0F] border border-[#E5C158]/40 px-2.5 py-1.5 flex items-start justify-between gap-2 text-left">
+                    <p className="text-[10px] text-[#FCE89C] leading-snug">
+                      <strong className="font-mono-hud uppercase mr-1">
+                        {CRED_JARGON_EXPLAINERS[openExplainer].term}:
+                      </strong>
+                      {CRED_JARGON_EXPLAINERS[openExplainer].simple}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setOpenExplainer(null)}
+                      className="font-mono-hud text-[9px] text-white/60 shrink-0 underline"
+                    >
+                      OK
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </header>
       )}
@@ -627,6 +860,9 @@ export function CredStatementZero({
                       {formatInr(categoryTotals[bin.key])}
                     </span>
                   </div>
+                  <p className="text-[9.5px] text-white/45 leading-tight mt-0.5 truncate">
+                    {bin.beginnerTip}
+                  </p>
                 </button>
               );
             })}
@@ -711,6 +947,20 @@ export function CredStatementZero({
                         >
                           {bucket.deadlineLabel}
                         </span>
+                        {bucket.key === 'statement' && (
+                          <button
+                            type="button"
+                            aria-label="Explain Minimum Due vs Full Clear"
+                            onClick={() =>
+                              setOpenExplainer((cur) =>
+                                cur === 'minDueTrap' ? null : 'minDueTrap'
+                              )
+                            }
+                            className="text-[#E5C158]/75 hover:text-[#FCE89C]"
+                          >
+                            <HelpCircle className="w-3 h-3" />
+                          </button>
+                        )}
                       </div>
                       <p className="text-[10px] text-white/60 truncate">{bucket.hintText}</p>
                     </div>
@@ -832,6 +1082,66 @@ export function CredStatementZero({
         </main>
       )}
 
+      {/* LIVE CRED SPRITE QUOTE SHOWER DOCK (Phases 1 & 2) */}
+      {(phase === 'sort' || phase === 'allocate') && (
+        <aside className="relative z-20 mx-3 mb-2.5 rounded-2xl bg-gradient-to-r from-[#151722] via-[#12131B] to-[#17150F] border border-[#E5C158]/40 px-2.5 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.45)] flex items-center gap-2.5">
+          <motion.div
+            key={`${activeQuoteItem.emotion}-${activeQuoteItem.speaker}`}
+            initial={{ scale: 0.85, rotate: -6 }}
+            animate={{ scale: 1, rotate: [0, -3, 3, 0] }}
+            transition={{ duration: 0.45 }}
+            className="w-12 h-12 rounded-xl bg-[#0B0C10] border border-[#E5C158]/45 flex items-center justify-center shrink-0 p-1 shadow-inner"
+          >
+            <BrandSprite
+              slug="cred"
+              emotion={activeQuoteItem.emotion}
+              accentColor="#D4AF37"
+              alt={`CRED Mascot ${activeQuoteItem.emotion}`}
+              className="w-10 h-10"
+            />
+          </motion.div>
+
+          <div className="min-w-0 flex-1">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeQuoteItem.quote}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="font-mono-hud text-[8.5px] font-extrabold tracking-wider text-[#E5C158] truncate">
+                    {activeQuoteItem.speaker}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next CRED quote"
+                    onClick={() => {
+                      audioSynth.playClick('soft');
+                      setSpriteReaction(null);
+                      setQuoteIdx((i) => (i + 1) % CRED_SPRITE_QUOTES.length);
+                    }}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 font-mono-hud text-[8px] font-bold text-white/80 shrink-0"
+                  >
+                    <Shuffle className="w-2.5 h-2.5 text-[#E5C158]" />
+                    QUIP
+                  </button>
+                </div>
+                <p className="text-[11px] font-medium text-white leading-snug line-clamp-2 mt-0.5">
+                  {activeQuoteItem.quote}
+                </p>
+                {activeQuoteItem.beginnerNote && (
+                  <p className="text-[9.5px] text-[#9CA3AF] leading-tight mt-0.5 line-clamp-1">
+                    {activeQuoteItem.beginnerNote}
+                  </p>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </aside>
+      )}
+
       {/* PHASE 3: STATEMENT RECONCILED SHOWCASE -> PRESERVED SHARE CERTIFICATE */}
       {phase === 'reconciled' && (
         <motion.div
@@ -843,19 +1153,34 @@ export function CredStatementZero({
             CONTROL ROOM RECONCILIATION
           </div>
 
-          <div className="my-auto space-y-5 max-w-[330px] mx-auto">
+          <div className="my-auto space-y-4 max-w-[330px] mx-auto">
             <motion.div
               initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 280, damping: 20 }}
-              className="w-36 h-36 mx-auto rounded-3xl border border-[#10B981]/50 bg-gradient-to-br from-[#161922] to-[#0B0C10] shadow-[0_0_40px_rgba(16,185,129,0.22)] flex flex-col items-center justify-center"
+              className="flex items-center justify-center gap-3"
             >
-              <span className="font-mono-hud text-[9.5px] tracking-[0.18em] text-white/60">
-                NET STATEMENT DUE
-              </span>
-              <span className="font-display font-extrabold text-3xl text-white tabular-nums mt-1">
-                {formatInr(metrics.outstandingStatementBalance)}
-              </span>
+              <div className="w-32 h-32 rounded-3xl border border-[#10B981]/50 bg-gradient-to-br from-[#161922] to-[#0B0C10] shadow-[0_0_40px_rgba(16,185,129,0.22)] flex flex-col items-center justify-center">
+                <span className="font-mono-hud text-[9px] tracking-[0.18em] text-white/60">
+                  NET STATEMENT DUE
+                </span>
+                <span className="font-display font-extrabold text-2xl text-white tabular-nums mt-1">
+                  {formatInr(metrics.outstandingStatementBalance)}
+                </span>
+              </div>
+              <motion.div
+                animate={{ y: [0, -6, 0] }}
+                transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+                className="w-24 h-24 rounded-2xl border border-[#E5C158]/50 bg-[#12131A] p-2 flex items-center justify-center shadow-[0_0_24px_rgba(229,193,88,0.2)]"
+              >
+                <BrandSprite
+                  slug="cred"
+                  emotion={metrics.statementClearedZero ? 'hyped' : 'sprint'}
+                  accentColor="#D4AF37"
+                  alt="CRED Reconciled Mascot"
+                  className="w-20 h-20"
+                />
+              </motion.div>
             </motion.div>
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/50 font-mono-hud text-[10px] font-bold text-[#6EE7B7]">
