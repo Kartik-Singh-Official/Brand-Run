@@ -48,6 +48,10 @@ const NetflixGame = dynamic(
   () => import('./games/themes/NetflixGame').then((m) => m.NetflixGame),
   { ssr: false, loading: PhaseFallback }
 );
+const MinimalistIndexExperience = dynamic(
+  () => import('./games/MinimalistIndexExperience').then((m) => m.MinimalistIndexExperience),
+  { ssr: false, loading: PhaseFallback }
+);
 const VerdictPlaybook = dynamic(
   () => import('./VerdictPlaybook').then((m) => m.VerdictPlaybook),
   { ssr: false, loading: PhaseFallback }
@@ -61,7 +65,7 @@ const JudgeDrawer = dynamic(
   { ssr: false }
 );
 
-type ScreenPhase = 'lobby' | 'studio' | 'brief' | 'runner' | 'verdict';
+type ScreenPhase = 'lobby' | 'studio' | 'brief' | 'runner' | 'verdict' | 'minimalist-index';
 
 export interface RunMyBrandAppProps {
   initialBrand?: BrandDefinition | null;
@@ -89,7 +93,13 @@ export function RunMyBrandApp({
   refSource = 'direct',
 }: RunMyBrandAppProps) {
   const router = useRouter();
-  const [phase, setPhase] = useState<ScreenPhase>(initialBrand ? 'brief' : 'lobby');
+  const [phase, setPhase] = useState<ScreenPhase>(
+    initialBrand
+      ? initialBrand.slug === 'minimalist'
+        ? 'minimalist-index'
+        : 'brief'
+      : 'lobby'
+  );
   const [activeBrand, setActiveBrand] = useState<BrandDefinition | null>(initialBrand);
   const [challengeSeed, setChallengeSeed] = useState<number | undefined>(undefined);
   const [runNonce, setRunNonce] = useState(0);
@@ -241,7 +251,7 @@ export function RunMyBrandApp({
     voiceManager.resetDedupeSession();
     setActiveBrand(brand);
     setWallSummary(null);
-    setPhase('brief');
+    setPhase(brand.slug === 'minimalist' ? 'minimalist-index' : 'brief');
   };
 
   const handleSelectChallenger = async (item: ChallengerItem) => {
@@ -340,7 +350,7 @@ export function RunMyBrandApp({
 
   return (
     <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme}>
-      {phase !== 'runner' && phase !== 'lobby' && (
+      {phase !== 'runner' && phase !== 'lobby' && phase !== 'minimalist-index' && (
         <ConsoleHeader
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -397,6 +407,16 @@ export function RunMyBrandApp({
                 });
                 openBrandBrief(createdBrand);
               }}
+            />
+          )}
+
+          {phase === 'minimalist-index' && activeBrand && (
+            <MinimalistIndexExperience
+              brand={activeBrand}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              onExitToLobby={handleBackToLobby}
+              onTrackEvent={(payload) => trackEvent(payload)}
             />
           )}
 
