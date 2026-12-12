@@ -303,23 +303,25 @@ export function RunMyBrandApp({
   };
 
   return (
-    <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme}>
-      <ConsoleHeader
-        muted={muted}
-        onToggleMute={handleToggleMute}
-        masterVolume={masterVolume}
-        onChangeMasterVolume={handleChangeMasterVolume}
-        voiceEnabled={voiceEnabled}
-        onToggleVoice={handleToggleVoice}
-        voiceVolume={voiceVolume}
-        onChangeVoiceVolume={handleChangeVoiceVolume}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        onOpenStats={() => setJudgeOpen(true)}
-        onGoHome={handleBackToLobby}
-        rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}
-        isAudioLive={(!muted || voiceEnabled) && phase === 'runner'}
-      />
+    <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme} wide={phase === 'lobby'}>
+      {phase !== 'lobby' && (
+        <ConsoleHeader
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          masterVolume={masterVolume}
+          onChangeMasterVolume={handleChangeMasterVolume}
+          voiceEnabled={voiceEnabled}
+          onToggleVoice={handleToggleVoice}
+          voiceVolume={voiceVolume}
+          onChangeVoiceVolume={handleChangeVoiceVolume}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onOpenStats={() => setJudgeOpen(true)}
+          onGoHome={handleBackToLobby}
+          rightBadge={activeBrand ? activeBrand.romCode : undefined}
+          isAudioLive={(!muted || voiceEnabled) && phase === 'runner'}
+        />
+      )}
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -341,6 +343,17 @@ export function RunMyBrandApp({
               }}
               onSelectChallenger={handleSelectChallenger}
               onOpenStudio={() => setPhase('studio')}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              masterVolume={masterVolume}
+              onChangeMasterVolume={handleChangeMasterVolume}
+              voiceEnabled={voiceEnabled}
+              onToggleVoice={handleToggleVoice}
+              voiceVolume={voiceVolume}
+              onChangeVoiceVolume={handleChangeVoiceVolume}
+              theme={theme}
+              onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              onOpenStats={() => setJudgeOpen(true)}
             />
           )}
 
