@@ -414,6 +414,7 @@ export function RunMyBrandApp({
               musicEnabled={musicEnabled}
               onToggleMute={handleToggleMute}
               onToggleMusic={handleToggleMusic}
+              onQuitToHome={handleBackToLobby}
               onComplete={(results) =>
                 handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))
               }

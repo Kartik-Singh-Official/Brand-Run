@@ -32,6 +32,7 @@ export interface BulletTimeHUDProps {
   musicEnabled?: boolean;
   onToggleMute?: () => void;
   onToggleMusic?: () => void;
+  onQuitToHome?: () => void;
   onComplete: (results: GatePlayResult[]) => void;
 }
 
@@ -42,6 +43,7 @@ export function BulletTimeHUD({
   musicEnabled = true,
   onToggleMute,
   onToggleMusic,
+  onQuitToHome,
   onComplete,
 }: BulletTimeHUDProps) {
   const brandTheme = resolveBrandWorldTheme(brand.mascotSlug, brand.accentColor, brand.name);
@@ -714,17 +716,33 @@ export function BulletTimeHUD({
               GAME PAUSED · GATE 0{gateIndex + 1}/04
             </div>
             <div className="font-display font-extrabold text-xl">Catch Your Breath</div>
-            <button
-              type="button"
-              onClick={() => {
-                audioSynth.playClick();
-                setPaused(false);
-              }}
-              className="w-full rounded-xl py-2.5 font-mono-hud text-xs font-extrabold uppercase text-white border-[2px] border-[#111114] shadow-[0_3px_0_#111114] active:translate-y-0.5"
-              style={{ backgroundColor: brand.accentColor || 'var(--jam)' }}
-            >
-              RESUME RUN ▶
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  audioSynth.playClick();
+                  setPaused(false);
+                }}
+                className="w-full rounded-xl py-2.5 font-mono-hud text-xs font-extrabold uppercase text-white border-[2px] border-[#111114] shadow-[0_3px_0_#111114] active:translate-y-0.5 cursor-pointer"
+                style={{ backgroundColor: brand.accentColor || 'var(--jam)' }}
+              >
+                RESUME RUN ▶
+              </button>
+              {onQuitToHome && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioSynth.stopFootsteps();
+                    bgmManager.stop();
+                    voiceManager.stopAll();
+                    onQuitToHome();
+                  }}
+                  className="w-full rounded-xl py-2.5 font-mono-hud text-xs font-extrabold uppercase bg-white text-[#111114] border-[2px] border-[#111114] shadow-[0_3px_0_#111114] active:translate-y-0.5 hover:bg-[#EFEAE0] cursor-pointer"
+                >
+                  QUIT TO HOME ⌂
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
