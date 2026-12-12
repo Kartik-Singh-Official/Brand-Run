@@ -91,7 +91,13 @@ export function BrandBrief({
         <CrtScreen className="p-4 text-center space-y-2.5">
           <div className="flex items-center justify-between font-mono-hud text-[10px]">
             <span className="text-[var(--mint)] font-bold">● 3-SECOND BRIEF</span>
-            <span className="text-[#CBD5E1]">READY IN GATE 1</span>
+            <span className="text-[#CBD5E1]">
+              {brand.slug === 'nothing'
+                ? 'GLYPH CHASE · 2D MAZE'
+                : brand.slug === 'netflix'
+                  ? 'STREAMVERSE · 2D MAZE'
+                  : 'READY IN GATE 1'}
+            </span>
           </div>
 
           <div className="relative h-[132px] flex items-center justify-center">
@@ -118,7 +124,11 @@ export function BrandBrief({
             {brand.name}
           </h2>
           <p className="text-[11px] font-mono-hud text-[#9CA3AF]">
-            Outrun GENERIC AI SLOP across 4 zones · 6s per gate
+            {brand.slug === 'nothing'
+              ? 'Grab 4 Nothing ideologies before Samsung & Apple catch you'
+              : brand.slug === 'netflix'
+                ? 'Grab 4 Netflix ideologies before JioHotstar & Prime catch you'
+                : 'Outrun GENERIC AI SLOP across 4 zones · 6s per gate'}
           </p>
         </CrtScreen>
 
@@ -164,7 +174,9 @@ export function BrandBrief({
           </span>
         </HardwareButton>
         <p className="text-center font-mono-hud text-[10px] text-[var(--console-muted)]">
-          SWIPE, TAP LANE CARDS, OR PRESS ← ↑ → / A W D
+          {brand.slug === 'nothing' || brand.slug === 'netflix'
+            ? 'SWIPE MAZE, TAP D-PAD, OR PRESS ARROWS / WASD'
+            : 'SWIPE, TAP LANE CARDS, OR PRESS ← ↑ → / A W D'}
         </p>
       </div>
     </div>

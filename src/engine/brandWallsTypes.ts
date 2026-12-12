@@ -121,6 +121,13 @@ export interface WallRunSummary {
   wallHistory: WallPlayRecord[];
   missedDimension?: GateDimension;
   challengeSeed: number;
+  ideologiesCollected?: string[];
+  ideologiesMissed?: string[];
+  capturedBy?: string | null;
+  rarePersonalityWord?: string;
+  rarePersonalityMeaning?: string;
+  viralTagline?: string;
+  gameDurationSec?: number;
 }
 
 export interface WallVisualStyle {

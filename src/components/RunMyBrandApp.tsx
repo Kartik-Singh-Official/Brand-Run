@@ -40,6 +40,14 @@ const BulletTimeHUD = dynamic(
   () => import('./BulletTimeHUD').then((m) => m.BulletTimeHUD),
   { ssr: false, loading: PhaseFallback }
 );
+const NothingGame = dynamic(
+  () => import('./games/themes/NothingGame').then((m) => m.NothingGame),
+  { ssr: false, loading: PhaseFallback }
+);
+const NetflixGame = dynamic(
+  () => import('./games/themes/NetflixGame').then((m) => m.NetflixGame),
+  { ssr: false, loading: PhaseFallback }
+);
 const VerdictPlaybook = dynamic(
   () => import('./VerdictPlaybook').then((m) => m.VerdictPlaybook),
   { ssr: false, loading: PhaseFallback }
@@ -401,25 +409,81 @@ export function RunMyBrandApp({
             />
           )}
 
-          {phase === 'runner' && activeBrand && (
-            <BulletTimeHUD
-              key={`${activeBrand.slug}-${runNonce}`}
-              brand={activeBrand}
-              gates={
-                preparedGates.length > 0
-                  ? preparedGates
-                  : prepareRunGates(activeBrand.gates, activeBrand.questionBank)
-              }
-              muted={muted}
-              musicEnabled={musicEnabled}
-              onToggleMute={handleToggleMute}
-              onToggleMusic={handleToggleMusic}
-              onQuitToHome={handleBackToLobby}
-              onComplete={(results) =>
-                handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))
-              }
-            />
-          )}
+          {phase === 'runner' &&
+            activeBrand &&
+            (activeBrand.slug === 'nothing' ? (
+              <NothingGame
+                key={`maze-nothing-${runNonce}`}
+                brand={activeBrand}
+                muted={muted}
+                musicEnabled={musicEnabled}
+                onToggleMute={handleToggleMute}
+                onToggleMusic={handleToggleMusic}
+                onQuitToHome={handleBackToLobby}
+                onComplete={handleCompleteRun}
+                onIdeologyTelemetry={(ideologyId, count) =>
+                  trackEvent({
+                    eventType: 'ideology_collected',
+                    brandSlug: 'nothing',
+                    score: count,
+                    missedGate: ideologyId,
+                  })
+                }
+                onCaughtTelemetry={(rivalId, count) =>
+                  trackEvent({
+                    eventType: 'rival_caught',
+                    brandSlug: 'nothing',
+                    score: count,
+                    missedGate: rivalId,
+                  })
+                }
+              />
+            ) : activeBrand.slug === 'netflix' ? (
+              <NetflixGame
+                key={`maze-netflix-${runNonce}`}
+                brand={activeBrand}
+                muted={muted}
+                musicEnabled={musicEnabled}
+                onToggleMute={handleToggleMute}
+                onToggleMusic={handleToggleMusic}
+                onQuitToHome={handleBackToLobby}
+                onComplete={handleCompleteRun}
+                onIdeologyTelemetry={(ideologyId, count) =>
+                  trackEvent({
+                    eventType: 'ideology_collected',
+                    brandSlug: 'netflix',
+                    score: count,
+                    missedGate: ideologyId,
+                  })
+                }
+                onCaughtTelemetry={(rivalId, count) =>
+                  trackEvent({
+                    eventType: 'rival_caught',
+                    brandSlug: 'netflix',
+                    score: count,
+                    missedGate: rivalId,
+                  })
+                }
+              />
+            ) : (
+              <BulletTimeHUD
+                key={`${activeBrand.slug}-${runNonce}`}
+                brand={activeBrand}
+                gates={
+                  preparedGates.length > 0
+                    ? preparedGates
+                    : prepareRunGates(activeBrand.gates, activeBrand.questionBank)
+                }
+                muted={muted}
+                musicEnabled={musicEnabled}
+                onToggleMute={handleToggleMute}
+                onToggleMusic={handleToggleMusic}
+                onQuitToHome={handleBackToLobby}
+                onComplete={(results) =>
+                  handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))
+                }
+              />
+            ))}
 
           {phase === 'verdict' && activeBrand && wallSummary && (
             <div className="px-3.5 py-4 space-y-4 pb-10">

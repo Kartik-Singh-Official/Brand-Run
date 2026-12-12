@@ -64,9 +64,22 @@ export function getFounderDiagnosis(
     personaLine = `Only 1 gate held. Panic discounts and bland corporate phrases drowned out ${brand.name}'s personality.`;
   }
 
+  if (summary.rarePersonalityWord) {
+    percentileBadge = summary.rarePersonalityWord;
+    if (summary.rarePersonalityMeaning) {
+      personaTitle = `${summary.rarePersonalityWord} — ${summary.rarePersonalityMeaning}`;
+    }
+  }
+  if (summary.viralTagline) {
+    personaLine = summary.viralTagline;
+  }
+
   const tagHandle = brand.handle.startsWith('@') ? brand.handle : `@${brand.handle}`;
   const urlPart = challengeUrl ? `\n\nThink your team survives 25s? Beat my run: ${challengeUrl}` : '';
-  const shareCaption = `Just ran ${brand.name} through the 25-sec Brand Run gauntlet: ${s4}/4 gates (${brainMatchPct}% Brain Match · ${summary.identity}) without letting AI slop win.${urlPart}\n\nBuilt on @jammie.ai ${tagHandle}`;
+  const lexiconLine = summary.rarePersonalityWord
+    ? `Personality: ${summary.rarePersonalityWord}${summary.rarePersonalityMeaning ? ` (${summary.rarePersonalityMeaning})` : ''}\n`
+    : '';
+  const shareCaption = `Just ran ${brand.name} in 25s: ${s4}/4 (${brainMatchPct}% Brain Match · ${summary.identity}).\n"${personaLine}"\n${lexiconLine}${urlPart}\n\nBuilt on @jammie.ai ${tagHandle}`;
 
   return {
     brainMatchPct,

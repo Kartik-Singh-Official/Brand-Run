@@ -5,6 +5,8 @@ const VALID_EVENTS = new Set([
   'landing_visit',
   'run_started',
   'run_completed',
+  'ideology_collected',
+  'rival_caught',
   'card_saved',
   'custom_brand_created',
   'referral_visit',
