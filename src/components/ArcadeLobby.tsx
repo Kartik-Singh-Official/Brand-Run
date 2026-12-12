@@ -35,7 +35,7 @@ function MiniTrackPreview() {
     const start = performance.now();
 
     const render = (now: number) => {
-      const t = (now - start) / 1000;
+      const t = Math.max(0, (now - start) / 1000);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth || 340;
       const h = 76;
@@ -50,7 +50,7 @@ function MiniTrackPreview() {
       ctx.clearRect(0, 0, w, h);
 
       const heroIdx = Math.floor(t / 2.2) % ATTRACT_MASCOTS.length;
-      const activeHero = ATTRACT_MASCOTS[heroIdx];
+      const activeHero = ATTRACT_MASCOTS[heroIdx] ?? ATTRACT_MASCOTS[0];
 
       // Subtle track stripes
       ctx.fillStyle = '#0B0B0F';

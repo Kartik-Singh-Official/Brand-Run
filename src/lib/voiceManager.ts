@@ -92,20 +92,33 @@ class CoquiVoiceManager {
     const markUnlocked = () => {
       this.unlocked = true;
       unlockAudio();
+      const ctx = context();
+      if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+        void ctx.resume().catch(() => undefined);
+      }
       this.preloadEssential();
     };
 
     window.addEventListener('pointerdown', markUnlocked, { once: true, passive: true });
+    window.addEventListener('touchstart', markUnlocked, { once: true, passive: true });
     window.addEventListener('keydown', markUnlocked, { once: true, passive: true });
   }
 
+  /** Attaches passive first-gesture unlock listeners without bypassing autoplay before user interaction. */
+  bindAutoUnlock(): void {
+    this.ensureInit();
+    if (typeof window === 'undefined') return;
+    unlockAudio();
+  }
+
+  /** Must be called synchronously inside or after a user gesture. */
   unlock(): void {
     this.ensureInit();
     if (typeof window === 'undefined') return;
     this.unlocked = true;
     unlockAudio();
     const ctx = context();
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
       void ctx.resume().catch(() => undefined);
     }
     this.preloadEssential();
@@ -318,7 +331,7 @@ class CoquiVoiceManager {
   private playWebAudioBuffer(buffer: AudioBuffer, gainLevel: number): void {
     try {
       const ctx = context();
-      if (ctx.state === 'suspended') {
+      if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
         void ctx.resume().catch(() => undefined);
       }
       const source = ctx.createBufferSource();

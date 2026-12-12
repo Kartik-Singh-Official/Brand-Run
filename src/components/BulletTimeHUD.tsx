@@ -190,7 +190,7 @@ export function BulletTimeHUD({
       const started = performance.now();
       let raf = 0;
       const tick = (now: number) => {
-        const elapsed = (now - started) / 1000;
+        const elapsed = Math.max(0, (now - started) / 1000);
         const remaining = Math.max(0, BULLET_TIME_SEC - elapsed);
         setTimeLeft(remaining);
         setGateProgress(Math.min(1, elapsed / BULLET_TIME_SEC));

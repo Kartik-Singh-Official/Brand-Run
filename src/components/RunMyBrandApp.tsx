@@ -163,7 +163,7 @@ export function RunMyBrandApp({
     setVoiceVolume(voiceManager.getVoiceVolume());
     voiceManager.syncMasterVolume(initialVol);
     audioSynth.unlock();
-    voiceManager.unlock();
+    voiceManager.bindAutoUnlock();
   }, []);
 
   // Sync browser chrome theme-color meta tag with Light / Midnight Console
