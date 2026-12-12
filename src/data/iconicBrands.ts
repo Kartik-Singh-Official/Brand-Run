@@ -19,7 +19,7 @@ export interface BrandGate {
 }
 
 export interface PreparedGate extends Omit<BrandGate, 'options'> {
-  // Shuffled per run across LEFT (0), CENTER (1), RIGHT (2)
+  // Mapped across LEFT (0), CENTER (1), RIGHT (2)
   options: [GateOptionSeed, GateOptionSeed, GateOptionSeed];
   correctLane: LaneIndex;
 }
@@ -40,6 +40,7 @@ export interface BrandDefinition {
   accentColor: string;
   brief: BrandBrief;
   gates: [BrandGate, BrandGate, BrandGate, BrandGate];
+  questionBank?: BrandGate[];
   isCustom?: boolean;
   storeUrl?: string;
   perkCode?: string;
@@ -72,6 +73,591 @@ export const SLOT7_ARCHETYPES: Array<{
   { slug: 'tech-device', label: 'Tech Device', defaultColor: '#06B6D4' },
 ];
 
+type RawBankEntry = {
+  id: string;
+  dimension: GateDimension;
+  dimensionLabel: string;
+  crisis: string;
+  founderTip: string;
+  left: string;
+  center: string;
+  right: string;
+  correctLane: LaneIndex;
+};
+
+function buildBankGates(entries: RawBankEntry[]): BrandGate[] {
+  return entries.map((e) => ({
+    id: e.id,
+    dimension: e.dimension,
+    dimensionLabel: e.dimensionLabel,
+    crisis: e.crisis,
+    founderTip: e.founderTip,
+    options: [
+      {
+        id: `${e.id.toLowerCase()}-l`,
+        label: e.left,
+        kind: e.correctLane === 0 ? 'correct' : 'trap',
+      },
+      {
+        id: `${e.id.toLowerCase()}-c`,
+        label: e.center,
+        kind: e.correctLane === 1 ? 'correct' : 'fail',
+      },
+      {
+        id: `${e.id.toLowerCase()}-r`,
+        label: e.right,
+        kind: e.correctLane === 2 ? 'correct' : e.correctLane === 0 ? 'fail' : 'trap',
+      },
+    ],
+  }));
+}
+
+const NOTHING_BANK = buildBankGates([
+  {
+    id: 'N1',
+    dimension: 'buyer',
+    dimensionLabel: 'Identity',
+    crisis: 'Every phone looks the same. How do you stand out?',
+    founderTip: 'Never hide the signature hardware truth buyers spot across a room.',
+    left: 'Add a gold case',
+    center: 'Make it transparent + LEDs',
+    right: 'Copy the iPhone',
+    correctLane: 1,
+  },
+  {
+    id: 'N2',
+    dimension: 'brief',
+    dimensionLabel: 'Founder Voice',
+    crisis: 'Fans ask why Carl Pei is hyping India. His move?',
+    founderTip: 'Unfiltered founder candor builds deeper trust than dry PR charts.',
+    left: 'Say "Sell more phones, bhai"',
+    center: 'Post a Q4 sales chart',
+    right: 'Ignore Indian replies',
+    correctLane: 0,
+  },
+  {
+    id: 'N3',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Product Hook',
+    crisis: 'How do you get reviewers to film the back?',
+    founderTip: 'Build talkability directly into the product instead of begging for coverage.',
+    left: 'Print a bigger logo',
+    center: 'Pack free stickers',
+    right: 'Add glowing Glyph lights',
+    correctLane: 2,
+  },
+  {
+    id: 'N4',
+    dimension: 'rival',
+    dimensionLabel: 'Campaign Edge',
+    crisis: 'Who should lead the Phone (2a) India campaign?',
+    founderTip: 'Pick kinetic cultural icons over stiff suits or generic models.',
+    left: 'Ranveer Singh',
+    center: 'A corporate CEO',
+    right: 'Stock-photo models',
+    correctLane: 0,
+  },
+  {
+    id: 'N5',
+    dimension: 'brief',
+    dimensionLabel: 'Zero-TV Launch',
+    crisis: 'You have zero TV budget for Ear (1). Your move?',
+    founderTip: 'Earn credibility through trusted tech voices before buying billboards.',
+    left: 'Buy newspaper ads',
+    center: 'Seed to tech YouTubers',
+    right: 'Run a 50% off sale',
+    correctLane: 1,
+  },
+  {
+    id: 'N6',
+    dimension: 'rival',
+    dimensionLabel: 'Hype Demand',
+    crisis: 'How do you build a 200K Flipkart waitlist?',
+    founderTip: 'Cult hardware wins with scarcity and status, never panic discounts.',
+    left: 'Bundle cheap earphones',
+    center: 'Slash Day-1 prices',
+    right: 'Drop invite-only passes',
+    correctLane: 2,
+  },
+  {
+    id: 'N7',
+    dimension: 'buyer',
+    dimensionLabel: 'Community Signal',
+    crisis: 'Your first store opens. What proves real hype?',
+    founderTip: 'Earned streetside demand beats staged press events every time.',
+    left: 'Police-managed crowds',
+    center: 'A quiet press brunch',
+    right: 'A digital PDF catalog',
+    correctLane: 0,
+  },
+  {
+    id: 'N8',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Brand Ethos',
+    crisis: "What is Nothing's core hardware rule?",
+    founderTip: 'Exposing real engineering beats polishing safe beige shells.',
+    left: 'Hide every wire',
+    center: 'Show the tech inside',
+    right: 'Copy trending designs',
+    correctLane: 1,
+  },
+]);
+
+const CRED_BANK = buildBankGates([
+  {
+    id: 'C1',
+    dimension: 'buyer',
+    dimensionLabel: 'Culture Shock',
+    crisis: 'Calm Rahul Dravid joins your IPL ad. What does he do?',
+    founderTip: 'Contrast calm icons against unhinged comedy to own prime-time recall.',
+    left: 'Explain credit scores',
+    center: 'Yell "Indiranagar ka Gunda!"',
+    right: 'Wear a neat bank suit',
+    correctLane: 1,
+  },
+  {
+    id: 'C2',
+    dimension: 'brief',
+    dimensionLabel: 'Talent Direction',
+    crisis: "90s icons Madhuri and Govinda join IPL. What's the script?",
+    founderTip: 'Let legends poke fun at themselves rather than singing generic bank jingles.',
+    left: 'Funny ego auditions',
+    center: 'Serious money advice',
+    right: 'A standard bank jingle',
+    correctLane: 0,
+  },
+  {
+    id: 'C3',
+    dimension: 'brief',
+    dimensionLabel: 'Casting Edge',
+    crisis: "Olympic hero Neeraj Chopra is on set. What's his role?",
+    founderTip: 'Give champions unexpected comedic range instead of stiff trophy poses.',
+    left: 'Hold a card silently',
+    center: 'Read app terms aloud',
+    right: 'Play wild comic roles',
+    correctLane: 2,
+  },
+  {
+    id: 'C4',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Writers Room',
+    crisis: "Who writes CRED's most viral IPL ads?",
+    founderTip: 'Internet-native comics write sharper human truth than corporate agency templates.',
+    left: 'Comedians like Tanmay',
+    center: 'Strict bank lawyers',
+    right: 'Traditional ad agencies',
+    correctLane: 0,
+  },
+  {
+    id: 'C5',
+    dimension: 'buyer',
+    dimensionLabel: 'Nostalgia Hook',
+    crisis: 'How do you hook 90s kids during IPL?',
+    founderTip: 'Subvert beloved childhood nostalgia instead of shouting fintech rates.',
+    left: 'Show interest charts',
+    center: 'Parody classic 90s ads',
+    right: 'Copy rival fintech ads',
+    correctLane: 1,
+  },
+  {
+    id: 'C6',
+    dimension: 'rival',
+    dimensionLabel: 'Ad Structure',
+    crisis: 'Where should the CRED app appear in the ad?',
+    founderTip: 'Earn viewer laughter first; land the product right at the final beat.',
+    left: 'The first 40 seconds',
+    center: 'A giant QR overlay',
+    right: 'The final punchline',
+    correctLane: 2,
+  },
+  {
+    id: 'C7',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Feature Gag',
+    crisis: 'How do you show fingerprint UPI the CRED way?',
+    founderTip: 'Turn dry payment features into unforgettable absurd theater.',
+    left: 'A finger-necklace gag',
+    center: 'A security lecture',
+    right: 'A cashback jingle',
+    correctLane: 0,
+  },
+  {
+    id: 'C8',
+    dimension: 'rival',
+    dimensionLabel: 'Visual Absurdity',
+    crisis: 'How do you pitch face-scan UPI at a café?',
+    founderTip: 'Visual surrealism cuts through noisy cashback clones.',
+    left: 'Film a 5-step tutorial',
+    center: 'Have her remove her face',
+    right: 'Show a flat QR stand',
+    correctLane: 1,
+  },
+]);
+
+const RAPIDO_BANK = buildBankGates([
+  {
+    id: 'R1',
+    dimension: 'brief',
+    dimensionLabel: 'Star Casting',
+    crisis: 'Who leads your "Smart Ho, Toh Rapido" campaign?',
+    founderTip: 'Pair high-energy pan-India charisma with everyday street utility.',
+    left: 'A corporate voiceover',
+    center: 'Ranveer & Allu Arjun',
+    right: 'Stock commuter photos',
+    correctLane: 1,
+  },
+  {
+    id: 'R2',
+    dimension: 'buyer',
+    dimensionLabel: 'Speed Guarantee',
+    crisis: 'Riders hate long auto waits. What is your promise?',
+    founderTip: 'Back up speed claims with concrete accountability commuters trust.',
+    left: '5 mins or 50 coins',
+    center: 'Patient traffic waits',
+    right: 'Day-before booking',
+    correctLane: 0,
+  },
+  {
+    id: 'R3',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Social Voice',
+    crisis: "Who stars in Rapido's viral Instagram Reels?",
+    founderTip: 'Beloved relatable characters beat corporate spokespeople in social feeds.',
+    left: 'A stiff spokesperson',
+    center: 'Static fare tables',
+    right: '"Driver Uncle"',
+    correctLane: 2,
+  },
+  {
+    id: 'R4',
+    dimension: 'buyer',
+    dimensionLabel: 'Hook Angle',
+    crisis: "Your first video ad shows bike speed. What's the hook?",
+    founderTip: 'Sell the emotional win waiting at the destination, never engine brochures.',
+    left: 'Reach your crush fast',
+    center: 'Read bike engine specs',
+    right: 'Show a plain route map',
+    correctLane: 0,
+  },
+  {
+    id: 'R5',
+    dimension: 'brief',
+    dimensionLabel: 'India Scale',
+    crisis: 'How do you roll out "5 Nahi Toh 50" across India?',
+    founderTip: 'Hyper-local mother tongue storytelling wins Tier-1 and Tier-2 streets alike.',
+    left: 'Run English-only ads',
+    center: 'Shoot regional-language ads',
+    right: 'Post a silent banner',
+    correctLane: 1,
+  },
+  {
+    id: 'R6',
+    dimension: 'rival',
+    dimensionLabel: 'Daily Pain',
+    crisis: 'Which everyday auto pain should your ads hit first?',
+    founderTip: 'Attack the single daily frustration riders complain about most.',
+    left: 'Soft leather seats',
+    center: 'Luxury mall parking',
+    right: 'Fare haggling & waits',
+    correctLane: 2,
+  },
+  {
+    id: 'R7',
+    dimension: 'rival',
+    dimensionLabel: 'Trial Habit',
+    crisis: 'How do you hook new riders during IPL?',
+    founderTip: 'Remove all trial friction with a crisp zero-risk first ride hook.',
+    left: 'Run "First Ride Free"',
+    center: 'Pause all IPL ads',
+    right: 'Share company history',
+    correctLane: 0,
+  },
+  {
+    id: 'R8',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Purpose Action',
+    crisis: "How do you spotlight women on Women's Day?",
+    founderTip: 'Real livelihood empowerment beats disposable pink social graphics.',
+    left: 'Post a pink greeting',
+    center: 'Launch the "Shakti" drive',
+    right: 'Offer 5% off for an hour',
+    correctLane: 1,
+  },
+]);
+
+const ZOMATO_BANK = buildBankGates([
+  {
+    id: 'Z1',
+    dimension: 'rival',
+    dimensionLabel: 'Billboard Banter',
+    crisis: 'Blinkit puts up: "Doodh mangoge, doodh denge." Your reply?',
+    founderTip: 'Turn outdoor media into two-way street banter people photograph and share.',
+    left: '"Get 10% off food."',
+    center: '"Kheer mangoge, kheer denge."',
+    right: '"20+ restaurants live."',
+    correctLane: 1,
+  },
+  {
+    id: 'Z2',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Push Notification',
+    crisis: 'Which Friday night push alert sounds like Zomato?',
+    founderTip: 'Text buyers like a cheeky hungry friend, never a promo robot.',
+    left: '"Friday wants pizza."',
+    center: '"Browse dinner offers."',
+    right: '"App v4.2 is live."',
+    correctLane: 0,
+  },
+  {
+    id: 'Z3',
+    dimension: 'buyer',
+    dimensionLabel: 'Traffic OOH',
+    crisis: 'What goes on your red billboard in heavy traffic?',
+    founderTip: 'Drivers only catch four bold relatable words in bumper-to-bumper chaos.',
+    left: 'Tiny menu prices',
+    center: 'Terms and conditions',
+    right: '"Biryani > Boyfriend"',
+    correctLane: 2,
+  },
+  {
+    id: 'Z4',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Pattern Break',
+    crisis: 'How did Zomato shock Indian Twitter in one tweet?',
+    founderTip: 'Human honesty breaks timelines when everyone else yells discounts.',
+    left: 'Said "eat ghar ka khana"',
+    center: 'Posted an investor deck',
+    right: 'Deleted its account',
+    correctLane: 0,
+  },
+  {
+    id: 'Z5',
+    dimension: 'brief',
+    dimensionLabel: 'Moment Speed',
+    crisis: 'Happy rider Sonu goes viral. What is your move?',
+    founderTip: 'Lean into wholesome community moments faster than PR approvals allow.',
+    left: 'Ignore the trend',
+    center: 'Make him your profile pic',
+    right: 'Send a formal email',
+    correctLane: 1,
+  },
+  {
+    id: 'Z6',
+    dimension: 'brief',
+    dimensionLabel: 'Match-Night Pulse',
+    crisis: 'A big cricket match starts tonight. What do you post?',
+    founderTip: 'Real-time cultural wit rides live eyeballs that delayed graphics miss.',
+    left: 'Wait two weeks',
+    center: 'Share a plain graphic',
+    right: 'Drop an instant food meme',
+    correctLane: 2,
+  },
+  {
+    id: 'Z7',
+    dimension: 'buyer',
+    dimensionLabel: 'Habit Ritual',
+    crisis: "What is the best Mother's Day campaign move?",
+    founderTip: 'Anchor emotional holidays in an effortless product action.',
+    left: 'Launch #OrderForMom',
+    center: 'Share recipe cards',
+    right: 'Send a generic SMS',
+    correctLane: 0,
+  },
+  {
+    id: 'Z8',
+    dimension: 'rival',
+    dimensionLabel: 'Cultural Stance',
+    crisis: 'Which billboard sparks real social conversation?',
+    founderTip: 'Take a witty cultural stance about daily life, not beige slogans.',
+    left: 'A plain beige board',
+    center: '"Cooking is a Choice"',
+    right: 'A QR code with no text',
+    correctLane: 1,
+  },
+]);
+
+const MINIMALIST_BANK = buildBankGates([
+  {
+    id: 'M1',
+    dimension: 'buyer',
+    dimensionLabel: 'Pack Honesty',
+    crisis: 'What do you print on the front of the bottle?',
+    founderTip: 'Lead with transparent molecule science instead of fairytale beauty claims.',
+    left: '"Magic Glow Cream"',
+    center: '"Niacinamide 10%"',
+    right: "A movie star's face",
+    correctLane: 1,
+  },
+  {
+    id: 'M2',
+    dimension: 'brief',
+    dimensionLabel: 'Feed Strategy',
+    crisis: "What should Minimalist's Instagram feel like?",
+    founderTip: 'Teach customers why formulas work so trust compounds every post.',
+    left: 'A chemistry class',
+    center: 'Red-carpet clips',
+    right: '50% off sale banners',
+    correctLane: 0,
+  },
+  {
+    id: 'M3',
+    dimension: 'brief',
+    dimensionLabel: 'Launch Education',
+    crisis: 'How do you tease a new Vitamin C serum?',
+    founderTip: 'Demystify stability and concentration instead of generic hype countdowns.',
+    left: 'A blurry celeb teaser',
+    center: 'An empty countdown',
+    right: 'Ingredient spotlight lessons',
+    correctLane: 2,
+  },
+  {
+    id: 'M4',
+    dimension: 'rival',
+    dimensionLabel: 'Trust Discipline',
+    crisis: 'An agency pitches an A-list movie star. Your call?',
+    founderTip: 'Clinical integrity collapses the moment paid fluff replaces proof.',
+    left: 'Say no—let formulas win',
+    center: 'Put them on the bottle',
+    right: 'Hide the clinical data',
+    correctLane: 0,
+  },
+  {
+    id: 'M5',
+    dimension: 'buyer',
+    dimensionLabel: 'Day-1 Launch',
+    crisis: 'Zero ad budget on Day 1. How do you sell out?',
+    founderTip: 'Transparent lab evidence spreads organically among ingredient-literate buyers.',
+    left: 'Spam celeb comments',
+    center: 'Share honest lab proof',
+    right: 'Promise overnight glow',
+    correctLane: 1,
+  },
+  {
+    id: 'M6',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Category Mythbusting',
+    crisis: 'Rivals yell "100% Chemical-Free!" How do you reply?',
+    founderTip: 'Reframe fear-mongering noise with calm, verifiable formulation truth.',
+    left: 'Copy their slogan',
+    center: 'Hide chemical names',
+    right: 'Lead with real science',
+    correctLane: 2,
+  },
+  {
+    id: 'M7',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Brand Positioning',
+    crisis: 'Which tagline defines Minimalist best?',
+    founderTip: 'Own clinical clarity cleanly without hollow luxury filler adjectives.',
+    left: 'Clean. Clinical. Honest.',
+    center: 'Glamorous Secret Glow',
+    right: 'Biggest Daily Discounts',
+    correctLane: 0,
+  },
+  {
+    id: 'M8',
+    dimension: 'rival',
+    dimensionLabel: 'Retention Engine',
+    crisis: 'How did Minimalist reach 60% repeat buyers?',
+    founderTip: 'Informed customers stay loyal long after discount hunters churn.',
+    left: 'Weekly flash sales',
+    center: 'Educated word of mouth',
+    right: 'Flashy gift boxes',
+    correctLane: 1,
+  },
+]);
+
+const NETFLIX_BANK = buildBankGates([
+  {
+    id: 'NF1',
+    dimension: 'buyer',
+    dimensionLabel: 'Experiential Stunt',
+    crisis: 'How do you promote Stranger Things S4 in Mumbai?',
+    founderTip: 'Pull fictional worlds onto iconic landmarks people film for free.',
+    left: 'Hand out station flyers',
+    center: 'Open a Gateway of India rift',
+    right: 'Rent a plain date board',
+    correctLane: 1,
+  },
+  {
+    id: 'NF2',
+    dimension: 'rival',
+    dimensionLabel: 'Release Spectacle',
+    crisis: "How do you reveal Heeramandi's release date?",
+    founderTip: 'Turn premieres into citywide events, never quiet email reminders.',
+    left: 'A 1,000-drone sky show',
+    center: 'A plain email blast',
+    right: 'A 10-second logo clip',
+    correctLane: 0,
+  },
+  {
+    id: 'NF3',
+    dimension: 'rival',
+    dimensionLabel: 'Brand Banter',
+    crisis: 'Swiggy puts "Order now" by Killer Soup. Your move?',
+    founderTip: 'Co-star in witty cross-brand banter rather than guarding trademarks.',
+    left: 'Ask them to remove it',
+    center: 'Ignore the billboard',
+    right: 'Join the viral banter',
+    correctLane: 2,
+  },
+  {
+    id: 'NF4',
+    dimension: 'brief',
+    dimensionLabel: 'Comment Baits',
+    crisis: 'How do you spark Squid Game comments on Instagram?',
+    founderTip: 'Ask playful friend-group debates instead of announcing 4K specs.',
+    left: 'Ask "Who\'s out first?"',
+    center: 'Post "Now in 4K."',
+    right: 'Turn off comments',
+    correctLane: 0,
+  },
+  {
+    id: 'NF5',
+    dimension: 'buyer',
+    dimensionLabel: 'Glocal Twist',
+    crisis: 'How do you give Squid Game an Indian twist?',
+    founderTip: 'Translate global shows through unmistakable local street habits.',
+    left: 'Use bigger subtitles',
+    center: 'Use Indian traffic lights',
+    right: 'Share only US trailers',
+    correctLane: 1,
+  },
+  {
+    id: 'NF6',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Cricket Timing',
+    crisis: 'India vs. Pakistan fever hits. What do you post?',
+    founderTip: 'Tie show characters directly to live national sports tension.',
+    left: 'Stay silent all day',
+    center: 'Post "Best of luck!"',
+    right: 'Drop a Money Heist meme',
+    correctLane: 2,
+  },
+  {
+    id: 'NF7',
+    dimension: 'ai_slop',
+    dimensionLabel: 'Meme Reflex',
+    crisis: 'A random meme like "Binod" explodes. Your move?',
+    founderTip: 'Cultural relevance expires fast; join today or miss it forever.',
+    left: 'Drop Binod memes fast',
+    center: 'Wait a month for approval',
+    right: 'Post serious trailers only',
+    correctLane: 0,
+  },
+  {
+    id: 'NF8',
+    dimension: 'brief',
+    dimensionLabel: 'Shorts Remix',
+    crisis: 'How do you make global shows click on Shorts?',
+    founderTip: 'Remix international hits with local audio rhythm fans already love.',
+    left: 'Upload raw TV clips',
+    center: 'Remix with Bollywood songs',
+    right: 'Post formal critic reviews',
+    correctLane: 1,
+  },
+]);
+
 export const ICONIC_BRANDS: BrandDefinition[] = [
   {
     slug: 'nothing' satisfies IconicBrandSlug,
@@ -86,56 +672,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Cult minimalism',
       enemy: 'Spec-sheet clones',
     },
-    gates: [
-      {
-        id: 'N1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Consultant says ditch the transparent back to look "corporate."',
-        founderTip: 'Never erase the signature visual people spot across a room.',
-        options: [
-          { id: 'n1-fail', label: 'Paint it grey', kind: 'fail' },
-          { id: 'n1-ok', label: 'Keep Glyph transparent', kind: 'correct' },
-          { id: 'n1-trap', label: 'Drop beige cases', kind: 'trap' },
-        ],
-      },
-      {
-        id: 'N2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: 'YouTuber ignores your brief and just reads RAM specs.',
-        founderTip: 'Raw founder honesty beats bloated spec sheets every time.',
-        options: [
-          { id: 'n2-ok', label: 'Carl Pei roasts specs', kind: 'correct' },
-          { id: 'n2-trap', label: 'Send 14-page PDF', kind: 'trap' },
-          { id: 'n2-fail', label: 'Fake "Pro Max Ultra"', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'N3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'ChatGPT ad draft: "Empowering your seamless next-gen synergy."',
-        founderTip: 'Words like "seamless" scream AI slop and kill your voice.',
-        options: [
-          { id: 'n3-fail', label: 'Add rocket emojis', kind: 'fail' },
-          { id: 'n3-trap', label: 'Swap to "ecosystem"', kind: 'trap' },
-          { id: 'n3-ok', label: '"Pure instinct. Zero clutter."', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'N4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: 'Rival drops a ₹7,000 festive discount on launch day.',
-        founderTip: 'Cult brands win with scarcity, never panic discount wars.',
-        options: [
-          { id: 'n4-fail', label: 'Slash price ₹8,000', kind: 'fail' },
-          { id: 'n4-ok', label: 'Limited community drop', kind: 'correct' },
-          { id: 'n4-trap', label: 'Post spec charts', kind: 'trap' },
-        ],
-      },
-    ],
+    gates: NOTHING_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: NOTHING_BANK,
   },
   {
     slug: 'cred' satisfies IconicBrandSlug,
@@ -150,56 +688,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Deadpan luxury wit',
       enemy: 'Loud cashback spam',
     },
-    gates: [
-      {
-        id: 'C1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Intern begs to drop the 750+ score wall for everyone.',
-        founderTip: "Saying who you're not for makes real buyers proud to belong.",
-        options: [
-          { id: 'c1-ok', label: 'Keep 750+ velvet rope', kind: 'correct' },
-          { id: 'c1-fail', label: 'Open for 7 days', kind: 'fail' },
-          { id: 'c1-trap', label: 'Launch "CRED Lite"', kind: 'trap' },
-        ],
-      },
-      {
-        id: 'C2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: 'Agency pitches a screaming influencer waving fake ₹500 notes.',
-        founderTip: 'Off-brand viral reach attracts wrong users and cheapens trust.',
-        options: [
-          { id: 'c2-fail', label: 'Approve loud hype', kind: 'fail' },
-          { id: 'c2-trap', label: 'Make him whisper', kind: 'trap' },
-          { id: 'c2-ok', label: 'Deadpan Gambhir spoof', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'C3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'AI push draft: "Unlock exciting financial rewards and savings!"',
-        founderTip: "If a rival's logo fits your copy, trash the draft.",
-        options: [
-          { id: 'c3-ok', label: '"Good taste pays on time."', kind: 'correct' },
-          { id: 'c3-trap', label: 'Ship safe bank copy', kind: 'trap' },
-          { id: 'c3-fail', label: 'Add "FREE COINS!!"', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'C4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: 'Rival gives ₹100 cashback; X calls CRED coins "monopoly money."',
-        founderTip: 'Self-aware brands turn internet jokes into social currency.',
-        options: [
-          { id: 'c4-fail', label: 'Offer ₹150 cashback', kind: 'fail' },
-          { id: 'c4-trap', label: 'Post angry thread', kind: 'trap' },
-          { id: 'c4-ok', label: 'Meme absurd luxury drops', kind: 'correct' },
-        ],
-      },
-    ],
+    gates: CRED_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: CRED_BANK,
   },
   {
     slug: 'rapido' satisfies IconicBrandSlug,
@@ -214,56 +704,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Street-smart traffic wit',
       enemy: 'Surge-pricing arrogance',
     },
-    gates: [
-      {
-        id: 'R1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Consultant says rebrand yellow helmets to "Urban Mobility Luxury."',
-        founderTip: 'Never dress an everyday speed hero in fake luxury.',
-        options: [
-          { id: 'r1-trap', label: 'Test in South Delhi', kind: 'trap' },
-          { id: 'r1-ok', label: 'Stay yellow & fast', kind: 'correct' },
-          { id: 'r1-fail', label: 'Double bike fares', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'R2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: 'Creator skips your rain-traffic brief and films a random dance.',
-        founderTip: 'Put your product inside the exact pain point buyers feel daily.',
-        options: [
-          { id: 'r2-ok', label: 'Zip past 45-min jam', kind: 'correct' },
-          { id: 'r2-trap', label: 'Add coupon sticker', kind: 'trap' },
-          { id: 'r2-fail', label: 'Boost dance ₹5L', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'R3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'AI billboard draft: "Empowering holistic last-mile commuting paradigms."',
-        founderTip: 'Buyers connect with real traffic pain, never corporate "paradigms."',
-        options: [
-          { id: 'r3-trap', label: 'Ship "unicorn" copy', kind: 'trap' },
-          { id: 'r3-fail', label: 'Add giant QR code', kind: 'fail' },
-          { id: 'r3-ok', label: '"Stuck? Your helmet isn\'t."', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'R4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: 'Cab apps spam "50% OFF FIRST RIDE" billboards everywhere.',
-        founderTip: "Beat bigger rivals with the one real metric they can't fake.",
-        options: [
-          { id: 'r4-fail', label: 'Cut fares below cost', kind: 'fail' },
-          { id: 'r4-ok', label: 'Flex 3-min pickup speed', kind: 'correct' },
-          { id: 'r4-trap', label: 'Copy 50% off line', kind: 'trap' },
-        ],
-      },
-    ],
+    gates: RAPIDO_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: RAPIDO_BANK,
   },
   {
     slug: 'zomato' satisfies IconicBrandSlug,
@@ -278,56 +720,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Cheeky 2AM friend',
       enemy: 'Robotic corporate alerts',
     },
-    gates: [
-      {
-        id: 'Z1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Parent renamed to "Eternal"—users can\'t find Zomato in apps!',
-        founderTip: 'Corporate names change; never let your consumer voice go robotic.',
-        options: [
-          { id: 'z1-fail', label: 'Rename app "Eternal Eats"', kind: 'fail' },
-          { id: 'z1-ok', label: 'Meme the confusion', kind: 'correct' },
-          { id: 'z1-trap', label: 'Post corporate memo', kind: 'trap' },
-        ],
-      },
-      {
-        id: 'Z2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: 'Food creator pitches a 90s Reel reading GST coupon terms.',
-        founderTip: 'Lead with real human cravings, never legal checklists.',
-        options: [
-          { id: 'z2-ok', label: '10s 2AM biryani skit', kind: 'correct' },
-          { id: 'z2-trap', label: 'Keep terms for clarity', kind: 'trap' },
-          { id: 'z2-fail', label: 'Static menu slides', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'Z3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'ChatGPT Friday alert: "Indulge in curated culinary excellence tonight!"',
-        founderTip: 'One cheeky 4-word friend text beats AI food clichés.',
-        options: [
-          { id: 'z3-trap', label: 'Ship classy copy', kind: 'trap' },
-          { id: 'z3-fail', label: 'Add "ORDER NOW!! 🍕"', kind: 'fail' },
-          { id: 'z3-ok', label: '"Kitchen\'s just decor. Order."', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'Z4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: "Rapido's zero-commission Ownly app grabs Bengaluru food buzz.",
-        founderTip: 'Cultural habit keeps buyers long after coupon hunters leave.',
-        options: [
-          { id: 'z4-fail', label: 'Burn ₹100 Cr coupons', kind: 'fail' },
-          { id: 'z4-ok', label: 'Own dinner meme culture', kind: 'correct' },
-          { id: 'z4-trap', label: 'Post angry rival ads', kind: 'trap' },
-        ],
-      },
-    ],
+    gates: ZOMATO_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: ZOMATO_BANK,
   },
   {
     slug: 'minimalist' satisfies IconicBrandSlug,
@@ -342,56 +736,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Clinical science truth',
       enemy: 'Fluffy "miracle glow" hype',
     },
-    gates: [
-      {
-        id: 'M1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Post-HUL deal, fans beg: "Don\'t turn Niacinamide into rose cream!"',
-        founderTip: 'Protect the blunt honesty that earned buyer trust at scale.',
-        options: [
-          { id: 'm1-ok', label: 'Keep stark lab labels', kind: 'correct' },
-          { id: 'm1-trap', label: 'Try floral festive box', kind: 'trap' },
-          { id: 'm1-fail', label: 'Hide actives on back', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'M2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: 'Influencer claims: "This serum erased my pores in 30 mins!"',
-        founderTip: 'One fake claim wrecks years of science-backed credibility.',
-        options: [
-          { id: 'm2-fail', label: 'Approve viral clickbait', kind: 'fail' },
-          { id: 'm2-trap', label: 'Change to "24 hours"', kind: 'trap' },
-          { id: 'm2-ok', label: 'Show real 4-week proof', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'M3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'ChatGPT hero banner: "Unleash your timeless inner radiance effortlessly."',
-        founderTip: 'Specific numbers cut straight through vague beauty adjectives.',
-        options: [
-          { id: 'm3-ok', label: '"10% Niacinamide. Zero fluff."', kind: 'correct' },
-          { id: 'm3-trap', label: 'Keep luxury beauty vibe', kind: 'trap' },
-          { id: 'm3-fail', label: 'Add "#1 GLOW SECRET!"', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'M4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: 'Celebrity drops a shiny pink serum at 3× your price.',
-        founderTip: "Beat celebrity hype with verifiable proof rivals can't copy.",
-        options: [
-          { id: 'm4-fail', label: 'Hire bigger movie star', kind: 'fail' },
-          { id: 'm4-trap', label: 'Panic 45% flash sale', kind: 'trap' },
-          { id: 'm4-ok', label: 'Post ingredient truth chart', kind: 'correct' },
-        ],
-      },
-    ],
+    gates: MINIMALIST_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: MINIMALIST_BANK,
   },
   {
     slug: 'netflix' satisfies IconicBrandSlug,
@@ -406,56 +752,8 @@ export const ICONIC_BRANDS: BrandDefinition[] = [
       voice: 'Fandom insider wit',
       enemy: 'Stiff TV-network promos',
     },
-    gates: [
-      {
-        id: 'NF1',
-        dimension: 'buyer',
-        dimensionLabel: 'Identity',
-        crisis: 'Fans roast Season-1 cancellations; agency wants safe TV schedules.',
-        founderTip: 'Talk with fans like an insider, never like a broadcaster.',
-        options: [
-          { id: 'nf1-ok', label: 'Drop self-aware memes', kind: 'correct' },
-          { id: 'nf1-trap', label: 'Post polite trailers', kind: 'trap' },
-          { id: 'nf1-fail', label: 'Turn off comments', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'NF2',
-        dimension: 'brief',
-        dimensionLabel: 'Creator Brief',
-        crisis: "Paid creator reads your thriller's plot like a school report.",
-        founderTip: 'Raw human emotion beats scripted plot summaries every time.',
-        options: [
-          { id: 'nf2-trap', label: "Approve—plot's accurate", kind: 'trap' },
-          { id: 'nf2-ok', label: 'Film raw twist reaction', kind: 'correct' },
-          { id: 'nf2-fail', label: 'Cut to logo only', kind: 'fail' },
-        ],
-      },
-      {
-        id: 'NF3',
-        dimension: 'ai_slop',
-        dimensionLabel: 'AI Slop',
-        crisis: 'ChatGPT Friday post: "Experience an unforgettable gripping cinematic masterpiece."',
-        founderTip: 'Market the actual late-night habit, not empty praise.',
-        options: [
-          { id: 'nf3-trap', label: 'Ship safe family copy', kind: 'trap' },
-          { id: 'nf3-fail', label: 'Add "STREAMING NOW!!"', kind: 'fail' },
-          { id: 'nf3-ok', label: '"Cancel your 9AM. Watch."', kind: 'correct' },
-        ],
-      },
-      {
-        id: 'NF4',
-        dimension: 'rival',
-        dimensionLabel: 'Competitor',
-        crisis: 'Rival drops a dirt-cheap annual bundle on your premiere night.',
-        founderTip: 'Own the cultural conversation and buyers stop comparing prices.',
-        options: [
-          { id: 'nf4-fail', label: 'Cut prices 50%', kind: 'fail' },
-          { id: 'nf4-trap', label: 'Flex "10,000+ titles"', kind: 'trap' },
-          { id: 'nf4-ok', label: "Own Monday's only meme", kind: 'correct' },
-        ],
-      },
-    ],
+    gates: NETFLIX_BANK.slice(0, 4) as [BrandGate, BrandGate, BrandGate, BrandGate],
+    questionBank: NETFLIX_BANK,
   },
 ];
 
@@ -463,10 +761,36 @@ export function getIconicBrand(slug: string): BrandDefinition | undefined {
   return ICONIC_BRANDS.find((b) => b.slug.toLowerCase() === slug.toLowerCase());
 }
 
+const ZONE_SLOT_DIMENSIONS: readonly GateDimension[] = ['buyer', 'brief', 'ai_slop', 'rival'];
+
 /**
- * Shuffles the 3 lane options per gate on every run so players cannot spam a single lane.
+ * Randomly selects 4 distinct questions from `questionBank` (using their pre-fed options
+ * and pre-fed correct lane), or falls back to shuffling options across `gates` for custom brands.
  */
-export function prepareRunGates(gates: BrandDefinition['gates']): PreparedGate[] {
+export function prepareRunGates(
+  gates: BrandDefinition['gates'],
+  questionBank?: BrandGate[]
+): PreparedGate[] {
+  if (questionBank && questionBank.length >= 4) {
+    const pool = [...questionBank];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 4).map((gate, slotIdx) => {
+      const correctLane = gate.options.findIndex((o) => o.kind === 'correct') as LaneIndex;
+      return {
+        id: gate.id,
+        dimension: ZONE_SLOT_DIMENSIONS[slotIdx] ?? gate.dimension,
+        dimensionLabel: gate.dimensionLabel,
+        crisis: gate.crisis,
+        founderTip: gate.founderTip,
+        options: gate.options,
+        correctLane: correctLane >= 0 ? correctLane : 1,
+      };
+    });
+  }
+
   return gates.map((gate) => {
     const shuffled = [...gate.options];
     for (let i = shuffled.length - 1; i > 0; i--) {

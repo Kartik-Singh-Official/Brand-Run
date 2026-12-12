@@ -2,6 +2,7 @@
 // Speaker: andrew_chipper — energetic, playful arcade announcer personality
 
 import { context, unlockAudio } from 'plinkfx/core';
+import { bgmManager } from './bgmManager';
 
 export type VoiceKey =
   | 'lets-go'
@@ -353,6 +354,7 @@ class CoquiVoiceManager {
         }
       };
       this.activeSource = source;
+      bgmManager.duck(Math.max(450, Math.round(buffer.duration * 1000) + 120));
       source.start(0);
     } catch {
       this.activeSource = null;
@@ -372,6 +374,7 @@ class CoquiVoiceManager {
       };
       this.activeHtmlAudio = audio;
       this.activePriority = priority;
+      bgmManager.duck(950);
       void audio.play().catch(() => {
         if (this.activeHtmlAudio === audio) {
           this.activeHtmlAudio = null;

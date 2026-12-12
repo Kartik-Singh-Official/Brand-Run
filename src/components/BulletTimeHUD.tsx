@@ -6,7 +6,19 @@ import { toast } from 'sonner';
 import type { BrandDefinition, LaneIndex, PreparedGate } from '@/data/iconicBrands';
 import type { SpriteEmotion } from '@/lib/caricatureSvg';
 import type { GatePlayResult } from '@/lib/canvasExporter';
+import { Volume2 } from 'pixelarticons/react/Volume2.js';
+import { VolumeX } from 'pixelarticons/react/VolumeX.js';
+import { Music } from 'pixelarticons/react/Music.js';
+import { Mic } from 'pixelarticons/react/Mic.js';
+import { MicOff } from 'pixelarticons/react/MicOff.js';
+import { Pause } from 'pixelarticons/react/Pause.js';
+import { Play } from 'pixelarticons/react/Play.js';
+import { Zap } from 'pixelarticons/react/Zap.js';
+import { Check } from 'pixelarticons/react/Check.js';
+import { ChevronLeft } from 'pixelarticons/react/ChevronLeft.js';
+import { ChevronRight } from 'pixelarticons/react/ChevronRight.js';
 import { audioSynth } from '@/lib/audioSynth';
+import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { RunnerCanvas } from './RunnerCanvas';
 
@@ -18,8 +30,10 @@ export interface BulletTimeHUDProps {
   brand: BrandDefinition;
   gates: PreparedGate[];
   muted?: boolean;
+  musicEnabled?: boolean;
   voiceEnabled?: boolean;
   onToggleMute?: () => void;
+  onToggleMusic?: () => void;
   onToggleVoice?: () => void;
   onComplete: (results: GatePlayResult[]) => void;
 }
@@ -28,8 +42,10 @@ export function BulletTimeHUD({
   brand,
   gates,
   muted = false,
+  musicEnabled = true,
   voiceEnabled = true,
   onToggleMute,
+  onToggleMusic,
   onToggleVoice,
   onComplete,
 }: BulletTimeHUDProps) {
@@ -83,23 +99,33 @@ export function BulletTimeHUD({
     }
   }, [gateIndex]);
 
-  // Synchronize mascot running footsteps cleanly with gameplay & pause state
+  // Synchronize footsteps & procedural ZzFXM BGM tempo warp cleanly with gameplay & pause state
   useEffect(() => {
     if (paused) {
       audioSynth.stopFootsteps();
+      bgmManager.setMode('paused');
       return;
     }
     if (phase === 'cruise') {
       audioSynth.setRunnerCadence('sprint');
+      bgmManager.setMode(streak >= 2 ? 'streak' : 'cruise');
     } else if (phase === 'bullet') {
       audioSynth.setRunnerCadence('bullet');
+      bgmManager.setMode('bullet');
     } else {
       audioSynth.stopFootsteps();
+      bgmManager.setMode(streak >= 2 ? 'streak' : 'resolve');
     }
     return () => {
       audioSynth.stopFootsteps();
     };
-  }, [paused, phase]);
+  }, [paused, phase, streak]);
+
+  useEffect(() => {
+    return () => {
+      bgmManager.stop();
+    };
+  }, []);
 
   const resolveGate = useCallback(
     (chosenLane: LaneIndex) => {
@@ -408,8 +434,9 @@ export function BulletTimeHUD({
           </div>
 
           {streak >= 2 && (
-            <span className="font-mono-hud text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#111114] shrink-0">
-              🔥{streak}x
+            <span className="inline-flex items-center gap-0.5 font-mono-hud text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#111114] shrink-0">
+              <Zap className="w-3 h-3" />
+              {streak}x
             </span>
           )}
 
@@ -417,18 +444,34 @@ export function BulletTimeHUD({
             {score}/4
           </span>
 
-          {/* Compact Pause & Audio Floating Controls */}
+          {/* Crisp High-Contrast Pixelarticons Audio & Pause Controls */}
           <div className="flex items-center gap-1 shrink-0">
             {onToggleMute && (
               <button
                 type="button"
                 aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
                 onClick={() => onToggleMute()}
-                className={`w-7 h-7 rounded-lg font-mono-hud text-[9px] font-bold border border-white/20 flex items-center justify-center transition ${
-                  muted ? 'bg-white/10 text-white/45' : 'bg-white/15 text-white hover:bg-white/25'
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition ${
+                  muted
+                    ? 'bg-white/5 border-white/15 text-white/40 hover:text-white/75'
+                    : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
                 }`}
               >
-                {muted ? '🔇' : '🔊'}
+                {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              </button>
+            )}
+            {onToggleMusic && (
+              <button
+                type="button"
+                aria-label={musicEnabled ? 'Mute background music' : 'Unmute background music'}
+                onClick={() => onToggleMusic()}
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition ${
+                  !musicEnabled || muted
+                    ? 'bg-white/5 border-white/15 text-white/40 hover:text-white/75'
+                    : 'bg-[#F59E0B]/25 border-[#F59E0B]/60 text-[#FDE047] hover:bg-[#F59E0B]/35'
+                }`}
+              >
+                <Music className="w-3.5 h-3.5" />
               </button>
             )}
             {onToggleVoice && (
@@ -436,13 +479,13 @@ export function BulletTimeHUD({
                 type="button"
                 aria-label={voiceEnabled ? 'Mute announcer voice' : 'Unmute announcer voice'}
                 onClick={() => onToggleVoice()}
-                className={`w-7 h-7 rounded-lg font-mono-hud text-[9px] font-bold border border-white/20 flex items-center justify-center transition ${
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition ${
                   !voiceEnabled
-                    ? 'bg-white/10 text-white/45'
-                    : 'bg-white/15 text-white hover:bg-white/25'
+                    ? 'bg-white/5 border-white/15 text-white/40 hover:text-white/75'
+                    : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#34D399] hover:bg-[#10B981]/30'
                 }`}
               >
-                {voiceEnabled ? '🎙' : '✕'}
+                {voiceEnabled ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
               </button>
             )}
             <button
@@ -452,9 +495,9 @@ export function BulletTimeHUD({
                 audioSynth.playClick();
                 setPaused((v) => !v);
               }}
-              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 font-mono-hud text-[10px] font-extrabold flex items-center justify-center transition"
+              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/30 flex items-center justify-center transition"
             >
-              {paused ? '▶' : '❚❚'}
+              {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -519,10 +562,10 @@ export function BulletTimeHUD({
                   key={lane}
                   type="button"
                   onClick={() => handleLaneCardTap(lane)}
-                  className={`relative px-2 py-2 min-h-[70px] flex flex-col justify-between text-left transition-colors duration-150 ${
+                  className={`relative px-2 py-2.5 min-h-[76px] flex flex-col justify-start text-left transition-colors duration-150 ${
                     isSelected
-                      ? 'bg-white text-[#111114] shadow-[inset_0_3px_0_0_var(--jam)]'
-                      : 'bg-[#E7E1D5]/80 text-[#111114]/75 hover:bg-white/60'
+                      ? 'bg-white text-[#111114]'
+                      : 'bg-[#E7E1D5]/90 text-[#111114]/80 hover:bg-white/65'
                   }`}
                   style={
                     isSelected
@@ -530,10 +573,10 @@ export function BulletTimeHUD({
                       : undefined
                   }
                 >
-                  <div className="flex items-center justify-between gap-1 w-full">
+                  <div className="flex items-center justify-between gap-1 w-full shrink-0">
                     <span
                       className={`font-mono-hud text-[8.5px] font-extrabold px-1.5 py-0.5 rounded ${
-                        isSelected ? 'text-white' : 'bg-[#111114]/10 text-[#111114]/70'
+                        isSelected ? 'text-white' : 'bg-[#111114]/10 text-[#111114]/75'
                       }`}
                       style={isSelected ? { backgroundColor: brand.accentColor || '#111114' } : undefined}
                     >
@@ -541,22 +584,25 @@ export function BulletTimeHUD({
                     </span>
                     {isSelected && phase === 'bullet' && (
                       <span
-                        className={`font-mono-hud text-[8px] font-extrabold px-1 rounded text-[#111114] ${
-                          isUrgent ? 'bg-[#E63946] text-white animate-pulse' : 'bg-[#FDE047]'
+                        className={`inline-flex items-center gap-0.5 font-mono-hud text-[8px] font-extrabold px-1 py-0.5 rounded ${
+                          isUrgent ? 'bg-[#E63946] text-white animate-pulse' : 'bg-[#FDE047] text-[#111114]'
                         }`}
                       >
-                        LOCK✓
+                        LOCK
+                        <Check className="w-2.5 h-2.5" />
                       </span>
                     )}
                   </div>
 
-                  <span
-                    className={`text-[11px] sm:text-xs font-bold leading-tight mt-1 transition-transform duration-150 ${
-                      isSelected ? 'scale-[1.02] origin-left text-[#111114]' : 'text-[#111114]/80'
-                    }`}
-                  >
-                    {phase === 'cruise' ? '...' : opt?.label}
-                  </span>
+                  <div className="flex-1 flex items-center pt-1.5 pb-0.5">
+                    <span
+                      className={`text-[11px] sm:text-xs font-bold leading-snug ${
+                        isSelected ? 'text-[#111114]' : 'text-[#111114]/80'
+                      }`}
+                    >
+                      {phase === 'cruise' ? '...' : opt?.label}
+                    </span>
+                  </div>
 
                   {/* Active bottom pointer strip pointing straight onto track */}
                   {isSelected && (
@@ -597,9 +643,9 @@ export function BulletTimeHUD({
               aria-label="Move lane left"
               onClick={() => switchLane(Math.max(0, activeLaneRef.current - 1) as LaneIndex)}
               disabled={activeLane === 0 || paused}
-              className="w-9 h-9 font-mono-hud text-sm font-extrabold text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
+              className="w-9 h-9 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
             >
-              ◀
+              <ChevronLeft className="w-4 h-4" />
             </button>
             <div className="px-2 font-mono-hud text-[10px] font-extrabold text-[#FDE047] tracking-wider min-w-[54px] text-center">
               {LANE_LABELS[activeLane]}
@@ -609,9 +655,9 @@ export function BulletTimeHUD({
               aria-label="Move lane right"
               onClick={() => switchLane(Math.min(2, activeLaneRef.current + 1) as LaneIndex)}
               disabled={activeLane === 2 || paused}
-              className="w-9 h-9 font-mono-hud text-sm font-extrabold text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
+              className="w-9 h-9 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 active:scale-95 transition"
             >
-              ▶
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
@@ -620,7 +666,7 @@ export function BulletTimeHUD({
             type="button"
             disabled={phase !== 'bullet' || paused}
             onClick={() => resolveGate(activeLaneRef.current)}
-            className={`flex-1 h-9 rounded-xl font-mono-hud text-[11px] font-extrabold tracking-wide uppercase border-[2px] border-[#111114] shadow-[0_3px_0_#000] active:translate-y-[2px] active:shadow-none transition ${
+            className={`flex-1 h-9 rounded-xl inline-flex items-center justify-center gap-1.5 font-mono-hud text-[11px] font-extrabold tracking-wide uppercase border-[2px] border-[#111114] shadow-[0_3px_0_#000] active:translate-y-[2px] active:shadow-none transition ${
               phase === 'bullet'
                 ? 'text-white'
                 : 'bg-[#23262F] text-white/55 border-white/10 shadow-none'
@@ -631,11 +677,16 @@ export function BulletTimeHUD({
                 : undefined
             }
           >
-            {phase === 'bullet'
-              ? `LOCK ${LANE_LABELS[activeLane]} ✓`
-              : phase === 'cruise'
-                ? '‹ SWIPE TRACK ›'
-                : 'LOCKED!'}
+            {phase === 'bullet' ? (
+              <>
+                LOCK {LANE_LABELS[activeLane]}
+                <Check className="w-3.5 h-3.5" />
+              </>
+            ) : phase === 'cruise' ? (
+              '‹ SWIPE TRACK ›'
+            ) : (
+              'LOCKED!'
+            )}
           </button>
         </div>
       </div>

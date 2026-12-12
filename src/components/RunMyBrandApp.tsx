@@ -16,6 +16,7 @@ import type { GatePlayResult } from '@/lib/canvasExporter';
 import { buildSummaryFrom4Gates } from '@/lib/fourGateSummary';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
+import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { decodeCustomBrandPayload } from '@/lib/urlCodec';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
@@ -87,6 +88,7 @@ export function RunMyBrandApp({
   const [wallSummary, setWallSummary] = useState<WallRunSummary | null>(null);
   const [muted, setMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(0.75);
+  const [musicEnabled, setMusicEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [voiceVolume, setVoiceVolume] = useState(0.85);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -164,12 +166,16 @@ export function RunMyBrandApp({
   // Sync persisted PlinkFX & Coqui voice preferences & bind browser first-gesture audio unlock
   useEffect(() => {
     const initialVol = audioSynth.getVolume();
-    setMuted(audioSynth.isMuted());
+    const initialMuted = audioSynth.isMuted();
+    setMuted(initialMuted);
     setMasterVolume(initialVol);
+    setMusicEnabled(bgmManager.isEnabled());
+    bgmManager.syncMasterAudio(initialMuted, initialVol);
     setVoiceEnabled(voiceManager.isEnabled());
     setVoiceVolume(voiceManager.getVoiceVolume());
     voiceManager.syncMasterVolume(initialVol);
     audioSynth.unlock();
+    bgmManager.warmup();
     voiceManager.bindAutoUnlock();
   }, []);
 
@@ -185,12 +191,21 @@ export function RunMyBrandApp({
     const next = !muted;
     setMuted(next);
     audioSynth.setMuted(next);
+    bgmManager.syncMasterAudio(next, masterVolume);
+  };
+
+  const handleToggleMusic = () => {
+    const next = !musicEnabled;
+    audioSynth.playToggle(next);
+    setMusicEnabled(next);
+    bgmManager.setEnabled(next);
   };
 
   const handleChangeMasterVolume = (nextVol: number) => {
     audioSynth.setVolume(nextVol);
     const updated = audioSynth.getVolume();
     setMasterVolume(updated);
+    bgmManager.syncMasterAudio(muted, updated);
     voiceManager.syncMasterVolume(updated);
   };
 
@@ -253,7 +268,8 @@ export function RunMyBrandApp({
       dedupeToken: `run-start-${activeBrand.slug}-${Date.now()}`,
     });
     setWallSummary(null);
-    setPreparedGates(prepareRunGates(activeBrand.gates));
+    setPreparedGates(prepareRunGates(activeBrand.gates, activeBrand.questionBank));
+    void bgmManager.start();
     setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
@@ -264,6 +280,7 @@ export function RunMyBrandApp({
   };
 
   const handleCompleteRun = (summary: WallRunSummary) => {
+    bgmManager.stop();
     setWallSummary(summary);
     setPhase('verdict');
     if (!activeBrand) return;
@@ -288,7 +305,8 @@ export function RunMyBrandApp({
     });
     setChallengeSeed(undefined);
     setWallSummary(null);
-    setPreparedGates(prepareRunGates(activeBrand.gates));
+    setPreparedGates(prepareRunGates(activeBrand.gates, activeBrand.questionBank));
+    void bgmManager.start();
     setRunNonce((n) => n + 1);
     setPhase('runner');
     trackEvent({
@@ -300,6 +318,7 @@ export function RunMyBrandApp({
 
   const handleBackToLobby = () => {
     audioSynth.stopFootsteps();
+    bgmManager.stop();
     voiceManager.stopAll();
     audioSynth.playBack();
     setChallengeBanner(null);
@@ -382,11 +401,13 @@ export function RunMyBrandApp({
               gates={
                 preparedGates.length > 0
                   ? preparedGates
-                  : prepareRunGates(activeBrand.gates)
+                  : prepareRunGates(activeBrand.gates, activeBrand.questionBank)
               }
               muted={muted}
+              musicEnabled={musicEnabled}
               voiceEnabled={voiceEnabled}
               onToggleMute={handleToggleMute}
+              onToggleMusic={handleToggleMusic}
               onToggleVoice={handleToggleVoice}
               onComplete={(results) =>
                 handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))

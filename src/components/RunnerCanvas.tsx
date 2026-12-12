@@ -61,7 +61,7 @@ const MAX_PARTICLES = 44;
 function laneCenterAtY(lane: number, y: number, w: number, h: number): { x: number; laneWidth: number } {
   const horizonY = h * 0.34;
   const t = Math.max(0, Math.min(1, (y - horizonY) / Math.max(1, h - horizonY)));
-  const roadHalf = w * (0.135 + t * 0.325);
+  const roadHalf = w * (0.135 + t * 0.305);
   const roadLeft = w / 2 - roadHalf;
   const laneWidth = (roadHalf * 2) / 3;
   return { x: roadLeft + (lane + 0.5) * laneWidth, laneWidth };
@@ -118,6 +118,7 @@ export function RunnerCanvas({
   const animRef = useRef({
     laneX: activeLane as number,
     prevLaneX: activeLane as number,
+    slopLane: activeLane as number,
     scrollY: 0,
     shakeTime: 0,
     turboTime: 0,
@@ -422,67 +423,86 @@ export function RunnerCanvas({
         );
       }
 
-      // Zone Identity Pill cleanly positioned just below the horizon
+      // Zone Horizon Gantry Banner seamlessly seated above the vanishing line
       if (a.zoneBannerTimer > 0 || !s.isBulletTime) {
-        const zAlpha = !s.isBulletTime ? 0.92 : Math.min(1, a.zoneBannerTimer * 1.4);
+        const zAlpha = !s.isBulletTime ? 0.94 : Math.min(1, a.zoneBannerTimer * 1.4);
         ctx.save();
         ctx.globalAlpha = zAlpha;
-        ctx.fillStyle = 'rgba(11, 11, 15, 0.88)';
+        ctx.fillStyle = 'rgba(11, 13, 20, 0.92)';
         ctx.strokeStyle = zone.horizonGlow;
         ctx.lineWidth = 1.5;
-        const bw = 204;
-        const by = horizonY + 8;
+        const bw = 196;
+        const by = horizonY - 20;
         ctx.beginPath();
-        ctx.roundRect(w / 2 - bw / 2, by, bw, 22, 11);
+        ctx.roundRect(w / 2 - bw / 2, by, bw, 20, 10);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = zone.horizonGlow;
-        ctx.font = '800 9px "JetBrains Mono", monospace';
+        ctx.font = '800 8.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${zone.code} · ${zone.title}`, w / 2, by + 11);
+        ctx.fillText(`${zone.code} · ${zone.title}`, w / 2, by + 10);
         ctx.restore();
       }
 
-      // Approaching 3-Lane Decision Gate Energy Pads during Bullet-Time
+      // Full-Width 3-Panel Breakable Decision Portal + Vertical Guide Beam
       if (s.isBulletTime && s.gateProgress >= 0) {
-        const gateY = horizonY + 26 + s.gateProgress * (playerY - (horizonY + 52));
+        const gateY = horizonY + 28 + s.gateProgress * (playerY - (horizonY + 56));
+        const gateH = 26 + s.gateProgress * 12;
+
+        // Vertical luminous guide tether connecting top selected option to active gate panel
+        const { x: activeTopX } = laneCenterAtY(s.activeLane, horizonY, w, h);
+        const { x: activeGateX, laneWidth: activeLaneW } = laneCenterAtY(s.activeLane, gateY, w, h);
+        ctx.save();
+        ctx.strokeStyle = `${brandTheme.primary}66`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(activeTopX - activeLaneW * 0.25, horizonY);
+        ctx.lineTo(activeGateX - activeLaneW * 0.42, gateY - gateH * 0.7);
+        ctx.moveTo(activeTopX + activeLaneW * 0.25, horizonY);
+        ctx.lineTo(activeGateX + activeLaneW * 0.42, gateY - gateH * 0.7);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Cohesive 3-panel energy gate wall spanning the full width of the track
         for (let lane = 0; lane < 3; lane++) {
           const { x: lx, laneWidth } = laneCenterAtY(lane, gateY, w, h);
-          const gw = laneWidth - 8;
+          const gw = laneWidth - 4;
           const gx = lx - gw / 2;
           const isTarget = lane === s.activeLane;
-          const badgeColor =
-            lane === 0 ? '#E63946' : lane === 1 ? '#10B981' : '#F59E0B';
+          const panelColor = brandTheme.primary || '#F59E0B';
 
-          // Perspective energy portal ring + low-profile floor pad
-          ctx.fillStyle = isTarget ? `${badgeColor}44` : 'rgba(17, 17, 20, 0.72)';
-          ctx.strokeStyle = isTarget ? badgeColor : `${badgeColor}77`;
-          ctx.lineWidth = isTarget ? 2.5 : 1.5;
+          // Perspective energy wall panel
+          ctx.fillStyle = isTarget ? `${panelColor}48` : 'rgba(14, 16, 24, 0.78)';
+          ctx.strokeStyle = isTarget ? '#FDE047' : 'rgba(255, 255, 255, 0.24)';
+          ctx.lineWidth = isTarget ? 2.4 : 1.2;
           ctx.beginPath();
-          ctx.roundRect(gx, gateY - 12, gw, 24, 7);
+          ctx.roundRect(gx, gateY - gateH * 0.75, gw, gateH, 6);
           ctx.fill();
           ctx.stroke();
 
+          // Diagonal glass sheen highlight on active target barrier
           if (isTarget) {
-            ctx.strokeStyle = '#FDE047';
-            ctx.lineWidth = 1.8;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
             ctx.beginPath();
-            ctx.moveTo(lx - gw * 0.28, gateY - 16);
-            ctx.lineTo(lx - gw * 0.28, gateY - 28);
-            ctx.lineTo(lx + gw * 0.28, gateY - 28);
-            ctx.lineTo(lx + gw * 0.28, gateY - 16);
-            ctx.stroke();
+            ctx.moveTo(gx + 5, gateY - gateH * 0.7);
+            ctx.lineTo(gx + gw * 0.42, gateY - gateH * 0.7);
+            ctx.lineTo(gx + gw * 0.22, gateY + gateH * 0.2);
+            ctx.lineTo(gx + 5, gateY + gateH * 0.2);
+            ctx.closePath();
+            ctx.fill();
           }
 
-          ctx.fillStyle = isTarget ? '#FFFFFF' : '#CBD5E1';
-          ctx.font = '800 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = isTarget ? '#FDE047' : 'rgba(255,255,255,0.68)';
+          ctx.font = `800 ${isTarget ? 10 : 9}px "JetBrains Mono", monospace`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(
-            lane === 0 ? '◀ L' : lane === 1 ? '▲ C' : 'R ▶',
+            lane === 0 ? 'L' : lane === 1 ? 'C' : 'R',
             lx,
-            gateY
+            gateY - gateH * 0.24
           );
         }
       }
@@ -629,18 +649,20 @@ export function RunnerCanvas({
         }
       }
 
-      // Expressive Trailing GENERIC AI SLOP Cloud reacting to zone, hits & on-brand streaks
-      const slopY = playerY + 80 - s.slopProximity * 22 - a.slopRecoil * 12;
+      // Expressive Trailing GENERIC AI SLOP Cloud stalking player lane smoothly
+      a.slopLane += (a.laneX - a.slopLane) * Math.min(1, dt * 3.4);
+      const slopY = playerY + 78 - s.slopProximity * 20 - a.slopRecoil * 12;
+      const { x: slopBaseX } = laneCenterAtY(a.slopLane, slopY, w, h);
       const slopImg = getCachedSpriteImage('ai-slop', 'sprint', {
         stride: (nowSec * 1.3) % 1,
       });
       if (slopImg) {
-        const cloudW = Math.min(w * 0.54, 192);
+        const cloudW = Math.min(w * 0.52, 184);
         const cloudH = cloudW * (120 / 220);
-        const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.2) * 12;
-        const cx = w / 2 + driftX;
+        const driftX = reducedMotion ? 0 : Math.sin(nowSec * 2.4) * 8;
+        const cx = slopBaseX + driftX;
         ctx.save();
-        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.96 : 0.84;
+        ctx.globalAlpha = zone.id === 'ai-slop-factory' ? 0.96 : 0.86;
         ctx.drawImage(slopImg, cx - cloudW / 2, slopY - cloudH * 0.5, cloudW, cloudH);
 
         // Dynamic facial mood reaction overlays on the AI Slop cloud

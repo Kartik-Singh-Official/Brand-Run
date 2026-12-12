@@ -160,38 +160,38 @@ function buildDeterministicPayload(
       {
         dimension: 'buyer',
         dimensionLabel: 'Identity',
-        crisis: `Agency wants ${brandName} to soften its edge "for mass appeal."`,
-        correct: 'Double down on core fans',
-        trap: 'Launch beige "Lite" line',
-        fail: 'Copy giant rival look',
-        founderTip: 'Trying to please everyone makes your best buyers forget you.',
+        crisis: `Agency wants ${brandName} to soften its hero look for mass buyers.`,
+        correct: 'Protect signature core truth',
+        trap: 'Launch beige "Lite" edition',
+        fail: 'Copy category leader packaging',
+        founderTip: 'Never sand down the distinct edge fans recognize across a crowded feed.',
       },
       {
         dimension: 'brief',
         dimensionLabel: 'Creator Brief',
-        crisis: 'Creator ignores your brief and reads a generic feature checklist.',
-        correct: 'Film 10s real buyer craving',
-        trap: 'Send 12-page PDF deck',
-        fail: 'Boost robotic reading',
-        founderTip: 'Put your product inside the real daily moment buyers care about.',
+        crisis: `Creator pitches a stiff 60s explainer reading ${brandName}'s FAQ sheet.`,
+        correct: 'Show raw real-life craving',
+        trap: 'Approve detailed feature walkthrough',
+        fail: 'Run stock-model testimonials',
+        founderTip: 'Put your product inside a real street moment buyers feel daily, never a manual.',
       },
       {
         dimension: 'ai_slop',
         dimensionLabel: 'AI Slop',
-        crisis: `AI headline for ${brandName}: "Elevate your seamless curated journey!"`,
+        crisis: `Auto-written launch push for ${brandName}: "Elevate your seamless lifestyle!"`,
         correct: hint.punch,
-        trap: 'Swap in "artisanal"',
-        fail: 'Add 6 rocket emojis',
-        founderTip: 'If a rival could paste their logo on your line, delete it.',
+        trap: 'Swap in "curated craft"',
+        fail: 'Add 5 rocket emojis',
+        founderTip: 'Real brands talk like a sharp human friend; delete copy rivals could paste.',
       },
       {
         dimension: 'rival',
         dimensionLabel: 'Competitor',
-        crisis: `Funded rival drops a 50% off coupon attack on ${brandName}.`,
-        correct: 'Drop limited insider perk',
-        trap: 'Post angry comparison ad',
-        fail: 'Slash price below margin',
-        founderTip: 'Scarcity and cult loyalty outlast panic discount wars.',
+        crisis: `Rival slashes 50% off with loud festival billboards attacking ${brandName}.`,
+        correct: 'Drop scarce insider perk',
+        trap: 'Match 50% off flash sale',
+        fail: 'Post defensive comparison chart',
+        founderTip: 'Scarcity, speed proof, and cultural wit outlast margin-burning coupon wars.',
       },
     ],
   };
@@ -210,8 +210,23 @@ async function generateWithGemini(
   const timeout = setTimeout(() => controller.abort(), 5000);
 
   try {
-    const prompt = `You are a sharp brand strategist writing a 25-second arcade brand survival game for "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
-Return STRICT JSON matching this shape:
+    const prompt = `You are a sharp D2C & cultural brand strategist writing 4 ultra-concise mobile arcade dilemmas for "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
+
+BENCHMARK BUSINESS PERSPECTIVES (match this standard of specificity & wit):
+- Identity (Nothing / Minimalist style): Never dilute your hero product truth, bottle/hardware candor, or insider culture for beige "safe corporate" polish. Put real engineering or formula truth front and center.
+- Creator Brief (CRED / Rapido / Netflix style): Reject stiff scripts, studio explainer decks, and stock models. Win via deadpan self-awareness, local cultural twists, relatable everyday characters, or raw real-world moments.
+- AI Slop (Zomato / Minimalist style): Crush vague robotic clichés ("elevate", "seamless", "curated excellence", "glamorous glow") with blunt 3-4 word human friend talk, concrete numbers, or street memes.
+- Competitor (Nothing / Rapido / Zomato style): Never panic-match 50%-off discounts or run dull spec/comparison tables. Beat bigger rivals through invite-only scarcity, playful cross-brand banter, undeniable speed proof, or cultural stunts.
+
+DESIGN RULES:
+1. Tailor every dilemma strictly to ${brandName}'s actual category, buyer pain, and real channels (Reels/Shorts, packaging, OOH billboards, push alerts, influencer seeding, launch drops).
+2. Make "trap" sound like plausible, tempting corporate agency advice ("Approve polite feature tour", "Run 40% launch sale") — never silly filler.
+3. CRITICAL MOBILE LENGTH LIMITS:
+   - "crisis": sharp concrete scenario in <= 11 words.
+   - "correct", "trap", "fail": punchy action in 2–5 words (max 28 characters!) so all 3 fit cleanly side-by-side on a 390px phone screen.
+   - "founderTip": <= 14 words explaining the core business principle.
+
+Return STRICT JSON matching this exact shape:
 {
   "forWho": "3-6 words on target buyer",
   "voice": "3-5 words on brand tone",
@@ -222,13 +237,12 @@ Return STRICT JSON matching this shape:
     "competitorEdge": "one sharp differentiator"
   },
   "gates": [
-    { "dimension": "buyer", "dimensionLabel": "Identity", "crisis": "<= 12 words", "correct": "3-5 words", "trap": "3-5 words", "fail": "3-5 words", "founderTip": "<= 14 words" },
-    { "dimension": "brief", "dimensionLabel": "Creator Brief", "crisis": "<= 12 words", "correct": "3-5 words", "trap": "3-5 words", "fail": "3-5 words", "founderTip": "<= 14 words" },
-    { "dimension": "ai_slop", "dimensionLabel": "AI Slop", "crisis": "<= 12 words", "correct": "3-5 words punchy copy", "trap": "3-5 words", "fail": "3-5 words", "founderTip": "<= 14 words" },
-    { "dimension": "rival", "dimensionLabel": "Competitor", "crisis": "<= 12 words", "correct": "3-5 words", "trap": "3-5 words", "fail": "3-5 words", "founderTip": "<= 14 words" }
+    { "dimension": "buyer", "dimensionLabel": "Identity", "crisis": "<= 11 words", "correct": "2-5 words", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" },
+    { "dimension": "brief", "dimensionLabel": "Creator Brief", "crisis": "<= 11 words", "correct": "2-5 words", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" },
+    { "dimension": "ai_slop", "dimensionLabel": "AI Slop", "crisis": "<= 11 words", "correct": "2-5 words punchy copy", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" },
+    { "dimension": "rival", "dimensionLabel": "Competitor", "crisis": "<= 11 words", "correct": "2-5 words", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" }
   ]
-}
-Keep every option 2-5 words so players can read in 6 seconds on a phone.`;
+}`;
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -293,13 +307,13 @@ export async function POST(request: Request) {
     const gates = resolved.gates.map((g, idx): BrandGate => ({
       id: `C${idx + 1}`,
       dimension: g.dimension,
-      dimensionLabel: g.dimensionLabel,
-      crisis: g.crisis,
-      founderTip: g.founderTip,
+      dimensionLabel: (g.dimensionLabel || 'Brand Call').trim().slice(0, 20),
+      crisis: (g.crisis || '').trim().slice(0, 96),
+      founderTip: (g.founderTip || '').trim().slice(0, 120),
       options: [
-        { id: `c${idx + 1}-ok`, label: g.correct, kind: 'correct' },
-        { id: `c${idx + 1}-trap`, label: g.trap, kind: 'trap' },
-        { id: `c${idx + 1}-fail`, label: g.fail, kind: 'fail' },
+        { id: `c${idx + 1}-ok`, label: (g.correct || '').trim().slice(0, 38), kind: 'correct' },
+        { id: `c${idx + 1}-trap`, label: (g.trap || '').trim().slice(0, 38), kind: 'trap' },
+        { id: `c${idx + 1}-fail`, label: (g.fail || '').trim().slice(0, 38), kind: 'fail' },
       ],
     })) as [BrandGate, BrandGate, BrandGate, BrandGate];
 
