@@ -27,6 +27,18 @@ interface Particle {
   maxLife: number;
 }
 
+interface BuzzwordBubble {
+  text: string;
+  x: number;
+  y: number;
+  vy: number;
+  vx: number;
+  life: number;
+  maxLife: number;
+}
+
+const SLOP_WORDS = ['SYNERGY', 'ELEVATE', 'CURATED', 'SEAMLESS', 'LEVERAGE'];
+
 export function RunnerCanvas({
   mascotSlug,
   accentColor,
@@ -53,11 +65,13 @@ export function RunnerCanvas({
     prevLaneX: activeLane as number,
     scrollY: 0,
     shakeTime: 0,
+    turboTime: 0,
     popText: '',
     popColor: '#10B981',
     popLife: 0,
     lastBurstId: 0,
     particles: [] as Particle[],
+    buzzwords: [] as BuzzwordBubble[],
   });
 
   stateRef.current = {
@@ -76,7 +90,9 @@ export function RunnerCanvas({
     animRef.current.popText = feedbackBurst.label;
     animRef.current.popColor = feedbackBurst.ok ? '#10B981' : '#E63946';
     animRef.current.popLife = 1;
-    if (!feedbackBurst.ok) {
+    if (feedbackBurst.ok) {
+      animRef.current.turboTime = 1.2;
+    } else {
       animRef.current.shakeTime = 0.28;
     }
 
@@ -103,6 +119,21 @@ export function RunnerCanvas({
         life: 0.75,
         maxLife: 0.75,
       });
+    }
+
+    // Spawn drifting buzzword pills rising from the AI Slop cloud on wrong calls
+    if (!feedbackBurst.ok) {
+      for (let i = 0; i < 3; i++) {
+        animRef.current.buzzwords.push({
+          text: SLOP_WORDS[Math.floor(Math.random() * SLOP_WORDS.length)],
+          x: w * (0.22 + i * 0.28),
+          y: h - 38,
+          vy: -(48 + Math.random() * 30),
+          vx: (Math.random() - 0.5) * 28,
+          life: 1.4,
+          maxLife: 1.4,
+        });
+      }
     }
   }, [feedbackBurst]);
 
@@ -145,6 +176,7 @@ export function RunnerCanvas({
       a.scrollY = (a.scrollY + roadSpeed * dt) % 44;
 
       if (a.shakeTime > 0) a.shakeTime = Math.max(0, a.shakeTime - dt);
+      if (a.turboTime > 0) a.turboTime = Math.max(0, a.turboTime - dt);
       if (a.popLife > 0) a.popLife = Math.max(0, a.popLife - dt * 1.1);
 
       ctx.save();
@@ -184,7 +216,7 @@ export function RunnerCanvas({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Speed lines on outer edges
+      // Speed lines + scrolling retro gutter markers on outer edges
       if (!reducedMotion) {
         ctx.strokeStyle = 'rgba(255,255,255,0.12)';
         ctx.lineWidth = 1.5;
@@ -196,6 +228,11 @@ export function RunnerCanvas({
           ctx.moveTo(w - 8, ly + 12);
           ctx.lineTo(w - 8, ly + 30);
           ctx.stroke();
+
+          // Retro pixel gutter chevrons
+          ctx.fillStyle = `${s.accentColor}55`;
+          ctx.fillRect(3, ly + 4, 3, 6);
+          ctx.fillRect(w - 6, ly + 16, 3, 6);
         }
       }
 
@@ -223,10 +260,31 @@ export function RunnerCanvas({
         }
       }
 
-      // 4. Ground Dust Puffs behind Mascot
+      // 4. Ground Dust Puffs & Turbo Flame Trail behind Mascot
       const playerX = (a.laneX + 0.5) * laneW;
       const stride = reducedMotion ? 0.25 : ((now / 1000) * (s.isBulletTime ? 2.1 : 4.2)) % 1;
       const bobY = reducedMotion ? 0 : Math.abs(Math.sin(stride * Math.PI * 2)) * -4.5;
+
+      if (a.turboTime > 0 && !reducedMotion) {
+        const flicker = 0.8 + Math.sin(now * 0.04) * 0.2;
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.9, a.turboTime);
+        ctx.fillStyle = s.accentColor;
+        ctx.beginPath();
+        ctx.moveTo(playerX - 18, playerY + 26);
+        ctx.lineTo(playerX, playerY + 58 * flicker);
+        ctx.lineTo(playerX + 18, playerY + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.moveTo(playerX - 9, playerY + 26);
+        ctx.lineTo(playerX, playerY + 44 * flicker);
+        ctx.lineTo(playerX + 9, playerY + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // 5. Draw Mascot Sprite (Hot-Swapped Nano Banana PNG or SVG Caricature)
       const mascotImg = getCachedSpriteImage(s.mascotSlug, s.emotion, {
@@ -276,7 +334,34 @@ export function RunnerCanvas({
       ctx.textAlign = 'right';
       ctx.fillText(s.slopProximity > 0.55 ? 'CLOSING IN!' : 'CHASING...', w - 10, h - 11);
 
-      // 7. Particles & Pop Score Text
+      // 7. Particles, Buzzword Bubbles & Pop Score Text
+      for (let i = a.buzzwords.length - 1; i >= 0; i--) {
+        const b = a.buzzwords[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+        if (b.life <= 0) {
+          a.buzzwords.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, b.life / b.maxLife);
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(b.text).width + 12;
+        ctx.fillStyle = '#1F2937';
+        ctx.strokeStyle = '#9CA3AF';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(b.x - tw / 2, b.y - 8, tw, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#E5E7EB';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.text, b.x, b.y);
+        ctx.restore();
+      }
+
       for (let i = a.particles.length - 1; i >= 0; i--) {
         const p = a.particles[i];
         p.x += p.vx * dt;

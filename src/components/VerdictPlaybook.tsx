@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Copy, Download, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, RotateCcw, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrandDefinition, ExecutiveVerdict } from '@/data/iconicBrands';
 import { exportShareCardPng, type GatePlayResult } from '@/lib/canvasExporter';
@@ -27,21 +27,27 @@ export function VerdictPlaybook({
   onOpenStudio: () => void;
 }) {
   const [cardFormat, setCardFormat] = useState<'ig' | 'linkedin'>('ig');
+  const [playerName, setPlayerName] = useState('');
   const [exporting, setExporting] = useState(false);
   const [exportedImageUrl, setExportedImageUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const emotion = verdict.score >= 3 ? 'hyped' : verdict.score === 2 ? 'sprint' : 'panicked';
 
+  const getChallengeUrl = () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return buildChallengeShareUrl({
+      origin,
+      brand,
+      playerName: playerName.trim() || undefined,
+      score: verdict.score,
+    });
+  };
+
   const handleSaveAndShare = async () => {
     setExporting(true);
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const challengeUrl = buildChallengeShareUrl({
-        origin,
-        brand,
-        score: verdict.score,
-      });
+      const challengeUrl = getChallengeUrl();
 
       const exported = await exportShareCardPng({
         format: cardFormat,
@@ -51,22 +57,45 @@ export function VerdictPlaybook({
       });
       setExportedImageUrl(exported.dataUrl);
 
-      // Trigger PNG download
-      const a = document.createElement('a');
-      a.href = exported.dataUrl;
-      a.download = exported.filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      // Auto-copy challenge URL
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
         setCopiedLink(true);
       }
 
+      // Try native mobile Web Share API with PNG file + challenge URL first
+      let sharedNatively = false;
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          const blob = await fetch(exported.dataUrl).then((r) => r.blob());
+          const file = new File([blob], exported.filename, { type: 'image/png' });
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `${verdict.title} — RUN MY BRAND`,
+              text: `${playerName.trim() || 'I'} scored ${verdict.score}/4 on ${brand.name}. Think you can beat it?`,
+              url: challengeUrl,
+              files: [file],
+            });
+            sharedNatively = true;
+          }
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            onSaveCardEvent();
+            return;
+          }
+        }
+      }
+
+      if (!sharedNatively) {
+        const a = document.createElement('a');
+        a.href = exported.dataUrl;
+        a.download = exported.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
       onSaveCardEvent();
-      toast.success(`Card saved! Tag ${brand.handle} + @jammie.ai`, {
+      toast.success(`Card ready! Tag ${brand.handle} + @jammie.ai`, {
         description: 'Challenge link copied—paste it as your IG Link Sticker.',
       });
     } catch {
@@ -77,8 +106,7 @@ export function VerdictPlaybook({
   };
 
   const handleCopyOnly = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const challengeUrl = buildChallengeShareUrl({ origin, brand, score: verdict.score });
+    const challengeUrl = getChallengeUrl();
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
       setCopiedLink(true);
@@ -252,15 +280,29 @@ export function VerdictPlaybook({
         </div>
       )}
 
-      {/* Save + Copy + Rematch Actions */}
+      {/* Signer Name + Save + Copy + Rematch Actions */}
       <div className="space-y-2">
+        <div className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] px-3 py-2 flex items-center gap-2">
+          <span className="font-mono-hud text-[10px] font-bold text-[var(--console-muted)] shrink-0">
+            CHALLENGE AS:
+          </span>
+          <input
+            type="text"
+            maxLength={24}
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            placeholder="Your first name (optional)"
+            className="w-full bg-transparent text-base font-semibold outline-none placeholder:text-[var(--console-muted)]/70"
+          />
+        </div>
+
         <HardwareButton
           onClick={handleSaveAndShare}
           disabled={exporting}
           variant="crimson"
           className="w-full"
         >
-          <Download className="w-4 h-4" />
+          <Share2 className="w-4 h-4" />
           <span>{exporting ? 'RENDERING HIGH-DPI PNG...' : 'SAVE CARD & COPY CHALLENGE LINK'}</span>
         </HardwareButton>
 

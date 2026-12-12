@@ -42,6 +42,60 @@ function slugifyBrand(name: string): string {
   return `${base || 'indie-brand'}-${rand}`;
 }
 
+function isSafePublicHttpUrl(raw: string): URL | null {
+  try {
+    const normalized = raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+    const url = new URL(normalized);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    const host = url.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSiteContext(rawUrl?: string): Promise<string> {
+  if (!rawUrl) return '';
+  const url = isSafePublicHttpUrl(rawUrl.trim());
+  if (!url) return '';
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(url.toString(), {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'RunMyBrandBot/1.0 (+https://jammie.ai)' },
+      redirect: 'follow',
+    });
+    if (!res.ok) return '';
+    const html = (await res.text()).slice(0, 32000);
+    const titleMatch = html.match(/<title[^>]*>([^<]{1,140})<\/title>/i);
+    const descMatch =
+      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{1,240})["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']{1,240})["'][^>]+name=["']description["']/i);
+    const title = titleMatch?.[1]?.replace(/\s+/g, ' ').trim() || '';
+    const desc = descMatch?.[1]?.replace(/\s+/g, ' ').trim() || '';
+    return [title, desc].filter(Boolean).join(' — ').slice(0, 260);
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function buildDeterministicPayload(
   brandName: string,
   pitch: string,
@@ -146,7 +200,8 @@ function buildDeterministicPayload(
 async function generateWithGemini(
   brandName: string,
   pitch: string,
-  mascotBody: ArchetypeSlug
+  mascotBody: ArchetypeSlug,
+  siteContext = ''
 ): Promise<GeminiBrandPayload | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey.includes('your_gemini')) return null;
@@ -155,7 +210,7 @@ async function generateWithGemini(
   const timeout = setTimeout(() => controller.abort(), 5000);
 
   try {
-    const prompt = `You are a sharp brand strategist writing a 25-second arcade brand survival game for "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}").
+    const prompt = `You are a sharp brand strategist writing a 25-second arcade brand survival game for "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
 Return STRICT JSON matching this shape:
 {
   "forWho": "3-6 words on target buyer",
@@ -224,9 +279,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Brand name is required' }, { status: 400 });
     }
 
-    const aiPayload = await generateWithGemini(brandName, pitch, mascotBody);
+    const candidateUrl =
+      body.storeUrl?.trim() || (/^https?:\/\//i.test(pitch) ? pitch : '');
+    const siteContext = await fetchSiteContext(candidateUrl);
+    const effectivePitch = siteContext
+      ? `${pitch}${pitch ? ' · ' : ''}${siteContext}`.slice(0, 260)
+      : pitch;
+
+    const aiPayload = await generateWithGemini(brandName, pitch, mascotBody, siteContext);
     const source = aiPayload ? 'gemini' : 'deterministic';
-    const resolved = aiPayload || buildDeterministicPayload(brandName, pitch, mascotBody);
+    const resolved = aiPayload || buildDeterministicPayload(brandName, effectivePitch, mascotBody);
 
     const gates = resolved.gates.map((g, idx): BrandGate => ({
       id: `C${idx + 1}`,

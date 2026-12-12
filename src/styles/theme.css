@@ -40,6 +40,19 @@
   --dur-toast: 320ms;
 }
 
+/* Midnight Console Theme (aligned with design.jammie.ai dark tokens) */
+[data-theme='dark'] {
+  --console-bg: #121418;
+  --console-surface: #1B1E24;
+  --console-surface-muted: #242830;
+  --console-ink: #F2F3F5;
+  --console-muted: #A9AFB8;
+  --console-crt: #090A0D;
+  --console-crt-border: #2C313A;
+  --console-shadow-resting: 0 4px 0 #000000;
+  --console-shadow-pressed: 0 1px 0 #000000;
+}
+
 /* Optional Future Upgrade Skin Example (Editorial Zine / Clean Studio)
 [data-skin='editorial-zine'] {
   --console-radius-card: 4px;

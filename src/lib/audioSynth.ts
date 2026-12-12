@@ -74,6 +74,11 @@ class RetroAudioSynth {
     this.tone(580, 290, 140, 'sine', 0.055);
   }
 
+  playCountdownTick(): void {
+    this.tone(880, 660, 42, 'sine', 0.04);
+    this.vibrate(5);
+  }
+
   playCorrect(): void {
     this.tone(523.25, 659.25, 95, 'triangle', 0.09);
     setTimeout(() => this.tone(659.25, 1046.5, 140, 'triangle', 0.09), 75);

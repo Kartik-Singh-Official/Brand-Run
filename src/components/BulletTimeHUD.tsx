@@ -40,6 +40,7 @@ export function BulletTimeHUD({
   const touchStartX = useRef<number | null>(null);
   const lockedRef = useRef(false);
   const activeLaneRef = useRef<LaneIndex>(1);
+  const lastTickStepRef = useRef<number>(-1);
   const currentGate = gates[gateIndex];
 
   const switchLane = useCallback((nextLane: LaneIndex) => {
@@ -119,6 +120,7 @@ export function BulletTimeHUD({
     }
 
     if (phase === 'bullet') {
+      lastTickStepRef.current = -1;
       const started = performance.now();
       let raf = 0;
       const tick = (now: number) => {
@@ -126,6 +128,15 @@ export function BulletTimeHUD({
         const remaining = Math.max(0, BULLET_TIME_SEC - elapsed);
         setTimeLeft(remaining);
         setGateProgress(Math.min(1, elapsed / BULLET_TIME_SEC));
+
+        // Soft urgency tick at 1.5s, 1.0s, and 0.5s remaining
+        if (remaining > 0 && remaining <= 1.5) {
+          const step = Math.ceil(remaining * 2); // 3 -> 2 -> 1
+          if (step !== lastTickStepRef.current) {
+            lastTickStepRef.current = step;
+            audioSynth.playCountdownTick();
+          }
+        }
 
         if (remaining <= 0) {
           resolveGate(activeLaneRef.current);
@@ -289,15 +300,22 @@ export function BulletTimeHUD({
                     : undefined
                 }
               >
-                <span
-                  className={`font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded self-start ${
-                    isSelected
-                      ? 'bg-white text-[var(--console-ink)]'
-                      : 'bg-[var(--console-ink)] text-[#F6F3EC]'
-                  }`}
-                >
-                  {LANE_LABELS[lane]}
-                </span>
+                <div className="flex items-center justify-between gap-1 w-full">
+                  <span
+                    className={`font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded self-start ${
+                      isSelected
+                        ? 'bg-white text-[var(--console-ink)]'
+                        : 'bg-[var(--console-ink)] text-[#F6F3EC]'
+                    }`}
+                  >
+                    {LANE_LABELS[lane]}
+                  </span>
+                  {isSelected && phase === 'bullet' && (
+                    <span className="font-mono-hud text-[8px] font-bold text-[var(--amber)]">
+                      LOCK ✓
+                    </span>
+                  )}
+                </div>
                 <span className="text-[11px] sm:text-xs font-bold leading-tight mt-1">
                   {phase === 'cruise' ? '...' : opt?.label}
                 </span>

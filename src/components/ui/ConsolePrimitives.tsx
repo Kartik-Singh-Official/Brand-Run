@@ -1,24 +1,27 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { resolveSpriteSrc, syncSpriteManifest } from '@/lib/spriteResolver';
 
 export function ConsoleShell({
   children,
   accentColor,
+  theme = 'light',
 }: {
   children: React.ReactNode;
   accentColor?: string;
+  theme?: 'light' | 'dark';
 }) {
   return (
     <div
       data-skin="retro-console"
+      data-theme={theme}
       style={accentColor ? ({ '--brand-color': accentColor } as React.CSSProperties) : undefined}
       className="min-h-[100dvh] w-full bg-[#16161B] flex justify-center md:py-5 md:px-4"
     >
-      <div className="w-full max-w-[430px] min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] flex flex-col overflow-x-hidden relative">
+      <div className="w-full max-w-[430px] min-h-[100dvh] md:min-h-0 md:rounded-[28px] bg-[var(--console-bg)] text-[var(--console-ink)] md:border-[3px] md:border-[var(--console-ink)] md:shadow-[0_24px_60px_rgba(0,0,0,0.45)] flex flex-col overflow-x-hidden relative transition-colors duration-200">
         {children}
       </div>
     </div>
@@ -28,12 +31,16 @@ export function ConsoleShell({
 export function ConsoleHeader({
   muted,
   onToggleMute,
+  theme = 'light',
+  onToggleTheme,
   onOpenStats,
   onGoHome,
   rightBadge,
 }: {
   muted: boolean;
   onToggleMute: () => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
   onOpenStats: () => void;
   onGoHome?: () => void;
   rightBadge?: string;
@@ -66,6 +73,16 @@ export function ConsoleHeader({
           <span className="font-mono-hud text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--console-surface)] border border-[var(--console-ink)]">
             {rightBadge}
           </span>
+        )}
+        {onToggleTheme && (
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to Cream Console' : 'Switch to Midnight Console'}
+            className="console-bevel w-9 h-9 rounded-xl bg-[var(--console-surface)] flex items-center justify-center"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-[var(--amber)]" /> : <Moon className="w-4 h-4" />}
+          </button>
         )}
         <button
           type="button"

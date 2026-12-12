@@ -56,6 +56,7 @@ export function RunMyBrandApp({
   );
   const [results, setResults] = useState<GatePlayResult[]>([]);
   const [muted, setMuted] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [challengeBanner, setChallengeBanner] = useState(referralChallenge);
 
@@ -211,10 +212,12 @@ export function RunMyBrandApp({
     : null;
 
   return (
-    <ConsoleShell accentColor={activeBrand?.accentColor}>
+    <ConsoleShell accentColor={activeBrand?.accentColor} theme={theme}>
       <ConsoleHeader
         muted={muted}
         onToggleMute={handleToggleMute}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenStats={() => setJudgeOpen(true)}
         onGoHome={handleBackToLobby}
         rightBadge={activeBrand && phase !== 'lobby' ? activeBrand.romCode : undefined}

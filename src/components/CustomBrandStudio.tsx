@@ -112,7 +112,9 @@ export function CustomBrandStudio({
             {scanning ? (
               <div className="space-y-1 font-mono-hud text-[10px] text-[#CBD5E1]">
                 <div className={scanStep >= 1 ? 'text-[var(--mint)]' : 'opacity-40'}>
-                  ✓ Mapping Target Buyer DNA...
+                  {storeUrl.trim() || pitch.trim().startsWith('http')
+                    ? '✓ Cold-reading site meta & buyer DNA...'
+                    : '✓ Mapping Target Buyer DNA...'}
                 </div>
                 <div className={scanStep >= 2 ? 'text-[var(--amber)]' : 'opacity-40'}>
                   ✓ Flagging AI Slop Clichés to Kill...
