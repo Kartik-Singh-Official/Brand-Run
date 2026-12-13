@@ -2,12 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import type { BrandDefinition, PreparedGate } from '@/data/iconicBrands';
 import type { BrandCardSummary } from '@/data/iconicBrandCards';
-import type { ChallengerItem } from '@/app/api/stats/route';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
-import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
 import { recordPersonalBest } from '@/lib/localBestStorage';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
@@ -94,7 +91,6 @@ export function RunMyBrandApp({
   founderMode: initialFounderMode = false,
   refSource: initialRefSource = 'direct',
 }: RunMyBrandAppProps) {
-  const router = useRouter();
   const [phase, setPhase] = useState<ScreenPhase>(
     initialBrand
       ? initialBrand.slug === 'minimalist'
@@ -126,7 +122,6 @@ export function RunMyBrandApp({
     totalCompleted: 0,
     isSample: true,
   });
-  const [challengers, setChallengers] = useState<ChallengerItem[]>([]);
 
   const trackEvent = useCallback(
     (payload: {
@@ -215,9 +210,8 @@ export function RunMyBrandApp({
     const statsTimer = window.setTimeout(() => {
       fetch('/api/stats')
         .then((r) => r.json())
-        .then((data: { benchmark?: typeof benchmark; challengers?: ChallengerItem[] }) => {
+        .then((data: { benchmark?: typeof benchmark }) => {
           if (data.benchmark) setBenchmark(data.benchmark);
-          if (Array.isArray(data.challengers)) setChallengers(data.challengers);
         })
         .catch(() => undefined);
 
@@ -371,27 +365,6 @@ export function RunMyBrandApp({
     }
   };
 
-  const handleSelectChallenger = async (item: ChallengerItem) => {
-    if (item.isSeededSample) {
-      const res = await fetch('/api/generate-brand', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brandName: item.brandName,
-          pitch: `${item.brandName} indie brand challenger`,
-          mascotBody: (item.mascotBody as ArchetypeSlug) || 'coffee-cup',
-          accentColor: item.accentColor,
-        }),
-      });
-      const data = (await res.json()) as { brand?: BrandDefinition };
-      if (data.brand) {
-        await openBrandBrief(data.brand);
-        return;
-      }
-    }
-    router.push(`/play/${encodeURIComponent(item.slug)}`);
-  };
-
   const handleStartRun = async () => {
     if (!activeBrand) return;
     audioSynth.unlock();
@@ -526,13 +499,11 @@ export function RunMyBrandApp({
         {phase === 'lobby' && (
           <ArcadeLobby
             benchmark={benchmark}
-            challengers={challengers}
             founderMode={founderMode}
             onSelectBrand={(b) => {
               setChallengeBanner(null);
               void openBrandBrief(b);
             }}
-            onSelectChallenger={handleSelectChallenger}
             onOpenStudio={() => setPhase('studio')}
             theme={theme}
             onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}

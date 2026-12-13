@@ -14,7 +14,6 @@ import {
   Moon,
   Music2,
   Package,
-  Play,
   Shirt,
   Smartphone,
   Sparkles,
@@ -25,7 +24,6 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { ChallengerItem } from '@/app/api/stats/route';
 import {
   ICONIC_BRAND_CARDS,
   SLOT7_ARCHETYPES,
@@ -34,10 +32,9 @@ import {
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
 import { bgmManager } from '@/lib/bgmManager';
-import { voiceManager, type VoiceKey } from '@/lib/voiceManager';
+import { voiceManager } from '@/lib/voiceManager';
 import { readRetentionSnapshot, type RetentionSnapshot } from '@/lib/localBestStorage';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
-import { BrandSprite } from './ui/ConsolePrimitives';
 
 type JarEyeType = 'wink' | 'hearts' | 'cool' | 'happy' | 'wide' | 'hyped';
 type JarPropType = 'phone' | 'creditcard' | 'stopwatch' | 'awning' | 'dropper' | 'clapper';
@@ -49,16 +46,6 @@ interface JarVisualConfig {
   jarTopFill: string;
   eyeType: JarEyeType;
   propType: JarPropType;
-}
-
-interface FeaturedGameMeta {
-  headline: string;
-  subline: string;
-  topScoreHook: string;
-  rewardHook: string;
-  teaserPrompt: string;
-  basePlayingCount: number;
-  voicePrompt: VoiceKey;
 }
 
 const JAR_VISUALS: Record<string, JarVisualConfig> = {
@@ -109,63 +96,6 @@ const JAR_VISUALS: Record<string, JarVisualConfig> = {
     jarTopFill: 'rgba(39, 39, 42, 0.94)',
     eyeType: 'hyped',
     propType: 'clapper',
-  },
-};
-
-const FEATURED_GAME_META: Record<string, FeaturedGameMeta> = {
-  nothing: {
-    headline: 'Outsmart rivals in the Glyph maze',
-    subline: 'NOTHING · MAZE CHASE · 45S',
-    topScoreHook: 'Top score today: 2,140. Beat it.',
-    rewardHook: 'Unlock Glyph collector sticker + 9:16 founder card',
-    teaserPrompt: 'Apple & Samsung cut off your route. Grab all 4 transparent signals.',
-    basePlayingCount: 11200,
-    voicePrompt: 'get-ready',
-  },
-  cred: {
-    headline: 'Bring a chaotic statement to ₹0',
-    subline: 'CRED · FINANCIAL SIM · 55S',
-    topScoreHook: 'Top score today: ₹0 ZEROED. Beat it.',
-    rewardHook: 'Spot hidden auto-debits & unlock Vault Keeper card',
-    teaserPrompt: '₹42,000 balance, ₹18,500 due, suspicious subs lurking. Sort fast.',
-    basePlayingCount: 13800,
-    voicePrompt: 'alright',
-  },
-  rapido: {
-    headline: 'Dodge 6PM Outer Ring traffic jams',
-    subline: 'RAPIDO · 45S RUNNER',
-    topScoreHook: 'Top score today: 1,960. Beat it.',
-    rewardHook: 'Beat Silk Board gridlock & claim 4/4 CEO sticker',
-    teaserPrompt: '3 lanes, surging scooters & AI Slop fog. Keep captain speed steady.',
-    basePlayingCount: 9400,
-    voicePrompt: 'good-luck',
-  },
-  zomato: {
-    headline: 'Deliver hot biryani before 2AM',
-    subline: 'ZOMATO · 1-TAP HANDI RUN',
-    topScoreHook: 'Top score today: 2,340. Beat it.',
-    rewardHook: 'Keep the handi 100% intact for a legendary 9:16 verdict',
-    teaserPrompt: 'Monsoon gusts + midnight speed bumps ahead. Swipe cleanly to balance.',
-    basePlayingCount: 14900,
-    voicePrompt: 'great',
-  },
-  minimalist: {
-    headline: 'Discover the science of you',
-    subline: 'MINIMALIST · INDEX · 45S',
-    topScoreHook: '4,820 formulation profiles mapped today',
-    rewardHook: 'Reveal your skincare personality & collector lab sticker',
-    teaserPrompt: '8 fast preference choices map your formulation temperament.',
-    basePlayingCount: 8600,
-    voicePrompt: 'get-ready',
-  },
-  netflix: {
-    headline: 'Grab culture pulses before rivals close in',
-    subline: 'NETFLIX · STREAMVERSE MAZE',
-    topScoreHook: 'Top score today: 2,290. Beat it.',
-    rewardHook: 'Outrun rival streamers across 4 premiere chambers',
-    teaserPrompt: 'Collect all 4 India Remix tokens before Prime & Hotstar box you in.',
-    basePlayingCount: 12700,
-    voicePrompt: 'you-got-it',
   },
 };
 
@@ -493,10 +423,8 @@ export interface ArcadeLobbyProps {
     totalCompleted: number;
     isSample: boolean;
   };
-  challengers: ChallengerItem[];
   founderMode?: boolean;
   onSelectBrand: (brand: BrandCardSummary) => void;
-  onSelectChallenger: (item: ChallengerItem) => void;
   onOpenStudio: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -516,10 +444,8 @@ export interface ArcadeLobbyProps {
 
 export function ArcadeLobby({
   benchmark,
-  challengers,
   founderMode = false,
   onSelectBrand,
-  onSelectChallenger,
   onOpenStudio,
   theme,
   onToggleTheme,
@@ -536,12 +462,9 @@ export function ArcadeLobby({
   onOpenStats,
   onWaitlistClick,
 }: ArcadeLobbyProps) {
-  const [selectedSlug, setSelectedSlug] = useState<string>('zomato');
-  const [autoProgress, setAutoProgress] = useState(0);
+  const [surpriseSlug, setSurpriseSlug] = useState<string | null>(null);
   const [archetypeIdx, setArchetypeIdx] = useState(0);
   const [mixerOpen, setMixerOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewSecs, setPreviewSecs] = useState(10);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [retention, setRetention] = useState<RetentionSnapshot>({
     streakDays: 0,
@@ -551,22 +474,11 @@ export function ArcadeLobby({
     scoresBySlug: {},
     totalRuns: 0,
   });
-  const [playingCounts, setPlayingCounts] = useState<Record<string, number>>(() => {
-    const map: Record<string, number> = {};
-    for (const card of ICONIC_BRAND_CARDS) {
-      map[card.slug] = FEATURED_GAME_META[card.slug]?.basePlayingCount ?? 10000;
-    }
-    return map;
-  });
 
   const audioAwakenedRef = useRef(false);
-  const touchStartXRef = useRef<number | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const featuredSectionRef = useRef<HTMLElement | null>(null);
+  const surpriseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const selectedBrand =
-    ICONIC_BRAND_CARDS.find((b) => b.slug === selectedSlug) ?? ICONIC_BRAND_CARDS[3] ?? ICONIC_BRAND_CARDS[0];
-  const featuredMeta = FEATURED_GAME_META[selectedBrand.slug] ?? FEATURED_GAME_META.zomato;
   const activeArchetype = SLOT7_ARCHETYPES[archetypeIdx % SLOT7_ARCHETYPES.length];
 
   const showToast = useCallback((msg: string) => {
@@ -606,112 +518,34 @@ export function ArcadeLobby({
     return () => window.clearInterval(archTimer);
   }, []);
 
-  // Live-ticking concurrent player counter on Featured Card
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      setPlayingCounts((prev) => {
-        const cur = prev[selectedSlug] ?? 11000;
-        const delta = Math.floor(Math.random() * 21) - 8;
-        return {
-          ...prev,
-          [selectedSlug]: Math.max(1200, cur + delta),
-        };
-      });
-    }, 2800);
-    return () => window.clearInterval(t);
-  }, [selectedSlug]);
-
-  // Auto-advance featured card carousel unless user has mixer/preview open
-  useEffect(() => {
-    if (previewOpen || mixerOpen) return;
-    const t = window.setInterval(() => {
-      setAutoProgress((prev) => {
-        if (prev + 2 >= 100) {
-          const curIdx = ICONIC_BRAND_CARDS.findIndex((b) => b.slug === selectedSlug);
-          const nextBrand = ICONIC_BRAND_CARDS[(curIdx + 1) % ICONIC_BRAND_CARDS.length];
-          if (nextBrand) setSelectedSlug(nextBrand.slug);
-          return 0;
-        }
-        return prev + 2;
-      });
-    }, 110);
-    return () => window.clearInterval(t);
-  }, [mixerOpen, previewOpen, selectedSlug]);
-
-  // 10s interactive preview countdown timer
-  useEffect(() => {
-    if (!previewOpen) return;
-    const t = window.setInterval(() => {
-      setPreviewSecs((s) => {
-        if (s <= 1) {
-          setPreviewOpen(false);
-          return 10;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(t);
-  }, [previewOpen]);
-
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (surpriseTimerRef.current) clearTimeout(surpriseTimerRef.current);
     };
   }, []);
 
-  const handleSelectJar = (brand: BrandCardSummary, allowSecondTapLaunch = true) => {
+  const handleLaunchBrand = (brand: BrandCardSummary) => {
     awakenLobbyAudio();
-
-    if (allowSecondTapLaunch && selectedSlug === brand.slug) {
-      audioSynth.playRunStart();
-      onSelectBrand(brand);
-      return;
-    }
-
-    setSelectedSlug(brand.slug);
-    setAutoProgress(0);
-    setPreviewOpen(false);
     audioSynth.playSelectCard(true);
-    const meta = FEATURED_GAME_META[brand.slug];
-    if (meta) {
-      voiceManager.play(meta.voicePrompt, { priority: 1, cooldownMs: 1100, delayMs: 60 });
-    }
-  };
-
-  const handleLaunchFeatured = () => {
-    awakenLobbyAudio();
     audioSynth.playRunStart();
-    onSelectBrand(selectedBrand);
+    onSelectBrand(brand);
   };
 
   const handleSurpriseMe = () => {
     awakenLobbyAudio();
     audioSynth.playDiceRoll();
-    const candidates = ICONIC_BRAND_CARDS.filter((b) => b.slug !== selectedSlug);
-    const pick = candidates[Math.floor(Math.random() * candidates.length)] ?? ICONIC_BRAND_CARDS[0];
-    setSelectedSlug(pick.slug);
-    setAutoProgress(0);
-    setPreviewOpen(false);
-    window.setTimeout(() => {
-      audioSynth.playSelectCard(true);
-      voiceManager.play('good-luck', { priority: 2, cooldownMs: 650 });
-    }, 110);
-    showToast(`Surprise! ${pick.name} · ${pick.gameTitle}`);
-    featuredSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
-  const handleTogglePreview = () => {
-    awakenLobbyAudio(true);
-    if (!previewOpen) {
-      setPreviewSecs(10);
-      setPreviewOpen(true);
-      audioSynth.playBriefEnter();
-      voiceManager.play('get-ready', { priority: 2, cooldownMs: 700, delayMs: 70 });
-      showToast(`10s preview: ${selectedBrand.gameTitle}`);
-    } else {
-      setPreviewOpen(false);
-      audioSynth.playClick('soft');
-    }
+    const pick =
+      ICONIC_BRAND_CARDS[Math.floor(Math.random() * ICONIC_BRAND_CARDS.length)] ?? ICONIC_BRAND_CARDS[0];
+    setSurpriseSlug(pick.slug);
+    voiceManager.play('good-luck', { priority: 2, cooldownMs: 650 });
+    showToast(`Rolling ${pick.name} · ${pick.gameTitle}...`);
+    if (surpriseTimerRef.current) clearTimeout(surpriseTimerRef.current);
+    surpriseTimerRef.current = setTimeout(() => {
+      surpriseTimerRef.current = null;
+      audioSynth.playRunStart();
+      onSelectBrand(pick);
+    }, 360);
   };
 
   const handleOpenBuilder = () => {
@@ -728,9 +562,6 @@ export function ArcadeLobby({
       ? '45–60S BRAND CHALLENGES · COLLECTOR STICKERS'
       : `${benchmark.totalCompleted.toLocaleString()} RUNS LOGGED · ${benchmark.ceoRate}% CEO PASS`,
   ];
-
-  const personalBest4 = retention.scoresBySlug[selectedBrand.slug];
-  const liveKCount = ((playingCounts[selectedBrand.slug] ?? 12000) / 1000).toFixed(1);
 
   return (
     <div
@@ -981,7 +812,7 @@ export function ArcadeLobby({
           </h1>
 
           <p className="mt-2.5 text-[13px] font-jammie-body font-bold leading-snug text-[#FFF3DC]/90 max-w-[33ch]">
-            Tap a jar to preview, hit Play for 45–60s arcade chaos, and unlock collectible stickers + Jammie cards.
+            Tap any jar to play 45–60s brand chaos and unlock collectible stickers + Jammie cards.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -1097,44 +928,54 @@ export function ArcadeLobby({
               </span>
             </div>
             <span className="text-[11px] font-bold text-[#4A4338] dark:text-[#D6D0C4]">
-              Tap twice to launch
+              Tap any jar to play
             </span>
           </div>
 
           <div id="brand-grid" className="grid grid-cols-3 gap-2.5">
             {ICONIC_BRAND_CARDS.map((brand, idx) => {
               const visual = JAR_VISUALS[brand.slug] ?? JAR_VISUALS.nothing;
-              const isSelected = brand.slug === selectedSlug;
+              const isRolling = brand.slug === surpriseSlug;
               const isMastered = retention.masteredSlugs.includes(brand.slug);
               const isDaily = retention.todaySlug === brand.slug;
+              const best4 = retention.scoresBySlug[brand.slug];
 
               return (
                 <button
                   key={brand.slug}
                   type="button"
                   data-brand-id={brand.slug}
-                  aria-pressed={isSelected}
-                  aria-label={`${brand.name}: ${brand.gameTitle}${isSelected ? ' (Selected — tap again to play)' : ''}`}
-                  onClick={() => handleSelectJar(brand, true)}
+                  aria-label={`Play ${brand.name}: ${brand.gameTitle}`}
+                  onClick={() => handleLaunchBrand(brand)}
                   className={`jar-tile focus-ring pressable relative flex flex-col items-center rounded-[18px] px-1.5 pt-2 pb-2.5 cursor-pointer transition-all ${
-                    isSelected
-                      ? 'bg-white dark:bg-[#2A2320] ink-border hard-shadow-selected'
-                      : 'bg-[#FFFDF7]/90 dark:bg-[#241E1B] border-[2px] border-[#14110F]/20 dark:border-[#FFF3DC]/15 hover:border-[#14110F]'
+                    isRolling
+                      ? 'bg-white dark:bg-[#2A2320] ink-border hard-shadow-ink ring-2 ring-[#FFD64A]'
+                      : 'bg-white/95 dark:bg-[#241E1B] border-[2px] border-[#14110F]/25 dark:border-[#FFF3DC]/20 hover:border-[#14110F] hard-shadow-ink'
                   }`}
                 >
                   {/* Floating Status Pill */}
                   <span
                     className={`mb-0.5 px-2 py-0.5 rounded-full text-[9px] font-mono-hud font-extrabold uppercase tracking-wider leading-none border border-[#14110F] ${
-                      isSelected
+                      isRolling
                         ? 'bg-[#FFD64A] text-[#14110F]'
                         : isMastered
                           ? 'bg-[#3DDC84] text-[#14110F]'
                           : isDaily
-                            ? 'bg-[#14110F] text-[#FFF3DC]'
-                            : 'opacity-0 pointer-events-none'
+                            ? 'bg-[#FFD64A] text-[#14110F]'
+                            : typeof best4 === 'number'
+                              ? 'bg-[#14110F] text-[#FFF3DC]'
+                              : 'opacity-0 pointer-events-none'
                     }`}
                   >
-                    {isSelected ? 'PLAYING' : isMastered ? 'CEO ★' : isDaily ? 'TODAY' : '·'}
+                    {isRolling
+                      ? 'LAUNCHING'
+                      : isMastered
+                        ? 'CEO ★'
+                        : isDaily
+                          ? 'TODAY'
+                          : typeof best4 === 'number'
+                            ? `${best4}/4`
+                            : '·'}
                   </span>
 
                   <TransparentBrandJarSvg slug={brand.slug} visual={visual} idx={idx} />
@@ -1156,225 +997,7 @@ export function ArcadeLobby({
           </div>
         </section>
 
-        {/* 4B. LIVE CUSTOM CHALLENGERS FROM SUPABASE (ONLY WHEN PRESENT) */}
-        {challengers.length > 0 && (
-          <section aria-label="Custom Brand Challengers" className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono-hud font-bold uppercase tracking-wider text-[#4A4338] dark:text-[#D6D0C4]">
-                Custom Challengers ({challengers.length})
-              </span>
-              <button
-                type="button"
-                onClick={handleOpenBuilder}
-                className="text-[11px] font-mono-hud font-bold text-[#C8333A] dark:text-[#FFD64A] underline underline-offset-2 cursor-pointer"
-              >
-                + Add your brand
-              </button>
-            </div>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              {challengers.map((item) => (
-                <button
-                  key={item.slug}
-                  type="button"
-                  onClick={() => {
-                    awakenLobbyAudio();
-                    audioSynth.playSelectCard(false);
-                    voiceManager.play('alright', { priority: 2, cooldownMs: 500 });
-                    onSelectChallenger(item);
-                  }}
-                  className="focus-ring pressable shrink-0 rounded-full bg-white dark:bg-[#26201D] border-[2px] border-[#14110F] dark:border-[#3D332C] hard-shadow-ink px-3 py-1.5 inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#14110F]"
-                    style={{ backgroundColor: item.accentColor || '#D7192F' }}
-                  />
-                  <span className="text-[12px] font-extrabold uppercase tracking-tight">{item.brandName}</span>
-                  <span className="text-[10px] font-mono-hud text-[#4A4338] dark:text-[#D6D0C4]">PLAY →</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 5. SWIPEABLE DARK FEATURED PLAY CARD */}
-        <section
-          ref={featuredSectionRef}
-          id="featured-card"
-          aria-label="Featured Brand Game"
-          onTouchStart={(e) => {
-            touchStartXRef.current = e.touches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(e) => {
-            if (touchStartXRef.current === null) return;
-            const dx = (e.changedTouches[0]?.clientX ?? touchStartXRef.current) - touchStartXRef.current;
-            touchStartXRef.current = null;
-            if (Math.abs(dx) > 40) {
-              awakenLobbyAudio();
-              const idx = ICONIC_BRAND_CARDS.findIndex((b) => b.slug === selectedSlug);
-              const nextIdx =
-                dx < 0
-                  ? (idx + 1) % ICONIC_BRAND_CARDS.length
-                  : (idx - 1 + ICONIC_BRAND_CARDS.length) % ICONIC_BRAND_CARDS.length;
-              const nextBrand = ICONIC_BRAND_CARDS[nextIdx];
-              if (nextBrand) {
-                audioSynth.playTabSwitch();
-                handleSelectJar(nextBrand, false);
-              }
-            }
-          }}
-          className="rounded-[22px] bg-[#14110F] text-[#FFF3DC] border-[2.5px] border-[#14110F] dark:border-[#3D332C] hard-shadow-ink p-4 space-y-3.5"
-        >
-          {/* Live Pill + Active Player Count */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#3DDC84] animate-pulse shrink-0" aria-hidden="true" />
-              <span className="text-[11px] font-mono-hud font-bold uppercase tracking-wider text-[#3DDC84] leading-none">
-                LIVE NOW
-              </span>
-            </div>
-            <span className="text-[11px] font-mono-hud font-bold uppercase tracking-wider text-[#FFF3DC] tabular-nums">
-              {liveKCount}K playing
-            </span>
-          </div>
-
-          {/* Looping Gameplay Stage + Mission Copy */}
-          <div className="flex items-center gap-3.5">
-            <div
-              className="relative w-[76px] h-[76px] rounded-[14px] bg-[#1E1A17] border-[2px] border-[#FFF3DC]/30 overflow-hidden shrink-0 flex items-center justify-center"
-              aria-label="Looping animated gameplay preview"
-            >
-              <div className="loop-road absolute inset-x-0 bottom-[10px] h-[3px]" />
-              <div className="loop-runner relative z-10 w-[44px] h-[44px] rounded-full bg-[#FFF3DC] border-[2px] border-[#FFD64A] flex items-center justify-center overflow-hidden">
-                <BrandSprite
-                  slug={selectedBrand.mascotSlug}
-                  emotion="sprint"
-                  accentColor={selectedBrand.accentColor}
-                  alt={`${selectedBrand.name} mascot`}
-                  className="w-9 h-9"
-                />
-              </div>
-              <div className="loop-obstacle absolute bottom-[14px] right-[4px] w-[15px] h-[15px] rounded-[4px] bg-[#C8333A] border border-[#FFF3DC] flex items-center justify-center text-[10px] font-extrabold text-[#FFF3DC]">
-                !
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3 className="font-jammie-display font-black text-[19px] leading-[1.12] text-[#FFF3DC]">
-                {featuredMeta.headline}
-              </h3>
-              <p className="text-[11px] font-mono-hud uppercase tracking-wider text-[#D6D0C4] truncate">
-                {featuredMeta.subline}
-              </p>
-            </div>
-          </div>
-
-          {/* Big Yellow PLAY CTA */}
-          <button
-            type="button"
-            onClick={handleLaunchFeatured}
-            className="focus-ring pressable w-full h-[54px] rounded-full bg-[#FFD64A] text-[#14110F] border-[2.5px] border-[#14110F] hard-shadow-ink flex items-center justify-center gap-2 font-extrabold text-[17px] uppercase tracking-wider cursor-pointer"
-          >
-            <Play className="w-5 h-5 fill-current" aria-hidden="true" />
-            <span>PLAY {selectedBrand.shortGameTag}</span>
-          </button>
-
-          {/* Interactive 10s Live Preview Stage */}
-          {previewOpen && (
-            <div className="rounded-[14px] bg-[#1E1A17] border border-[#FFD64A]/45 p-3 space-y-2.5">
-              <div className="flex items-center justify-between text-[11px] font-mono-hud font-bold">
-                <span className="text-[#FFD64A]">LIVE PREVIEW · {previewSecs}S</span>
-                <button
-                  type="button"
-                  onClick={handleTogglePreview}
-                  className="text-[#D6D0C4] hover:text-white cursor-pointer"
-                >
-                  CLOSE ×
-                </button>
-              </div>
-              <p className="text-[12.5px] font-semibold text-[#FFF3DC] leading-snug">
-                {featuredMeta.teaserPrompt}
-              </p>
-              <div className="relative h-[52px] rounded-[10px] bg-[#111114] border border-[#FFF3DC]/15 overflow-hidden flex items-center justify-between px-3">
-                <div className="loop-road absolute inset-x-0 bottom-[6px] h-[3px]" />
-                <div className="loop-runner relative z-10 flex items-center gap-2">
-                  <BrandSprite
-                    slug={selectedBrand.mascotSlug}
-                    emotion={previewSecs % 2 === 0 ? 'sprint' : 'hyped'}
-                    accentColor={selectedBrand.accentColor}
-                    alt={`${selectedBrand.name} preview mascot`}
-                    className="w-9 h-9"
-                  />
-                  <span className="text-[10px] font-mono-hud font-bold text-[#3DDC84] bg-[#14110F]/80 px-1.5 py-0.5 rounded">
-                    ON-BRAND!
-                  </span>
-                </div>
-                <span className="relative z-10 text-[10px] font-mono-hud font-bold bg-[#C8333A] text-white px-2 py-0.5 rounded-full animate-pulse">
-                  AI SLOP ⚡
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleLaunchFeatured}
-                className="w-full py-2 rounded-full bg-[#3DDC84] text-[#14110F] font-extrabold text-[11.5px] uppercase tracking-wider cursor-pointer"
-              >
-                Skip preview & start real run →
-              </button>
-            </div>
-          )}
-
-          {/* Top Score Hook + Watch 10s Preview Trigger */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[#FFF3DC]">
-              <span className="font-bold">
-                {typeof personalBest4 === 'number'
-                  ? `Your best: ${personalBest4}/4 gates cleared.`
-                  : featuredMeta.topScoreHook}
-              </span>
-              <button
-                type="button"
-                onClick={handleTogglePreview}
-                className="focus-ring shrink-0 text-[12px] font-bold text-[#FFD64A] underline underline-offset-4 cursor-pointer"
-              >
-                {previewOpen ? 'Hide preview' : 'Watch 10s preview'}
-              </button>
-            </div>
-            <p className="text-[11.5px] text-[#D6D0C4]">{featuredMeta.rewardHook}</p>
-          </div>
-
-          {/* Auto-Advance Progress Bar & Carousel Dots */}
-          <div className="flex items-center justify-between gap-4 pt-1">
-            <div className="flex-1 h-[4px] rounded-full bg-[#FFF3DC]/15 overflow-hidden">
-              <div
-                className="h-full bg-[#FFD64A] transition-all duration-100"
-                style={{ width: `${previewOpen ? ((10 - previewSecs) / 10) * 100 : autoProgress}%` }}
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Select featured brand game">
-              {ICONIC_BRAND_CARDS.map((b) => {
-                const active = b.slug === selectedSlug;
-                return (
-                  <button
-                    key={b.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-label={`Feature ${b.name}: ${b.gameTitle}`}
-                    onClick={() => {
-                      audioSynth.playTabSwitch();
-                      handleSelectJar(b, false);
-                    }}
-                    className={`focus-ring h-[8px] rounded-full transition-all cursor-pointer ${
-                      active ? 'w-[20px] bg-[#FFD64A]' : 'w-[8px] bg-[#FFF3DC]/35'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 6. FOOTER WITH JAMMIE WAITLIST CONVERSION LINK */}
+        {/* 5. FOOTER WITH JAMMIE WAITLIST CONVERSION LINK */}
         <footer className="pt-1 pb-4 text-center space-y-2.5">
           <div className="rounded-[18px] bg-white/85 dark:bg-[#26201D] border-[2px] border-[#14110F] dark:border-[#3D332C] p-3.5 flex items-center justify-between gap-3 text-left">
             <div className="min-w-0">
