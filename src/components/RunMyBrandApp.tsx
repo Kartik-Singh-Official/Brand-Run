@@ -237,7 +237,9 @@ export function RunMyBrandApp({
     setMuted(audioSynth.isMuted());
     setMasterVolume(audioSynth.getVolume());
     try {
-      const mSaved = window.localStorage.getItem('rmb_music_enabled');
+      const mSaved =
+        window.localStorage.getItem('rmb_bgm_enabled') ??
+        window.localStorage.getItem('rmb_music_enabled');
       if (mSaved === '0') setMusicEnabled(false);
       const vSaved = window.localStorage.getItem('rmb_voice_enabled');
       if (vSaved === '0') setVoiceEnabled(false);
@@ -332,8 +334,32 @@ export function RunMyBrandApp({
     setActiveBrand(resolved);
     setWallSummary(null);
     if (resolved.slug === 'minimalist') {
+      void import('@/lib/bgmManager').then(({ bgmManager }) => {
+        bgmManager.syncMasterAudio(muted, masterVolume);
+        bgmManager.setMode('cruise');
+        void bgmManager.start();
+      });
+      void import('@/lib/voiceManager').then(({ voiceManager }) => {
+        voiceManager.unlock();
+        voiceManager.play('get-ready', {
+          delayMs: 120,
+          dedupeToken: `minimalist-start-${Date.now()}`,
+        });
+      });
       setPhase('minimalist-index');
     } else if (resolved.slug === 'cred' || resolved.slug === 'zomato') {
+      void import('@/lib/bgmManager').then(({ bgmManager }) => {
+        bgmManager.syncMasterAudio(muted, masterVolume);
+        bgmManager.setMode('cruise');
+        void bgmManager.start();
+      });
+      void import('@/lib/voiceManager').then(({ voiceManager }) => {
+        voiceManager.unlock();
+        voiceManager.play('lets-go', {
+          delayMs: 150,
+          dedupeToken: `direct-run-${resolved.slug}-${Date.now()}`,
+        });
+      });
       setRunNonce((n) => n + 1);
       setPhase('runner');
     } else {
@@ -512,6 +538,14 @@ export function RunMyBrandApp({
             onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
             muted={muted}
             onToggleMute={handleToggleMute}
+            masterVolume={masterVolume}
+            onChangeMasterVolume={handleChangeMasterVolume}
+            musicEnabled={musicEnabled}
+            onToggleMusic={handleToggleMusic}
+            voiceEnabled={voiceEnabled}
+            onToggleVoice={handleToggleVoice}
+            voiceVolume={voiceVolume}
+            onChangeVoiceVolume={handleChangeVoiceVolume}
             onOpenStats={() => setJudgeOpen(true)}
             onWaitlistClick={() =>
               trackEvent({

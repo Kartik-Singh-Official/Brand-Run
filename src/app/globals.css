@@ -305,6 +305,170 @@
   animation: twinkle 2.7s ease-in-out 1.5s infinite;
 }
 
+/* Stitch Arcade Lobby Motion & Tactile Utilities */
+.focus-ring:focus-visible {
+  outline: 3px solid #FFD64A;
+  outline-offset: 2px;
+}
+
+.ink-border {
+  border: 2.5px solid #14110F;
+}
+
+[data-theme='dark'] .ink-border {
+  border-color: #3D332C;
+}
+
+.hard-shadow-ink {
+  box-shadow: 0 4px 0 #14110F;
+}
+
+[data-theme='dark'] .hard-shadow-ink {
+  box-shadow: 0 4px 0 #000000;
+}
+
+.hard-shadow-dark {
+  box-shadow: 0 3px 0 #000000;
+}
+
+.hard-shadow-selected {
+  box-shadow: 0 0 0 2.5px #FFD64A, 0 5px 0 #14110F;
+}
+
+[data-theme='dark'] .hard-shadow-selected {
+  box-shadow: 0 0 0 2.5px #FFD64A, 0 5px 0 #000000;
+}
+
+.pressable {
+  transition:
+    transform 105ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 105ms cubic-bezier(0.23, 1, 0.32, 1);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.pressable:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #14110F;
+}
+
+.highlight-block {
+  display: inline-block;
+  background-color: #FFD64A;
+  color: #14110F;
+  padding: 2px 10px 4px;
+  border-radius: 8px;
+  border: 2px solid #14110F;
+  box-shadow: 0 3px 0 #14110F;
+  transform: rotate(-1.2deg);
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: tickerScroll 24s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes loopRoadScroll {
+  0% { background-position: 0 0; }
+  100% { background-position: -32px 0; }
+}
+
+@keyframes loopRunnerBob {
+  0%, 100% { transform: translateY(0px) rotate(-3deg); }
+  45% { transform: translateY(-10px) rotate(3deg); }
+  70% { transform: translateY(-2px) rotate(-1deg); }
+}
+
+@keyframes loopObstaclePass {
+  0% { transform: translateX(42px) scale(0.9); opacity: 0; }
+  15% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translateX(-64px) scale(1); opacity: 0; }
+}
+
+.loop-road {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 214, 74, 0.85) 0px,
+    rgba(255, 214, 74, 0.85) 14px,
+    transparent 14px,
+    transparent 32px
+  );
+  background-size: 32px 3px;
+  animation: loopRoadScroll 0.42s linear infinite;
+}
+
+.loop-runner {
+  animation: loopRunnerBob 0.72s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+
+.loop-obstacle {
+  animation: loopObstaclePass 1.5s linear infinite;
+}
+
+@keyframes jarWobble {
+  0%, 100% { transform: translateY(0px) rotate(0deg) scaleX(1) scaleY(1); }
+  25% { transform: translateY(-4px) rotate(-2deg) scaleX(0.98) scaleY(1.02); }
+  55% { transform: translateY(1px) rotate(1.8deg) scaleX(1.02) scaleY(0.98); }
+  80% { transform: translateY(-2px) rotate(-1deg) scaleX(0.99) scaleY(1.01); }
+}
+
+@keyframes lidIdle {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  30% { transform: translateY(-3px) rotate(-3deg); }
+  65% { transform: translateY(0px) rotate(2deg); }
+}
+
+@keyframes eyeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.15); }
+}
+
+@keyframes liquidWave {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+
+.jar-wobble {
+  transform-origin: bottom center;
+  animation: jarWobble 2.8s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.jar-tile:active .jar-wobble {
+  transform: scaleX(1.08) scaleY(0.91) translateY(3px);
+}
+
+.jar-lid-anim {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lidIdle 2.8s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+
+.jar-tile:active .jar-lid-anim {
+  transform: translateY(-6px) rotate(-6deg);
+}
+
+.jar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eyeBlink 4.2s ease-in-out infinite;
+}
+
+.jar-liquid {
+  animation: liquidWave 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-sprint,
   .anim-slop,
@@ -314,7 +478,15 @@
   .anim-buzz,
   .jar-groove,
   .jar-lid,
-  .jar-shadow {
+  .jar-shadow,
+  .ticker-track,
+  .loop-road,
+  .loop-runner,
+  .loop-obstacle,
+  .jar-wobble,
+  .jar-lid-anim,
+  .jar-eyes,
+  .jar-liquid {
     animation: none !important;
   }
 }
