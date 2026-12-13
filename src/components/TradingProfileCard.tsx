@@ -138,7 +138,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
               {data.editionBadge}
             </span>
             <span
-              className="font-mono-hud text-[9px] font-extrabold tracking-[0.06em] whitespace-nowrap truncate uppercase"
+              className="font-mono-hud text-[8.5px] font-extrabold tracking-[0.04em] leading-tight uppercase"
               style={{ color: headerTextColor }}
             >
               {data.gameTitleBadge}

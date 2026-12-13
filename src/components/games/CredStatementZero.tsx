@@ -963,7 +963,7 @@ export function CredStatementZero({
                           </button>
                         )}
                       </div>
-                      <p className="text-[10px] text-white/60 truncate">{bucket.hintText}</p>
+                      <p className="text-[10px] text-white/60 leading-snug">{bucket.hintText}</p>
                     </div>
                     <div className="text-right font-mono-hud shrink-0">
                       <div
@@ -1133,7 +1133,7 @@ export function CredStatementZero({
                   {activeQuoteItem.quote}
                 </p>
                 {activeQuoteItem.beginnerNote && (
-                  <p className="text-[9.5px] text-[#9CA3AF] leading-tight mt-0.5 line-clamp-1">
+                  <p className="text-[9.5px] text-[#9CA3AF] leading-tight mt-0.5">
                     {activeQuoteItem.beginnerNote}
                   </p>
                 )}

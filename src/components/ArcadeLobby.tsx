@@ -12,14 +12,12 @@ import {
   FlaskConical,
   Footprints,
   Moon,
-  Music2,
   Package,
+  Settings,
   Shirt,
   Smartphone,
   Sparkles,
   Sun,
-  Volume2,
-  VolumeX,
   Wand2,
   X,
   Zap,
@@ -347,7 +345,12 @@ function TransparentBrandJarSvg({
   const delay = idx * 240;
 
   return (
-    <svg viewBox="0 0 84 108" className="jar-wobble w-full h-[90px] sm:h-[104px] overflow-visible" style={{ animationDelay: `${delay}ms` }} aria-hidden="true">
+    <svg
+      viewBox="0 0 84 108"
+      className="jar-wobble w-full h-[64px] sm:h-[72px] overflow-visible"
+      style={{ animationDelay: `${delay}ms` }}
+      aria-hidden="true"
+    >
       <g className="jar-lid-anim" style={{ animationDelay: `${delay}ms` }}>
         <JarProp type={visual.propType} />
         <rect x="20" y="7" width="44" height="17" rx="5" fill={visual.lidFill} stroke="#14110F" strokeWidth="2.4" />
@@ -464,7 +467,7 @@ export function ArcadeLobby({
 }: ArcadeLobbyProps) {
   const [surpriseSlug, setSurpriseSlug] = useState<string | null>(null);
   const [archetypeIdx, setArchetypeIdx] = useState(0);
-  const [mixerOpen, setMixerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [retention, setRetention] = useState<RetentionSnapshot>({
     streakDays: 0,
@@ -570,14 +573,14 @@ export function ArcadeLobby({
           awakenLobbyAudio();
         }
       }}
-      className="min-h-dvh w-full bg-[#FFF3DC] text-[#14110F] dark:bg-[#1E1714] dark:text-[#FFF3DC] transition-colors relative"
+      className="min-h-[100dvh] md:min-h-0 md:h-[min(92dvh,844px)] w-full flex flex-col justify-between bg-[#FFF3DC] text-[#14110F] dark:bg-[#1E1714] dark:text-[#FFF3DC] transition-colors relative"
     >
-      {/* 1. CRIMSON ARCADE HERO BANNER */}
-      <header className="relative bg-[#C8333A] dark:bg-[#9B1C23] text-[#FFF3DC] overflow-visible">
-        {/* Top Utility Navigation */}
-        <div className="relative z-20 flex items-center justify-between gap-2 px-4 pt-3.5 pb-1.5">
+      {/* 1. COMPACT CRIMSON ARCADE HERO BANNER */}
+      <header className="relative shrink-0 bg-[#C8333A] dark:bg-[#9B1C23] text-[#FFF3DC] overflow-visible">
+        {/* Top Navigation: Full uncropped Brand Arcade title + single Settings trigger */}
+        <div className="relative z-20 flex items-center justify-between gap-2 px-3.5 pt-2.5 pb-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-jammie-display font-black tracking-tight text-[19px] leading-none text-[#FFF3DC] truncate">
+            <span className="font-jammie-display font-black tracking-tight text-[19px] sm:text-[20px] leading-none text-[#FFF3DC] whitespace-nowrap">
               BRAND ARCADE
             </span>
             <a
@@ -589,112 +592,99 @@ export function ArcadeLobby({
                 audioSynth.playWaitlistClick();
                 onWaitlistClick();
               }}
-              className="focus-ring pressable shrink-0 inline-flex items-center gap-0.5 rounded-full bg-[#14110F] text-[#FFD64A] border-[1.5px] border-[#FFD64A]/65 px-2 py-0.5 text-[10px] font-mono-hud font-bold uppercase tracking-wider"
+              className="focus-ring pressable shrink-0 inline-flex items-center gap-0.5 rounded-full bg-[#14110F] text-[#FFD64A] border-[1.5px] border-[#FFD64A]/65 px-2 py-0.5 text-[9.5px] font-mono-hud font-bold uppercase tracking-wider whitespace-nowrap"
               title="Join Jammie Waitlist"
             >
               <span>× JAMMIE</span>
-              <ArrowUpRight className="w-2.5 h-2.5" />
+              <ArrowUpRight className="w-2.5 h-2.5 shrink-0" />
             </a>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                audioSynth.unlock();
-                onToggleMute();
-              }}
-              aria-pressed={muted}
-              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="focus-ring pressable w-8 h-8 rounded-full bg-[#14110F]/35 hover:bg-[#14110F]/55 text-[#FFF3DC] border border-[#FFF3DC]/30 flex items-center justify-center relative cursor-pointer"
-            >
-              {muted ? <VolumeX className="w-4 h-4 text-[#FFD64A]" /> : <Volume2 className="w-4 h-4" />}
-              {!muted && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#3DDC84] border border-[#14110F]" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                awakenLobbyAudio();
-                const next = !mixerOpen;
-                audioSynth.playMenu(next);
-                setMixerOpen(next);
-              }}
-              aria-expanded={mixerOpen}
-              aria-label="Open Music & Voice Mixer"
-              className="focus-ring pressable w-8 h-8 rounded-full bg-[#14110F]/35 hover:bg-[#14110F]/55 text-[#FFF3DC] border border-[#FFF3DC]/30 flex items-center justify-center relative cursor-pointer"
-            >
-              <Music2 className="w-4 h-4" />
-              {(musicEnabled || voiceEnabled) && !muted && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FFD64A] border border-[#14110F]" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                awakenLobbyAudio();
-                audioSynth.playMenu(true);
-                onOpenStats();
-              }}
-              aria-label="Open Live Arcade Metrics"
-              className="focus-ring pressable w-8 h-8 rounded-full bg-[#14110F]/35 hover:bg-[#14110F]/55 text-[#FFF3DC] border border-[#FFF3DC]/30 flex items-center justify-center cursor-pointer"
-            >
-              <BarChart3 className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                awakenLobbyAudio();
-                audioSynth.playClick('soft');
-                onToggleTheme();
-              }}
-              aria-pressed={theme === 'dark'}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="focus-ring pressable w-8 h-8 rounded-full bg-[#14110F]/35 hover:bg-[#14110F]/55 text-[#FFF3DC] border border-[#FFF3DC]/30 flex items-center justify-center cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-[#FFD64A]" /> : <Moon className="w-4 h-4" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              awakenLobbyAudio();
+              const next = !settingsOpen;
+              audioSynth.playMenu(next);
+              setSettingsOpen(next);
+            }}
+            aria-expanded={settingsOpen}
+            aria-label="Open Arcade Settings"
+            className="focus-ring pressable shrink-0 w-9 h-9 rounded-full bg-[#14110F]/35 hover:bg-[#14110F]/55 text-[#FFF3DC] border border-[#FFF3DC]/35 flex items-center justify-center relative cursor-pointer"
+          >
+            <Settings className="w-4 h-4" />
+            <span
+              className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#14110F] ${
+                !muted ? 'bg-[#3DDC84]' : 'bg-[#FFD64A]'
+              }`}
+            />
+          </button>
         </div>
 
-        {/* Audio Mixer Popover (SFX + BGM + Coqui Voice Controls) */}
-        {mixerOpen && (
+        {/* Unified Settings Drawer (Theme, Live Telemetry Stats, SFX, Music & Announcer Voice) */}
+        {settingsOpen && (
           <>
             <div
               className="fixed inset-0 z-30"
               aria-hidden="true"
               onClick={() => {
                 audioSynth.playMenu(false);
-                setMixerOpen(false);
+                setSettingsOpen(false);
               }}
             />
             <div
               role="dialog"
-              aria-label="Arcade Audio Controls"
-              className="absolute right-3 top-[52px] z-40 w-[264px] rounded-[18px] bg-[#FFF3DC] dark:bg-[#241E1B] text-[#14110F] dark:text-[#FFF3DC] ink-border hard-shadow-ink p-3.5 space-y-3"
+              aria-label="Arcade Settings"
+              className="absolute right-3 top-[48px] z-40 w-[274px] max-w-[calc(100vw-24px)] rounded-[18px] bg-[#FFF3DC] dark:bg-[#241E1B] text-[#14110F] dark:text-[#FFF3DC] ink-border hard-shadow-ink p-3.5 space-y-2.5"
             >
               <div className="flex items-center justify-between border-b border-[#14110F]/15 dark:border-[#FFF3DC]/15 pb-2">
                 <span className="text-[11px] font-mono-hud font-bold uppercase tracking-wider">
-                  Audio · Music · Voice
+                  Settings · Audio · Theme
                 </span>
                 <button
                   type="button"
                   onClick={() => {
                     audioSynth.playMenu(false);
-                    setMixerOpen(false);
+                    setSettingsOpen(false);
                   }}
-                  aria-label="Close audio panel"
+                  aria-label="Close settings"
                   className="p-1 rounded-full hover:bg-[#14110F]/10 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="space-y-1.5">
+              {/* Quick Actions: Theme Switch & Live Telemetry */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    awakenLobbyAudio();
+                    audioSynth.playClick('soft');
+                    onToggleTheme();
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl border border-[#14110F] dark:border-[#FFF3DC]/30 bg-white/80 dark:bg-[#14110F] text-[10.5px] font-mono-hud font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FFD64A]" /> : <Moon className="w-3.5 h-3.5" />}
+                  <span>{theme === 'dark' ? 'LIGHT UI' : 'DARK UI'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    awakenLobbyAudio();
+                    audioSynth.playMenu(true);
+                    setSettingsOpen(false);
+                    onOpenStats();
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl border border-[#14110F] dark:border-[#FFF3DC]/30 bg-[#14110F] text-[#FFD64A] text-[10.5px] font-mono-hud font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>LIVE STATS</span>
+                </button>
+              </div>
+
+              <div className="space-y-1.5 pt-1 border-t border-[#14110F]/10 dark:border-[#FFF3DC]/10">
                 <div className="flex items-center justify-between text-[11px] font-bold">
                   <span>Sound Effects (PlinkFX)</span>
                   <button
@@ -794,39 +784,34 @@ export function ArcadeLobby({
           </>
         )}
 
-        {/* Hero Copy + Surprise Me */}
-        <div className="relative px-4 pt-3 pb-6">
+        {/* Compact Hero Copy + Surprise Me */}
+        <div className="relative px-3.5 pt-1.5 pb-3">
           <Sparkles
-            className="star-twinkle-1 w-4 h-4 text-[#FFD64A] absolute right-6 top-2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <Sparkles
-            className="star-twinkle-2 w-3 h-3 text-[#FFF3DC]/80 absolute right-14 top-10 pointer-events-none"
+            className="star-twinkle-1 w-3.5 h-3.5 text-[#FFD64A] absolute right-6 top-1 pointer-events-none"
             aria-hidden="true"
           />
 
-          <h1 className="font-jammie-display font-black text-[34px] sm:text-[38px] leading-[1.02] tracking-tight text-[#FFF3DC]">
-            Don’t watch brands.
-            <br />
-            <span className="highlight-block mt-1.5">Play them.</span>
+          <h1 className="font-jammie-display font-black text-[27px] sm:text-[31px] leading-[1.03] tracking-tight text-[#FFF3DC]">
+            Don’t watch brands.{' '}
+            <span className="highlight-block inline-block mt-0.5">Play them.</span>
           </h1>
 
-          <p className="mt-2.5 text-[13px] font-jammie-body font-bold leading-snug text-[#FFF3DC]/90 max-w-[33ch]">
-            Tap any jar to play 45–60s brand chaos and unlock collectible stickers + Jammie cards.
+          <p className="mt-1.5 text-[12px] font-jammie-body font-bold leading-snug text-[#FFF3DC]/90">
+            Tap any jar for a 45s challenge &amp; unlock stickers + Jammie cards.
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
               onClick={handleSurpriseMe}
-              className="focus-ring pressable h-[42px] px-4 rounded-full bg-[#14110F] text-[#FFD64A] border-[2px] border-[#14110F] hard-shadow-dark inline-flex items-center gap-2 font-extrabold text-[13px] uppercase tracking-wider cursor-pointer"
+              className="focus-ring pressable h-[36px] px-3.5 rounded-full bg-[#14110F] text-[#FFD64A] border-[2px] border-[#14110F] hard-shadow-dark inline-flex items-center gap-1.5 font-extrabold text-[12px] uppercase tracking-wider cursor-pointer"
             >
-              <Dices className="w-4 h-4" />
+              <Dices className="w-3.5 h-3.5" />
               <span>Surprise me</span>
             </button>
 
-            <div className="h-[42px] px-3 rounded-full bg-[#14110F]/25 border border-[#FFF3DC]/30 inline-flex items-center gap-1.5 text-[11px] font-mono-hud font-bold text-[#FFF3DC]">
-              <Zap className="w-3.5 h-3.5 text-[#FFD64A]" />
+            <div className="h-[36px] px-3 rounded-full bg-[#14110F]/25 border border-[#FFF3DC]/30 inline-flex items-center gap-1.5 text-[10.5px] font-mono-hud font-bold text-[#FFF3DC] whitespace-nowrap">
+              <Zap className="w-3 h-3 text-[#FFD64A] shrink-0" />
               {retention.masteredSlugs.length > 0 ? (
                 <span>{retention.masteredSlugs.length}/6 CEO JARS</span>
               ) : retention.streakDays > 0 ? (
@@ -838,29 +823,29 @@ export function ArcadeLobby({
           </div>
         </div>
 
-        {/* Wavy Hero Bottom Transition */}
+        {/* Crisp Wavy Bottom Transition */}
         <svg
-          viewBox="0 0 400 18"
+          viewBox="0 0 400 12"
           preserveAspectRatio="none"
-          className="block w-full h-[14px] text-[#14110F]"
+          className="block w-full h-[9px] text-[#14110F]"
           aria-hidden="true"
         >
           <path
-            d="M0,6 C33,16 66,0 100,8 C133,16 166,0 200,8 C233,16 266,0 300,8 C333,16 366,0 400,8 L400,18 L0,18 Z"
+            d="M0,4 C33,11 66,0 100,6 C133,11 166,0 200,6 C233,11 266,0 300,6 C333,11 366,0 400,6 L400,12 L0,12 Z"
             fill="currentColor"
           />
         </svg>
       </header>
 
-      {/* 2. SCROLLING LIVE ARCADE TICKER */}
-      <div className="bg-[#14110F] text-[#FFF3DC] border-b-[2.5px] border-[#14110F] py-2 overflow-hidden">
-        <div className="ticker-track items-center gap-6 text-[11px] font-mono-hud font-bold uppercase tracking-wider whitespace-nowrap">
+      {/* 2. SLIM SCROLLING ARCADE TICKER */}
+      <div className="shrink-0 bg-[#14110F] text-[#FFF3DC] border-b-[2px] border-[#14110F] py-1 overflow-hidden">
+        <div className="ticker-track items-center gap-5 text-[10px] font-mono-hud font-bold uppercase tracking-wider whitespace-nowrap">
           {[0, 1].map((dup) => (
-            <div key={dup} className="flex items-center gap-6 pr-6">
+            <div key={dup} className="flex items-center gap-5 pr-5">
               {tickerItems.map((label, idx) => (
-                <span key={`${dup}-${idx}`} className="inline-flex items-center gap-2">
+                <span key={`${dup}-${idx}`} className="inline-flex items-center gap-1.5">
                   <span
-                    className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-[#3DDC84] animate-pulse' : 'bg-[#FFD64A]'}`}
+                    className={`w-1.5 h-1.5 rounded-full ${idx === 0 ? 'bg-[#3DDC84] animate-pulse' : 'bg-[#FFD64A]'}`}
                     aria-hidden="true"
                   />
                   <span>{label}</span>
@@ -871,68 +856,62 @@ export function ArcadeLobby({
         </div>
       </div>
 
-      {/* MAIN CREAM CANVAS */}
-      <main className="px-4 pt-4 pb-8 space-y-5">
-        {/* 3. TOP "FOR FOUNDERS" BUILDER CARD */}
+      {/* SINGLE-SCREEN 9:16 CREAM WORKSPACE */}
+      <main className="flex-1 flex flex-col justify-between px-3.5 py-2.5 gap-2">
+        {/* 3. COMPACT "FOR FOUNDERS" BUILDER STRIP */}
         <section
           id="founders-card"
           aria-label="For Founders Builder"
-          className="rounded-[20px] bg-white dark:bg-[#26201D] ink-border hard-shadow-ink p-4 space-y-3"
+          className="rounded-[16px] bg-white dark:bg-[#26201D] ink-border hard-shadow-ink px-3 py-2.5 flex items-center justify-between gap-2.5"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono-hud font-bold uppercase tracking-wider border border-[#14110F] ${
-                founderMode ? 'bg-[#FFD64A] text-[#14110F]' : 'bg-[#FFF3DC] dark:bg-[#14110F] text-[#C8333A] dark:text-[#FFD64A]'
-              }`}
-            >
-              FOR FOUNDERS · 60S STUDIO
-            </span>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-hud font-bold text-[#4A4338] dark:text-[#D6D0C4]">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`px-2 py-0.5 rounded-full text-[9px] font-mono-hud font-bold uppercase tracking-wider border border-[#14110F] ${
+                  founderMode ? 'bg-[#FFD64A] text-[#14110F]' : 'bg-[#FFF3DC] dark:bg-[#14110F] text-[#C8333A] dark:text-[#FFD64A]'
+                }`}
+              >
+                FOR FOUNDERS · 60S STUDIO
+              </span>
               <ArchetypeLucideIcon slug={activeArchetype.slug} />
-              <span className="hidden sm:inline">{activeArchetype.label}</span>
             </div>
-          </div>
-
-          <div className="space-y-1">
-            <h2 className="font-jammie-display font-black text-[22px] leading-tight">
+            <h2 className="font-jammie-display font-black text-[18px] leading-tight">
               Build your brand’s game
             </h2>
-            <p className="text-[12.5px] font-jammie-body font-semibold text-[#4A4338] dark:text-[#D6D0C4] leading-snug">
-              Drop your pitch — Gemini uncovers 3 brand positioning gaps & pitches your playable Jammie ad.
+            <p className="text-[11px] font-jammie-body font-semibold text-[#4A4338] dark:text-[#D6D0C4] leading-snug">
+              Gemini maps missing gaps &amp; pitches your playable Jammie ad.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleOpenBuilder}
-            className="focus-ring pressable w-full h-[46px] rounded-full bg-[#14110F] text-[#FFF3DC] dark:bg-[#FFD64A] dark:text-[#14110F] border-[2px] border-[#14110F] hard-shadow-dark px-5 flex items-center justify-between font-extrabold text-[13px] uppercase tracking-wider cursor-pointer"
+            className="focus-ring pressable shrink-0 h-[40px] rounded-full bg-[#14110F] text-[#FFF3DC] dark:bg-[#FFD64A] dark:text-[#14110F] border-[2px] border-[#14110F] hard-shadow-dark px-3.5 inline-flex items-center gap-1.5 font-extrabold text-[11.5px] uppercase tracking-wider cursor-pointer whitespace-nowrap"
           >
-            <span className="inline-flex items-center gap-2">
-              <Wand2 className="w-4 h-4 text-[#FFD64A] dark:text-[#14110F]" />
-              <span>Start building</span>
-            </span>
-            <ArrowRight className="w-4 h-4" />
+            <Wand2 className="w-3.5 h-3.5 text-[#FFD64A] dark:text-[#14110F]" />
+            <span>Build</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </section>
 
-        {/* 4. BRAND GAMES 3-COLUMN INTERACTIVE JAR GRID */}
-        <section aria-labelledby="grid-title" className="space-y-2.5">
+        {/* 4. BRAND GAMES 3x2 JAR GRID */}
+        <section aria-labelledby="grid-title" className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h2 id="grid-title" className="font-jammie-display font-black text-[22px] leading-none tracking-tight">
+              <h2 id="grid-title" className="font-jammie-display font-black text-[19px] leading-none tracking-tight">
                 Brand games
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#14110F] text-[#3DDC84] px-2 py-0.5 text-[10px] font-mono-hud font-bold uppercase">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#14110F] text-[#3DDC84] px-2 py-0.5 text-[9.5px] font-mono-hud font-bold uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#3DDC84] animate-pulse" aria-hidden="true" />
                 LIVE
               </span>
             </div>
-            <span className="text-[11px] font-bold text-[#4A4338] dark:text-[#D6D0C4]">
+            <span className="text-[10.5px] font-bold text-[#4A4338] dark:text-[#D6D0C4]">
               Tap any jar to play
             </span>
           </div>
 
-          <div id="brand-grid" className="grid grid-cols-3 gap-2.5">
+          <div id="brand-grid" className="grid grid-cols-3 gap-2">
             {ICONIC_BRAND_CARDS.map((brand, idx) => {
               const visual = JAR_VISUALS[brand.slug] ?? JAR_VISUALS.nothing;
               const isRolling = brand.slug === surpriseSlug;
@@ -947,7 +926,7 @@ export function ArcadeLobby({
                   data-brand-id={brand.slug}
                   aria-label={`Play ${brand.name}: ${brand.gameTitle}`}
                   onClick={() => handleLaunchBrand(brand)}
-                  className={`jar-tile focus-ring pressable relative flex flex-col items-center rounded-[18px] px-1.5 pt-2 pb-2.5 cursor-pointer transition-all ${
+                  className={`jar-tile focus-ring pressable relative flex flex-col items-center rounded-[16px] px-1.5 pt-1.5 pb-2 cursor-pointer transition-all ${
                     isRolling
                       ? 'bg-white dark:bg-[#2A2320] ink-border hard-shadow-ink ring-2 ring-[#FFD64A]'
                       : 'bg-white/95 dark:bg-[#241E1B] border-[2px] border-[#14110F]/25 dark:border-[#FFF3DC]/20 hover:border-[#14110F] hard-shadow-ink'
@@ -955,7 +934,7 @@ export function ArcadeLobby({
                 >
                   {/* Floating Status Pill */}
                   <span
-                    className={`mb-0.5 px-2 py-0.5 rounded-full text-[9px] font-mono-hud font-extrabold uppercase tracking-wider leading-none border border-[#14110F] ${
+                    className={`mb-0.5 px-2 py-0.5 rounded-full text-[8.5px] font-mono-hud font-extrabold uppercase tracking-wider leading-none border border-[#14110F] whitespace-nowrap ${
                       isRolling
                         ? 'bg-[#FFD64A] text-[#14110F]'
                         : isMastered
@@ -981,14 +960,14 @@ export function ArcadeLobby({
                   <TransparentBrandJarSvg slug={brand.slug} visual={visual} idx={idx} />
 
                   {/* Dark Capsule Name Pill */}
-                  <div className="w-full h-[28px] mt-1 rounded-full bg-[#14110F] text-[#FFF3DC] border-[1.5px] border-[#14110F] dark:border-[#FFF3DC]/25 hard-shadow-dark flex items-center justify-center px-1.5">
-                    <span className="text-[10.5px] font-extrabold tracking-tight leading-none truncate">
+                  <div className="w-full h-[25px] mt-1 rounded-full bg-[#14110F] text-[#FFF3DC] border-[1.5px] border-[#14110F] dark:border-[#FFF3DC]/25 hard-shadow-dark flex items-center justify-center px-1">
+                    <span className="text-[10px] font-extrabold tracking-tight leading-none whitespace-nowrap">
                       {visual.label}
                     </span>
                   </div>
 
-                  {/* Canonical Game Title Underneath */}
-                  <span className="mt-1.5 text-[10.5px] font-mono-hud font-bold leading-[1.25] text-[#4A4338] dark:text-[#D6D0C4] text-center line-clamp-2">
+                  {/* Canonical Game Title Underneath (wraps cleanly without ellipsis) */}
+                  <span className="mt-1 text-[9.5px] font-mono-hud font-bold leading-[1.15] text-[#4A4338] dark:text-[#D6D0C4] text-center break-words">
                     {brand.shortGameTag}
                   </span>
                 </button>
@@ -997,15 +976,15 @@ export function ArcadeLobby({
           </div>
         </section>
 
-        {/* 5. FOOTER WITH JAMMIE WAITLIST CONVERSION LINK */}
-        <footer className="pt-1 pb-4 text-center space-y-2.5">
-          <div className="rounded-[18px] bg-white/85 dark:bg-[#26201D] border-[2px] border-[#14110F] dark:border-[#3D332C] p-3.5 flex items-center justify-between gap-3 text-left">
+        {/* 5. COMPACT FOOTER WITH JAMMIE WAITLIST CONVERSION LINK */}
+        <footer className="pb-1">
+          <div className="rounded-[15px] bg-white/90 dark:bg-[#26201D] border-[2px] border-[#14110F] dark:border-[#3D332C] px-3 py-2 flex items-center justify-between gap-2.5 text-left">
             <div className="min-w-0">
-              <p className="text-[10px] font-mono-hud font-bold uppercase tracking-wider text-[#C8333A] dark:text-[#FFD64A]">
+              <p className="text-[9.5px] font-mono-hud font-bold uppercase tracking-wider text-[#C8333A] dark:text-[#FFD64A] leading-none">
                 MADE WITH JAMMIE
               </p>
-              <p className="text-[12.5px] font-bold leading-snug truncate">
-                Turn brand guidelines into playable experiences.
+              <p className="text-[11.5px] font-bold leading-snug mt-0.5">
+                Turn brand guidelines into playable games.
               </p>
             </div>
             <a
@@ -1017,16 +996,12 @@ export function ArcadeLobby({
                 audioSynth.playWaitlistClick();
                 onWaitlistClick();
               }}
-              className="focus-ring pressable shrink-0 rounded-full bg-[#C8333A] text-white border-[2px] border-[#14110F] px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1"
+              className="focus-ring pressable shrink-0 rounded-full bg-[#C8333A] text-white border-[2px] border-[#14110F] px-3 py-1.5 text-[10.5px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 whitespace-nowrap"
             >
               <span>WAITLIST</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           </div>
-
-          <p className="text-[11px] font-mono-hud font-bold uppercase tracking-[0.08em] text-[#4A4338] dark:text-[#D6D0C4]">
-            BRAND ARCADE × JAMMIE · 60S ON-BRAND RUNS
-          </p>
         </footer>
       </main>
 
@@ -1035,10 +1010,10 @@ export function ArcadeLobby({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-[380px] rounded-[16px] bg-[#14110F] text-[#FFF3DC] border-[2.5px] border-[#FFD64A] hard-shadow-ink px-4 py-2.5 flex items-center justify-between gap-2"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-[380px] rounded-[16px] bg-[#14110F] text-[#FFF3DC] border-[2.5px] border-[#FFD64A] hard-shadow-ink px-4 py-2 flex items-center justify-between gap-2"
         >
-          <span className="text-[12px] font-mono-hud font-bold uppercase tracking-wide truncate">{toastMsg}</span>
-          <span className="text-[11px] font-mono-hud font-extrabold text-[#3DDC84] shrink-0">LIVE</span>
+          <span className="text-[11.5px] font-mono-hud font-bold uppercase tracking-wide">{toastMsg}</span>
+          <span className="text-[10.5px] font-mono-hud font-extrabold text-[#3DDC84] shrink-0">LIVE</span>
         </div>
       )}
     </div>

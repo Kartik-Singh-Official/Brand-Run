@@ -13,6 +13,7 @@ import {
 import { buildZomatoVerdictSummary, ZOMATO_SHIFT_BANTER } from '@/data/games/zomatoBiryaniData';
 import { BrandSprite } from '@/components/ui/ConsolePrimitives';
 import { audioSynth } from '@/lib/audioSynth';
+import { bgmManager } from '@/lib/bgmManager';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 
 type DeliveryScreenState = 'start' | 'playing' | 'win' | 'lose';
@@ -64,6 +65,7 @@ export function ZomatoBiryaniGame({
       muted,
       onReady: () => setReady(true),
       onWin: (result) => {
+        bgmManager.stop();
         setLastResult(result);
         setScreen('win');
         onTrackRef.current({
@@ -74,6 +76,7 @@ export function ZomatoBiryaniGame({
         });
       },
       onLose: (result) => {
+        bgmManager.stop();
         setLastResult(result);
         setAnimatedProg(0);
         setScreen('lose');
@@ -124,6 +127,8 @@ export function ZomatoBiryaniGame({
     const ctrl = controllerRef.current;
     if (!ctrl) return;
     ctrl.reset();
+    bgmManager.setMode('cruise');
+    void bgmManager.start();
     await beginRun();
   }, [beginRun]);
 
@@ -131,6 +136,7 @@ export function ZomatoBiryaniGame({
     setPaused((prev) => {
       const next = !prev;
       controllerRef.current?.setPaused(next);
+      bgmManager.setMode(next ? 'paused' : 'cruise');
       return next;
     });
   }, []);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowUpRight, Cpu, Dices, Play, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/iconicBrands';
@@ -32,6 +32,17 @@ export function CustomBrandStudio({
   const [scanning, setScanning] = useState(false);
   const [scanStep, setScanStep] = useState(0);
   const [generatedBrand, setGeneratedBrand] = useState<BrandDefinition | null>(null);
+  const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const finishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +55,8 @@ export function CustomBrandStudio({
     audioSynth.playStudioScanStart();
     setScanning(true);
     setScanStep(1);
-    const stepTimer = setInterval(() => {
+    if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    stepTimerRef.current = setInterval(() => {
       setScanStep((s) => {
         const next = s < 3 ? s + 1 : 3;
         if (next !== s) audioSynth.playStudioStep();
@@ -52,10 +64,15 @@ export function CustomBrandStudio({
       });
     }, 950);
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     try {
       const res = await fetch('/api/generate-brand', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           brandName: brandName.trim(),
           pitch: pitch.trim(),
@@ -72,14 +89,22 @@ export function CustomBrandStudio({
       }
 
       // Show Gemini Brand Gap Diagnosis + Jammie Playable-Ad Pitch before launching prototype
-      setTimeout(() => {
-        clearInterval(stepTimer);
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = setTimeout(() => {
+        if (stepTimerRef.current) {
+          clearInterval(stepTimerRef.current);
+          stepTimerRef.current = null;
+        }
         setScanning(false);
         audioSynth.playStudioReady();
         setGeneratedBrand(data.brand!);
       }, 180);
-    } catch {
-      clearInterval(stepTimer);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      if (stepTimerRef.current) {
+        clearInterval(stepTimerRef.current);
+        stepTimerRef.current = null;
+      }
       setScanning(false);
       audioSynth.playError();
       toast.error('Could not mint your brand right now—try again.');
@@ -142,17 +167,20 @@ export function CustomBrandStudio({
             </button>
           </div>
           <div className="min-w-0 flex-1 space-y-1">
+            <div className="font-display font-extrabold text-[17px] leading-tight break-words">
+              {brandName.trim() || 'YOUR BRAND NAME'}
+            </div>
             <div className="flex items-center justify-between gap-2">
-              <div className="font-display font-extrabold text-lg truncate">
-                {brandName.trim() || 'YOUR BRAND NAME'}
-              </div>
+              <span className="font-mono-hud text-[9.5px] font-bold text-[#94A3B8]">
+                {SLOT7_ARCHETYPES.find((a) => a.slug === mascotBody)?.label || 'Custom Mascot'}
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   audioSynth.playDiceRoll();
                   setFounderRoll((r) => r + 1);
                 }}
-                className="font-mono-hud text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#CBD5E1] flex items-center gap-1 shrink-0"
+                className="font-mono-hud text-[9px] font-bold px-2 py-0.5 rounded bg-white/10 text-[#CBD5E1] flex items-center gap-1 shrink-0"
               >
                 <Dices className="w-3 h-3" />
                 AVATAR
@@ -307,7 +335,7 @@ export function CustomBrandStudio({
                     alt={arch.label}
                     className="w-10 h-10"
                   />
-                  <span className="font-mono-hud text-[9px] font-bold leading-none truncate w-full text-center">
+                  <span className="font-mono-hud text-[9px] font-bold leading-none w-full text-center">
                     {arch.label.split(' ')[0]}
                   </span>
                 </button>

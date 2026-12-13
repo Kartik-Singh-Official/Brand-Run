@@ -16,6 +16,7 @@ import {
   type MinimalistPersonalization,
 } from '@/lib/games/minimalistScoring';
 import { audioSynth } from '@/lib/audioSynth';
+import { bgmManager } from '@/lib/bgmManager';
 import { WaitlistBridge } from '../WaitlistBridge';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
 import {
@@ -191,6 +192,7 @@ export function MinimalistIndexExperience({
 
       if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = setTimeout(() => {
+        bgmManager.stop();
         setStage('reveal');
         audioSynth.playBriefEnter();
       }, 1350);

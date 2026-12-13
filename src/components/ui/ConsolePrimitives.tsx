@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BarChart3, ChevronDown, Mic, MicOff, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, ChevronDown, Moon, Radio, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { SpriteEmotion, SpriteSlug } from '@/lib/caricatureSvg';
 import { resolveSpriteSrc, syncSpriteManifest } from '@/lib/spriteResolver';
 import { audioSynth } from '@/lib/audioSynth';
@@ -209,7 +209,7 @@ export function ConsoleHeader({
                     }`}
                   >
                     <span className="flex items-center gap-1">
-                      {voiceEnabled ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
+                      {voiceEnabled ? <Radio className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
                       VOICE
                     </span>
                     <span>{voiceEnabled ? 'ON' : 'OFF'}</span>

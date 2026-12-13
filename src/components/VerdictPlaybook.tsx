@@ -387,9 +387,9 @@ export function VerdictPlaybook({
           }}
           className="w-full rounded-xl bg-[#111114] text-[#F6F3EC] border-[2px] border-[var(--console-ink)] px-3 py-2 flex items-center justify-between gap-2 text-left"
         >
-          <span className="inline-flex items-center gap-1.5 font-mono-hud text-[10px] font-bold text-[var(--amber)] truncate">
+          <span className="inline-flex items-center gap-1.5 font-mono-hud text-[10px] font-bold text-[var(--amber)] leading-snug">
             <Wand2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Put YOUR own brand in this 25s game</span>
+            <span>Put YOUR own brand in this game</span>
           </span>
           <ArrowRight className="w-3.5 h-3.5 text-[var(--amber)] shrink-0" />
         </button>
