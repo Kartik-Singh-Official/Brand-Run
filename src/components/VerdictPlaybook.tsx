@@ -343,7 +343,7 @@ export function VerdictPlaybook({
 
         {(retention || nextJar) && (
           <div className="rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] px-2.5 py-2 flex items-center justify-between gap-2 shadow-[0_3px_0_#111114]">
-            <div className="min-w-0 font-mono-hud text-[9.5px] font-bold truncate">
+            <div className="min-w-0 font-mono-hud text-[9px] font-bold leading-tight">
               <span className="text-[var(--jam)]">🔥 {retention?.streakDays || 1}D</span>
               <span className="text-[var(--console-muted)]"> · {retention?.masteredSlugs.length ?? 0}/6 CEO · </span>
               <span>{nextJar ? `Next: ${nextJar.name}` : 'All Cleared'}</span>
@@ -458,7 +458,7 @@ export function VerdictPlaybook({
                 return (
                   <div key={key} className="space-y-0.5">
                     <div className="flex items-center justify-between font-mono-hud text-[9px] font-bold">
-                      <span className="truncate">{STRATEGY_ATTRIBUTE_LABELS[key]}</span>
+                      <span>{STRATEGY_ATTRIBUTE_LABELS[key]}</span>
                       <span style={{ color: barColor }}>{val}</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-[var(--console-ink)]/15 overflow-hidden">
@@ -486,7 +486,7 @@ export function VerdictPlaybook({
                       className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] p-2.5 space-y-1 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-hud text-[10px] font-bold truncate">
+                        <span className="font-mono-hud text-[9.5px] font-bold leading-tight">
                           G{item.wallIndex + 1} · {item.scenario.category}
                         </span>
                         <span

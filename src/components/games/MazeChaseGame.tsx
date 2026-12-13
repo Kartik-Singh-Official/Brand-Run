@@ -394,7 +394,7 @@ export function MazeChaseGame({
               <Clapperboard className="w-4 h-4 text-[#E50914] shrink-0" />
             )}
             <span
-              className="font-mono-hud text-xs sm:text-[13px] font-extrabold tracking-[0.12em] uppercase truncate"
+              className="font-mono-hud text-[11px] sm:text-[12.5px] font-extrabold tracking-[0.08em] uppercase leading-tight"
               style={{ color: isNothing ? '#FFFFFF' : '#E50914' }}
             >
               {config.gameTitle}
@@ -482,7 +482,7 @@ export function MazeChaseGame({
             return (
               <div
                 key={idDef.id}
-                className="px-1 py-1 rounded-lg border text-center font-mono-hud text-[8.5px] font-bold uppercase tracking-tight truncate transition-all"
+                className="px-1 py-1 rounded-lg border text-center font-mono-hud text-[7.5px] sm:text-[8px] font-bold uppercase tracking-tight leading-[1.1] transition-all"
                 style={{
                   borderColor: collected ? idDef.ringHex : 'rgba(255,255,255,0.16)',
                   backgroundColor: collected

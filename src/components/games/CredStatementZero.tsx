@@ -588,7 +588,7 @@ export function CredStatementZero({
               <span className="w-5 h-5 rounded-md bg-[#E5C158]/15 border border-[#E5C158]/60 flex items-center justify-center font-mono-hud text-[10px] font-extrabold text-[#E5C158]">
                 ₹
               </span>
-              <span className="font-mono-hud text-[11px] font-extrabold tracking-[0.14em] text-[#E5C158] truncate">
+              <span className="font-mono-hud text-[10px] sm:text-[11px] font-extrabold tracking-[0.1em] text-[#E5C158] leading-tight">
                 CRED · STATEMENT ZERO
               </span>
             </div>
@@ -861,7 +861,7 @@ export function CredStatementZero({
                       {formatInr(categoryTotals[bin.key])}
                     </span>
                   </div>
-                  <p className="text-[9.5px] text-white/45 leading-tight mt-0.5 truncate">
+                  <p className="text-[9px] text-white/45 leading-tight mt-0.5">
                     {bin.beginnerTip}
                   </p>
                 </button>
@@ -870,7 +870,7 @@ export function CredStatementZero({
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-0.5">
-            <span className="font-mono-hud text-[9.5px] text-white/60 truncate">{microNote}</span>
+            <span className="font-mono-hud text-[9px] text-white/60 leading-tight">{microNote}</span>
             <button
               type="button"
               onClick={() => {
@@ -936,7 +936,7 @@ export function CredStatementZero({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono-hud text-[10.5px] font-extrabold text-white truncate">
+                        <span className="font-mono-hud text-[10px] font-extrabold text-white leading-tight">
                           {bucket.title}
                         </span>
                         <span
@@ -1112,7 +1112,7 @@ export function CredStatementZero({
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="font-mono-hud text-[8.5px] font-extrabold tracking-wider text-[#E5C158] truncate">
+                  <span className="font-mono-hud text-[8px] font-extrabold tracking-wider text-[#E5C158] leading-tight">
                     {activeQuoteItem.speaker}
                   </span>
                   <button
@@ -1129,7 +1129,7 @@ export function CredStatementZero({
                     QUIP
                   </button>
                 </div>
-                <p className="text-[11px] font-medium text-white leading-snug line-clamp-2 mt-0.5">
+                <p className="text-[10.5px] font-medium text-white leading-snug mt-0.5">
                   {activeQuoteItem.quote}
                 </p>
                 {activeQuoteItem.beginnerNote && (

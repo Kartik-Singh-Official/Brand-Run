@@ -180,8 +180,8 @@ export function CompletionStickersVault({
             <Gift className="w-3 h-3 shrink-0" />
             <span>COMPLETION GIFT STICKERS · PNG</span>
           </div>
-          <h3 className="font-display font-extrabold text-[13.5px] leading-tight text-[var(--console-ink)] truncate">
-            {brandName} Collectible Drop (3)
+          <h3 className="font-jammie-display font-black text-[15px] leading-tight text-[var(--console-ink)]">
+            {brandName} Stickers (3)
           </h3>
         </div>
 
@@ -223,8 +223,8 @@ export function CompletionStickersVault({
                 className="group relative w-full p-1 rounded-[20px] bg-white border-[2px] border-[#111114] shadow-[0_4px_0_#111114] active:translate-y-[2px] transition-transform"
               >
                 <div
-                  className={`relative overflow-hidden border-[2px] border-[#111114] px-2 py-2.5 flex flex-col items-center justify-center text-center min-h-[112px] ${
-                    isRound ? 'rounded-full aspect-square' : 'rounded-[14px]'
+                  className={`relative overflow-hidden border-[2px] border-[#111114] px-2 py-2 flex flex-col items-center justify-center text-center min-h-[110px] ${
+                    isRound ? 'rounded-full aspect-square px-3' : 'rounded-[14px]'
                   }`}
                   style={{
                     background: `linear-gradient(155deg, ${sticker.bgFrom} 0%, ${sticker.bgTo} 100%)`,
@@ -232,7 +232,7 @@ export function CompletionStickersVault({
                   }}
                 >
                   <span
-                    className="px-1.5 py-0.5 rounded-full font-mono-hud text-[7px] font-extrabold uppercase tracking-wider border border-[#111114] mb-1 truncate max-w-full"
+                    className="px-1.5 py-0.5 rounded-full font-mono-hud text-[6.5px] font-extrabold uppercase tracking-wider border border-[#111114] mb-1 whitespace-nowrap"
                     style={{
                       backgroundColor: sticker.accentHex,
                       color: sticker.badgeTextHex,
@@ -247,10 +247,10 @@ export function CompletionStickersVault({
                     strokeHex={sticker.textHex}
                   />
 
-                  <div className="font-display font-extrabold text-[10.5px] leading-tight mt-1 uppercase tracking-tight line-clamp-1">
+                  <div className="font-jammie-display font-black text-[10px] sm:text-[10.5px] leading-[1.05] mt-1 uppercase tracking-tight break-words w-full">
                     {sticker.title}
                   </div>
-                  <div className="font-mono-hud text-[6.8px] font-bold opacity-80 leading-tight mt-0.5 line-clamp-1 uppercase">
+                  <div className="font-mono-hud text-[6.2px] font-bold opacity-85 leading-[1.15] mt-0.5 uppercase break-words w-full">
                     {sticker.subtitle}
                   </div>
                 </div>
@@ -293,7 +293,7 @@ export function CompletionStickersVault({
               className="w-12 h-12 object-contain rounded-lg bg-[repeating-conic-gradient(#27272A_0%_25%,#18181B_0%_50%)] bg-[length:10px_10px] p-0.5 shrink-0"
             />
             <div className="min-w-0">
-              <div className="font-mono-hud text-[9.5px] font-bold text-[#FFB547] truncate">
+              <div className="font-mono-hud text-[9px] font-bold text-[#FFB547] leading-tight break-all">
                 {previewPng.filename}
               </div>
               <div className="text-[10.5px] text-white/75 leading-tight">

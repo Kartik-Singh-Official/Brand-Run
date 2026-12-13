@@ -224,7 +224,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
 
           {/* Bottom player crest strip inside viewport */}
           <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
-            <span className="font-mono-hud text-[8.5px] font-bold uppercase tracking-wider text-[#111114]/60 truncate">
+            <span className="font-mono-hud text-[8px] font-bold uppercase tracking-wider text-[#111114]/60 leading-tight">
               {data.roleSubline}
             </span>
             <span
@@ -270,10 +270,16 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
                   color: isCenterHighlight ? theme.statHighlightTextHex : theme.statBoxTextHex,
                 }}
               >
-                <div className="font-display font-extrabold text-[16px] leading-none tracking-tight">
+                <div
+                  className={`font-jammie-display font-black leading-none tracking-tight ${
+                    metric.value.length >= 6
+                      ? 'text-[13px] sm:text-[14px]'
+                      : 'text-[16px] sm:text-[17px]'
+                  }`}
+                >
                   {metric.value}
                 </div>
-                <div className="font-mono-hud text-[7.5px] font-bold uppercase tracking-wider opacity-80 mt-0.5 truncate">
+                <div className="font-mono-hud text-[6.8px] font-bold uppercase tracking-wider opacity-80 mt-0.5 leading-tight">
                   {metric.label}
                 </div>
               </div>
@@ -310,7 +316,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
             return (
               <div
                 key={pill.label}
-                className="rounded-full border-[1.5px] px-1 py-1 flex items-center justify-center gap-0.5 font-mono-hud text-[7.5px] font-bold uppercase tracking-tight whitespace-nowrap overflow-hidden"
+                className="rounded-full border-[1.5px] px-1 py-1 flex items-center justify-center gap-0.5 font-mono-hud text-[6.8px] sm:text-[7px] font-bold uppercase tracking-tight leading-none text-center"
                 style={{
                   backgroundColor: pass ? theme.viewportBgHex : '#FEE2E2',
                   color: pass ? '#111114' : '#991B1B',
@@ -322,7 +328,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
                 ) : (
                   <X className="w-2.5 h-2.5 shrink-0 text-[#DC2626]" />
                 )}
-                <span className="truncate">{pill.label}</span>
+                <span>{pill.label}</span>
               </div>
             );
           })}

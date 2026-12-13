@@ -395,9 +395,9 @@ export function BulletTimeHUD({
       <div className="relative z-30 px-2.5 pt-2.5 space-y-2 pointer-events-none">
         {/* Compact Dimensional Top Status Strip */}
         <div className="pointer-events-auto rounded-2xl bg-[#111114]/88 backdrop-blur-md text-[#F6F3EC] px-2.5 py-2 border-[2px] border-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.45)] flex items-center gap-2">
-          <span className="flex items-center gap-1.5 font-mono-hud text-[10px] font-bold text-[var(--mint)] shrink-0">
+          <span className="flex items-center gap-1.5 font-mono-hud text-[9.5px] font-bold text-[var(--mint)] shrink-0">
             <span className="w-2 h-2 rounded-full bg-[var(--mint)] animate-pulse" />
-            <span className="max-w-[104px] truncate">{brand.name.toUpperCase()}</span>
+            <span className="whitespace-nowrap">{brand.name.toUpperCase()}</span>
           </span>
 
           {/* 4-Gate Mini Pip Indicators */}

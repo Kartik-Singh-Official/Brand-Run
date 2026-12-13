@@ -193,10 +193,10 @@ export function BrandBrief({
           </span>
         </HardwareButton>
         <div className="flex items-center justify-between gap-2 px-1">
-          <p className="font-mono-hud text-[9.5px] text-[var(--console-muted)] truncate">
+          <p className="font-mono-hud text-[9px] text-[var(--console-muted)] leading-tight">
             {brand.slug === 'nothing' || brand.slug === 'netflix'
-              ? 'SWIPE MAZE OR ARROWS / WASD'
-              : 'SWIPE OR PRESS ← ↑ →'}
+              ? 'SWIPE / ARROWS'
+              : 'SWIPE OR ← ↑ →'}
           </p>
           <a
             href={getJammieWaitlistUrl(0, brand.slug)}

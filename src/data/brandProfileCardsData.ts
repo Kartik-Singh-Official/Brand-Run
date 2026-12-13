@@ -427,7 +427,7 @@ export function buildSynchronizedProfileCardData(params: {
           ? `${summary.rarePersonalityWord} · ${summary.rarePersonalityMeaning}`
           : 'Fictional Statement ₹18,500 Reconciliation',
       pills: [
-        { label: 'CARD SORTED', passed: summary.wallHistory[0]?.isCorrect ?? s4 >= 2 },
+        { label: 'SORTED', passed: summary.wallHistory[0]?.isCorrect ?? s4 >= 2 },
         { label: '₹0 CLEAR', passed: statementZero },
         { label: 'RESERVE', passed: reserveHealthy },
         { label: 'NO SLOP', passed: s4 >= 3 },
@@ -469,7 +469,7 @@ export function buildSynchronizedProfileCardData(params: {
       ? [
           { label: 'GLYPH CORE', passed: collectedTitles.size > 0 ? collectedTitles.has('GLYPH IDENTITY CORE') || collectedCount >= 1 : s4 >= 1 },
           { label: 'INDIA VOICE', passed: collectedTitles.size > 0 ? collectedTitles.has('INDIA VOICE SIGNAL') || collectedCount >= 2 : s4 >= 2 },
-          { label: 'CREATOR CHIP', passed: collectedTitles.size > 0 ? collectedTitles.has('CREATOR NETWORK CHIP') || collectedCount >= 3 : s4 >= 3 },
+          { label: 'CREATOR', passed: collectedTitles.size > 0 ? collectedTitles.has('CREATOR NETWORK CHIP') || collectedCount >= 3 : s4 >= 3 },
           { label: 'HYPE KEY', passed: collectedTitles.size > 0 ? collectedTitles.has('COMMUNITY HYPE KEY') || collectedCount >= 4 : s4 >= 4 },
         ]
       : [
@@ -629,8 +629,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'zomato-2am-ceo',
         brandSlug: 'zomato',
-        title: cardData.legacyScore4 >= 3 ? '2AM CEO' : 'NIGHT SHIFT',
-        subtitle: 'MONSOON HANDI CLUB',
+        title: cardData.legacyScore4 >= 3 ? '2AM CEO' : 'NIGHT CREW',
+        subtitle: 'HANDI CLUB',
         editionStamp: 'GIFT #01',
         topTag: `${cardData.metrics[2].value} DELIVERED`,
         shape: 'die-cut-pill',
@@ -647,8 +647,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'zomato-restraint',
         brandSlug: 'zomato',
-        title: `${foodStat} INTACT`,
-        subtitle: `${dodgesStat} CLOSE DODGES`,
+        title: `${foodStat} HOT`,
+        subtitle: `${dodgesStat} DODGES`,
         editionStamp: 'GIFT #02',
         topTag: 'NO SPILL SEAL',
         shape: 'ticket-stub',
@@ -665,8 +665,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'zomato-no-ex',
         brandSlug: 'zomato',
-        title: 'ONLY BIRYANI',
-        subtitle: 'YOUR EX? IGNORED.',
+        title: 'NO EX. BIRYANI.',
+        subtitle: '2AM HANDI SEAL',
         editionStamp: 'GIFT #03',
         topTag: 'ZOMATO × JAMMIE',
         shape: 'circle-seal',
@@ -689,8 +689,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'cred-aura-850',
         brandSlug: 'cred',
-        title: stmtVal === '₹0' ? 'STATEMENT: ₹0' : `${cardData.metrics[1].value} AUDIT`,
-        subtitle: 'NO MINIMUM DUE TRAPS',
+        title: stmtVal === '₹0' ? '₹0 CLEAR' : `${cardData.metrics[1].value} AUDIT`,
+        subtitle: 'NO MIN TRAP',
         editionStamp: 'GIFT #01',
         topTag: 'CRED STATEMENT ZERO',
         shape: 'die-cut-pill',
@@ -708,7 +708,7 @@ export function getCompletionGiftStickers(params: {
         id: 'cred-850-aura',
         brandSlug: 'cred',
         title: '850+ AURA',
-        subtitle: 'CERTIFIED CREDIT ELITE',
+        subtitle: 'CREDIT ELITE',
         editionStamp: 'GIFT #02',
         topTag: 'DEADLINE KEEPER',
         shape: 'shield-crest',
@@ -725,8 +725,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'cred-exclusive',
         brandSlug: 'cred',
-        title: 'DISCERNING',
-        subtitle: 'TOO EXCLUSIVE TO EXPLAIN',
+        title: 'TASTE ELITE',
+        subtitle: '0% SLOP TAX',
         editionStamp: 'GIFT #03',
         topTag: 'CRED × JAMMIE',
         shape: 'circle-seal',
@@ -749,7 +749,7 @@ export function getCompletionGiftStickers(params: {
         id: 'nothing-purist',
         brandSlug: 'nothing',
         title: '0% BLOAT',
-        subtitle: '100% SIGNAL · NO CLONES',
+        subtitle: '100% SIGNAL',
         editionStamp: 'GIFT #01',
         topTag: 'GLYPH CHASE DROP',
         shape: 'die-cut-pill',
@@ -766,8 +766,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'nothing-iconoclast',
         brandSlug: 'nothing',
-        title: 'ICONOCLAST',
-        subtitle: cardData.metrics[1].value === 'CAUGHT' ? 'REMATCH LOADED' : `ESCAPED IN ${cardData.metrics[1].value}`,
+        title: 'PURE TECH',
+        subtitle: cardData.metrics[1].value === 'CAUGHT' ? 'REMATCH ON' : `${cardData.metrics[1].value} ESCAPE`,
         editionStamp: 'GIFT #02',
         topTag: 'TRANSPARENT TECH',
         shape: 'ticket-stub',
@@ -784,8 +784,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'nothing-tech-purist',
         brandSlug: 'nothing',
-        title: 'TECH PURIST',
-        subtitle: 'LESS NOISE · MORE GLYPH',
+        title: 'GLYPH CLUB',
+        subtitle: 'NO CLONES',
         editionStamp: 'GIFT #03',
         topTag: 'NOTHING × JAMMIE',
         shape: 'circle-seal',
@@ -811,7 +811,7 @@ export function getCompletionGiftStickers(params: {
         id: 'minimalist-word-seal',
         brandSlug: 'minimalist',
         title: word,
-        subtitle: `ARCHIVE #${archive} · ${minimalistResult?.dominant.title || 'TRUTH SEEKER'}`,
+        subtitle: `ARCHIVE #${archive}`,
         editionStamp: 'GIFT #01',
         topTag: 'MINIMALIST INDEX SEAL',
         shape: 'circle-seal',
@@ -829,7 +829,7 @@ export function getCompletionGiftStickers(params: {
         id: 'minimalist-pure-active',
         brandSlug: 'minimalist',
         title: 'PURE ACTIVE',
-        subtitle: '0% FLUFF · 100% CLARITY',
+        subtitle: '100% CLARITY',
         editionStamp: 'GIFT #02',
         topTag: `${topScore} TOP AXIS`,
         shape: 'die-cut-pill',
@@ -846,8 +846,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'minimalist-science-of-you',
         brandSlug: 'minimalist',
-        title: 'BARRIER SAFE',
-        subtitle: 'LAB-CERTIFIED TASTE',
+        title: 'LAB SAFE',
+        subtitle: 'NO FLUFF',
         editionStamp: 'GIFT #03',
         topTag: 'SCIENCE OF YOU',
         shape: 'ticket-stub',
@@ -869,8 +869,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'netflix-showrunner',
         brandSlug: 'netflix',
-        title: cardData.legacyScore4 >= 3 ? '3AM DIRECTOR' : 'ONE MORE EP',
-        subtitle: `${cardData.metrics[0].value} SIGNALS LOCKED`,
+        title: cardData.legacyScore4 >= 3 ? '3AM BOSS' : 'ONE MORE EP',
+        subtitle: `${cardData.metrics[0].value} SIGNALS`,
         editionStamp: 'GIFT #01',
         topTag: 'STREAMVERSE ESCAPE',
         shape: 'die-cut-pill',
@@ -887,8 +887,8 @@ export function getCompletionGiftStickers(params: {
       {
         id: 'netflix-main-character',
         brandSlug: 'netflix',
-        title: 'MAIN CHARACTER',
-        subtitle: 'ZERO SKIP INTRO',
+        title: 'MAIN LEAD',
+        subtitle: 'ZERO SKIP',
         editionStamp: 'GIFT #02',
         topTag: cardData.metrics[1].value,
         shape: 'ticket-stub',
@@ -906,7 +906,7 @@ export function getCompletionGiftStickers(params: {
         id: 'netflix-binge-shield',
         brandSlug: 'netflix',
         title: 'GREENLIT',
-        subtitle: 'CULTURE OVER ALGORITHMS',
+        subtitle: 'CULTURE WIN',
         editionStamp: 'GIFT #03',
         topTag: 'NETFLIX × JAMMIE',
         shape: 'shield-crest',
@@ -926,12 +926,13 @@ export function getCompletionGiftStickers(params: {
   // RAPIDO & CUSTOM STUDIO BRANDS
   const isRapido = brand.slug === 'rapido';
   const accent = brand.accentColor || '#F9C935';
+  const shortBrand = brand.name.toUpperCase().slice(0, 10);
   return [
     {
       id: `${brand.slug}-captain`,
       brandSlug: brand.slug,
-      title: isRapido ? 'TRAFFIC IMMUNE' : `${brand.name.toUpperCase()} CEO`,
-      subtitle: isRapido ? 'SILK BOARD CERTIFIED' : `${cardData.metrics[0].value} FOUNDER DNA`,
+      title: isRapido ? 'NO GRIDLOCK' : `${shortBrand} CEO`,
+      subtitle: isRapido ? 'SILK BOARD PRO' : 'FOUNDER DNA',
       editionStamp: 'GIFT #01',
       topTag: `${cardData.metrics[2].value} WALLS CLEARED`,
       shape: 'die-cut-pill',
@@ -949,7 +950,7 @@ export function getCompletionGiftStickers(params: {
       id: `${brand.slug}-streak`,
       brandSlug: brand.slug,
       title: isRapido ? 'FULL SEND' : `${cardData.metrics[1].value} STREAK`,
-      subtitle: isRapido ? 'ZERO GRIDLOCK · 3 MIN' : 'NO GENERIC AI SLOP',
+      subtitle: isRapido ? '3 MIN DASH' : 'ZERO AI SLOP',
       editionStamp: 'GIFT #02',
       topTag: `${brand.name.toUpperCase()} RUN`,
       shape: 'ticket-stub',
@@ -966,8 +967,8 @@ export function getCompletionGiftStickers(params: {
     {
       id: `${brand.slug}-anti-slop`,
       brandSlug: brand.slug,
-      title: '0% AI SLOP',
-      subtitle: `${cardData.brainMatchPct}% BRAND CLARITY`,
+      title: '0% SLOP',
+      subtitle: `${cardData.brainMatchPct}% CLARITY`,
       editionStamp: 'GIFT #03',
       topTag: 'POWERED BY JAMMIE',
       shape: 'circle-seal',
