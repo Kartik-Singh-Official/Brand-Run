@@ -21,6 +21,8 @@ interface GeminiBrandPayload {
     aiSlopToKill: string;
     competitorEdge: string;
   };
+  missingGaps: string[];
+  jammieAdConcept: string;
   gates: Array<{
     dimension: 'buyer' | 'brief' | 'ai_slop' | 'rival';
     dimensionLabel: string;
@@ -156,6 +158,12 @@ function buildDeterministicPayload(
       aiSlopToKill: '"Elevate your curated everyday experience"',
       competitorEdge: `${brandName}'s distinct founder taste`,
     },
+    missingGaps: [
+      `No interactive playable hook — static ads for ${brandName} get scrolled past in 1.2s`,
+      `No anti-AI-slop voice guardrail separating ${brandName} from ${hint.rival}`,
+      `Missing zero-signup gamified lead magnet feeding directly into a launch waitlist`,
+    ],
+    jammieAdConcept: `Jammie turns ${brandName} into a 25s interactive playable ad that proves why ${hint.buyer.toLowerCase()} pick you over ${hint.rival}—and converts players straight to buyers.`,
     gates: [
       {
         dimension: 'buyer',
@@ -207,21 +215,27 @@ async function generateWithGemini(
   if (!apiKey || apiKey.includes('your_gemini')) return null;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 6500);
 
   try {
-    const prompt = `You are a sharp D2C & cultural brand strategist writing 4 ultra-concise mobile arcade dilemmas for "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
+    const prompt = `You are a sharp D2C & cultural brand strategist AND playable-ad architect at Jammie.ai reviewing "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
+
+TASK:
+1. Define ${brandName}'s sharp brand identity (forWho, voice, enemy, coldRead).
+2. Identify 3 concrete GAPS currently missing in how ${brandName} acquires customers or markets itself (e.g., boring static ads, vague generic copy, missing interactive playable funnel to capture waitlist leads) that Jammie can fulfill.
+3. Write "jammieAdConcept": one punchy sentence (<= 22 words) explaining how Jammie turns "${brandName}" into a playable arcade game advertisement that drives conversions.
+4. Write 4 ultra-concise mobile arcade dilemmas testing ${brandName}'s instincts.
 
 BENCHMARK BUSINESS PERSPECTIVES (match this standard of specificity & wit):
-- Identity (Nothing / Minimalist style): Never dilute your hero product truth, bottle/hardware candor, or insider culture for beige "safe corporate" polish. Put real engineering or formula truth front and center.
-- Creator Brief (CRED / Rapido / Netflix style): Reject stiff scripts, studio explainer decks, and stock models. Win via deadpan self-awareness, local cultural twists, relatable everyday characters, or raw real-world moments.
-- AI Slop (Zomato / Minimalist style): Crush vague robotic clichés ("elevate", "seamless", "curated excellence", "glamorous glow") with blunt 3-4 word human friend talk, concrete numbers, or street memes.
-- Competitor (Nothing / Rapido / Zomato style): Never panic-match 50%-off discounts or run dull spec/comparison tables. Beat bigger rivals through invite-only scarcity, playful cross-brand banter, undeniable speed proof, or cultural stunts.
+- Identity: Never dilute your hero product truth for beige corporate polish. Put real craft/formula truth front and center.
+- Creator Brief: Reject stiff scripts and stock models. Win via self-awareness, local cultural twists, and raw real-world moments.
+- AI Slop: Crush vague clichés ("elevate", "seamless", "curated") with blunt human friend talk or sharp proof.
+- Competitor: Never panic-match 50%-off discounts. Beat bigger rivals via scarcity, speed proof, or interactive cultural stunts.
 
 DESIGN RULES:
-1. Tailor every dilemma strictly to ${brandName}'s actual category, buyer pain, and real channels (Reels/Shorts, packaging, OOH billboards, push alerts, influencer seeding, launch drops).
-2. Make "trap" sound like plausible, tempting corporate agency advice ("Approve polite feature tour", "Run 40% launch sale") — never silly filler.
-3. CRITICAL MOBILE LENGTH LIMITS:
+1. CRITICAL MOBILE LENGTH LIMITS:
+   - "missingGaps": EXACTLY 3 crisp strings (<= 13 words each) diagnosing specific marketing/branding gaps.
+   - "jammieAdConcept": 1 sentence (<= 22 words) pitching how Jammie builds a playable game-ad for ${brandName}.
    - "crisis": sharp concrete scenario in <= 11 words.
    - "correct", "trap", "fail": punchy action in 2–5 words (max 28 characters!) so all 3 fit cleanly side-by-side on a 390px phone screen.
    - "founderTip": <= 14 words explaining the core business principle.
@@ -236,6 +250,12 @@ Return STRICT JSON matching this exact shape:
     "aiSlopToKill": "one cliché phrase to ban",
     "competitorEdge": "one sharp differentiator"
   },
+  "missingGaps": [
+    "Gap 1 missing from brand/ads (<= 13 words)",
+    "Gap 2 missing from brand/ads (<= 13 words)",
+    "Gap 3 missing from brand/ads (<= 13 words)"
+  ],
+  "jammieAdConcept": "How Jammie builds a playable game advertisement for ${brandName} (<= 22 words)",
   "gates": [
     { "dimension": "buyer", "dimensionLabel": "Identity", "crisis": "<= 11 words", "correct": "2-5 words", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" },
     { "dimension": "brief", "dimensionLabel": "Creator Brief", "crisis": "<= 11 words", "correct": "2-5 words", "trap": "2-5 words", "fail": "2-5 words", "founderTip": "<= 14 words" },
@@ -319,6 +339,16 @@ export async function POST(request: Request) {
 
     const slug = slugifyBrand(brandName);
     const cleanHandle = `@${brandName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'brand'}`;
+    const fallbackAudit = buildDeterministicPayload(brandName, effectivePitch, mascotBody);
+    const missingGaps =
+      Array.isArray(resolved.missingGaps) && resolved.missingGaps.length > 0
+        ? resolved.missingGaps.slice(0, 3).map((g) => String(g).trim().slice(0, 110))
+        : fallbackAudit.missingGaps;
+    const jammieAdConcept =
+      typeof resolved.jammieAdConcept === 'string' && resolved.jammieAdConcept.trim().length > 10
+        ? resolved.jammieAdConcept.trim().slice(0, 180)
+        : fallbackAudit.jammieAdConcept;
+
     const brand: BrandDefinition = {
       slug,
       romCode: 'ROM-07',
@@ -337,6 +367,14 @@ export async function POST(request: Request) {
       storeUrl: body.storeUrl?.trim() || undefined,
       perkCode: body.perkCode?.trim().toUpperCase() || undefined,
       playCount: 1,
+      customAudit: {
+        buyer: resolved.coldRead?.buyer || resolved.forWho,
+        aiSlopToKill: resolved.coldRead?.aiSlopToKill || fallbackAudit.coldRead.aiSlopToKill,
+        competitorEdge: resolved.coldRead?.competitorEdge || fallbackAudit.coldRead.competitorEdge,
+        missingGaps,
+        jammieAdConcept,
+        source,
+      },
     };
 
     const supabase = getSupabaseServerClient();

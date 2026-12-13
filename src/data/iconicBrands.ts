@@ -32,6 +32,15 @@ export interface BrandBrief {
   enemy: string;
 }
 
+export interface CustomBrandAudit {
+  buyer: string;
+  aiSlopToKill: string;
+  competitorEdge: string;
+  missingGaps: string[];
+  jammieAdConcept: string;
+  source: 'gemini' | 'deterministic';
+}
+
 export interface BrandDefinition {
   slug: string;
   romCode: string;
@@ -47,6 +56,7 @@ export interface BrandDefinition {
   storeUrl?: string;
   perkCode?: string;
   playCount?: number;
+  customAudit?: CustomBrandAudit;
 }
 
 export interface ExecutiveVerdict {

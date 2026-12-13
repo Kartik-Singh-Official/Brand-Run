@@ -130,6 +130,14 @@ export function buildSummaryFrom4Gates(
     0: 'THE FIRED BRAND INTERN',
   };
 
+  const customPivot =
+    brand.isCustom && brand.customAudit
+      ? `${brand.customAudit.jammieAdConcept} Missing gaps: ${brand.customAudit.missingGaps[0] || 'interactive buyer hook'}.`
+      : verdict.waitlistPivot;
+  const customCta = brand.isCustom
+    ? `Build ${brand.name}'s Playable Game Ad on Jammie →`
+    : verdict.waitlistCta;
+
   return {
     brandSlug: brand.slug,
     brandName: brand.name,
@@ -150,8 +158,8 @@ export function buildSummaryFrom4Gates(
     badgeColor: verdict.badgeColor,
     insight: verdict.shareHook,
     shareHook: `${verdict.score}/4 GATES · ${verdict.title}`,
-    waitlistPivot: verdict.waitlistPivot,
-    waitlistCta: verdict.waitlistCta,
+    waitlistPivot: customPivot,
+    waitlistCta: customCta,
     wallHistory,
     missedDimension: firstMissed?.gate.dimension,
     challengeSeed: 1,

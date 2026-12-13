@@ -168,6 +168,16 @@ export function BrandBrief({
               </span>
               <span className="font-semibold leading-snug">{brand.brief.enemy}</span>
             </div>
+            {brand.customAudit?.missingGaps?.[0] && (
+              <div className="flex items-start gap-2 pt-1 border-t border-[var(--console-ink)]/15">
+                <span className="font-mono-hud text-[9.5px] font-bold px-2 py-0.5 rounded bg-[#DC2626] text-white shrink-0 mt-0.5">
+                  MISSING
+                </span>
+                <span className="font-semibold leading-snug text-[#7F1D1D]">
+                  {brand.customAudit.missingGaps[0]}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

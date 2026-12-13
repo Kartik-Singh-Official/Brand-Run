@@ -139,6 +139,20 @@ export function WaitlistBridge({
         {summary.waitlistPivot}
       </p>
 
+      {brand.isCustom && brand.customAudit?.missingGaps && brand.customAudit.missingGaps.length > 0 && (
+        <div className="rounded-xl bg-[#FEF2F2] border-[1.5px] border-[#DC2626] p-2.5 space-y-1">
+          <div className="font-mono-hud text-[9px] font-extrabold text-[#991B1B] uppercase">
+            WHAT&apos;S MISSING IN {brand.name.toUpperCase()} · FULFILLED BY JAMMIE:
+          </div>
+          {brand.customAudit.missingGaps.slice(0, 3).map((gap) => (
+            <div key={gap} className="text-[11px] font-semibold text-[#7F1D1D] leading-snug flex items-start gap-1">
+              <span className="text-[#DC2626]">✕</span>
+              <span>{gap}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Optional Zero-Friction Founder Store / @Handle Pre-fill */}
       <div className="rounded-xl bg-[var(--console-bg)] border-[2px] border-[var(--console-ink)] px-3 py-2 flex items-center gap-2">
         <span className="font-mono-hud text-[9px] font-extrabold text-[var(--jam)] shrink-0">
