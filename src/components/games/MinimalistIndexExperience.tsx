@@ -244,7 +244,7 @@ export function MinimalistIndexExperience({
     const base =
       typeof window !== 'undefined'
         ? window.location.origin
-        : 'https://brandrun.vercel.app';
+        : 'https://brand-arcade-official.vercel.app';
     return `${base}/?brand=minimalist&ref=index`;
   }, []);
 

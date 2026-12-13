@@ -76,7 +76,7 @@ function resolveMetadataBase(): URL {
   try {
     return new URL(raw);
   } catch {
-    return new URL('https://brandrun.vercel.app');
+    return new URL('https://brand-arcade-official.vercel.app');
   }
 }
 

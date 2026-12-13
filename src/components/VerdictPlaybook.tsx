@@ -72,7 +72,7 @@ export function VerdictPlaybook({
   const [retention, setRetention] = useState<RetentionSnapshot | null>(null);
   const [nextJar, setNextJar] = useState<BrandDefinition | null>(null);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://brandrun.vercel.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://brand-arcade-official.vercel.app';
   const challengeUrl = buildChallengeShareUrl({
     origin,
     brand,

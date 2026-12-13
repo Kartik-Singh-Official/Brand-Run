@@ -402,7 +402,7 @@ export async function exportTradingProfileCardPng(params: {
   const shortHost =
     challengeUrl && challengeUrl.startsWith('http')
       ? new URL(challengeUrl).host.toUpperCase()
-      : 'BRANDRUN.VERCEL.APP';
+      : 'BRAND-ARCADE-OFFICIAL.VERCEL.APP';
   ctx.fillStyle = theme.isLightShell ? 'rgba(17,17,20,0.75)' : 'rgba(255,255,255,0.82)';
   ctx.font = '700 7.5px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(`PLAY YOUR BRAND AT ${shortHost}`, cw / 2, ch - 12);
