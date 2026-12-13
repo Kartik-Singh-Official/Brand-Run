@@ -100,7 +100,6 @@ class PlinkSoundEngine {
 
     muted(this.currentMuted);
     volume(this.currentVolume);
-    unlockAudio();
   }
 
   unlock(): void {

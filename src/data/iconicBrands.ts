@@ -1,4 +1,6 @@
 import type { ArchetypeSlug, IconicBrandSlug, SpriteSlug } from '@/lib/caricatureSvg';
+import { SLOT7_ARCHETYPES } from './iconicBrandCards';
+export { SLOT7_ARCHETYPES };
 
 export type GateDimension = 'buyer' | 'brief' | 'ai_slop' | 'rival';
 export type LaneIndex = 0 | 1 | 2; // 0 = LEFT, 1 = CENTER, 2 = RIGHT
@@ -58,20 +60,7 @@ export interface ExecutiveVerdict {
   waitlistCta: string;
 }
 
-export const SLOT7_ARCHETYPES: Array<{
-  slug: ArchetypeSlug;
-  label: string;
-  defaultColor: string;
-}> = [
-  { slug: 'coffee-cup', label: 'Coffee Cup', defaultColor: '#D97706' },
-  { slug: 'dropper-bottle', label: 'Dropper Bottle', defaultColor: '#10B981' },
-  { slug: 'sneaker', label: 'Sneaker', defaultColor: '#3B82F6' },
-  { slug: 'delivery-box', label: 'Delivery Box', defaultColor: '#EA580C' },
-  { slug: 'tee-hoodie', label: 'Tee / Hoodie', defaultColor: '#8B5CF6' },
-  { slug: 'bakery-box', label: 'Bakery Box', defaultColor: '#EC4899' },
-  { slug: 'candle-jar', label: 'Candle Jar', defaultColor: '#F59E0B' },
-  { slug: 'tech-device', label: 'Tech Device', defaultColor: '#06B6D4' },
-];
+export const ICONIC_SLOT7_REF = SLOT7_ARCHETYPES;
 
 type RawBankEntry = {
   id: string;

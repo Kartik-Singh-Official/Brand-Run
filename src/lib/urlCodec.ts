@@ -56,7 +56,7 @@ export function buildChallengeShareUrl(params: {
   }
 
   query.set('brand', brand.slug);
-  return `${origin}/?${query.toString()}`;
+  return `${origin}/play/${encodeURIComponent(brand.slug)}?${query.toString()}`;
 }
 
 export function getJammieWaitlistUrl(

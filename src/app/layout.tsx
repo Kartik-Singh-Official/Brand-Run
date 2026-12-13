@@ -14,6 +14,7 @@ import './globals.css';
 const syne = Syne({
   subsets: ['latin'],
   weight: ['700', '800'],
+  preload: false,
   variable: '--font-syne',
 });
 
@@ -21,12 +22,14 @@ const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
+  preload: false,
   variable: '--font-serif',
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['500', '600', '700', '800'],
+  preload: false,
   variable: '--font-jakarta',
 });
 
@@ -51,6 +54,7 @@ const sofiaExtraCondensed = Sofia_Sans_Extra_Condensed({
 const baloo2 = Baloo_2({
   subsets: ['latin'],
   weight: ['600', '800'],
+  preload: false,
   variable: '--font-baloo',
 });
 

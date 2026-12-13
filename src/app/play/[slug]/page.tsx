@@ -1,15 +1,19 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import type { BrandDefinition } from '@/data/iconicBrands';
+import { getIconicBrand, type BrandDefinition } from '@/data/iconicBrands';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { RunMyBrandApp } from '@/components/RunMyBrandApp';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{ by?: string; score?: string; ref?: string }>;
 
-const loadCustomBrand = cache(async (slug: string): Promise<BrandDefinition | null> => {
+const loadBrand = cache(async (slug: string): Promise<BrandDefinition | null> => {
+  // Resolve iconic brands directly in memory with zero database roundtrip
+  const iconic = getIconicBrand(slug);
+  if (iconic) return iconic;
+
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
 
@@ -38,7 +42,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const sp = await searchParams;
-  const brand = await loadCustomBrand(slug);
+  const brand = await loadBrand(slug);
   const brandName = brand?.name || slug.replace(/-/g, ' ').toUpperCase();
   const by = sp.by || 'A Founder';
   const score = sp.score || '4';
@@ -72,7 +76,7 @@ export default async function CustomBrandPlayPage({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const brand = await loadCustomBrand(slug);
+  const brand = await loadBrand(slug);
   const parsedScore = Number(sp.score);
   const referralChallenge =
     sp.by && Number.isFinite(parsedScore)

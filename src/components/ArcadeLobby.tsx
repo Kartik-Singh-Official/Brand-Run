@@ -16,7 +16,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { ICONIC_BRANDS, SLOT7_ARCHETYPES, type BrandDefinition } from '@/data/iconicBrands';
+import {
+  ICONIC_BRAND_CARDS,
+  SLOT7_ARCHETYPES,
+  type BrandCardSummary,
+} from '@/data/iconicBrandCards';
 import type { ChallengerItem } from '@/app/api/stats/route';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
@@ -439,7 +443,7 @@ export function ArcadeLobby({
   benchmark: { ceoRate: number; caughtRate: number; totalCompleted: number; isSample: boolean };
   challengers: ChallengerItem[];
   founderMode: boolean;
-  onSelectBrand: (brand: BrandDefinition) => void;
+  onSelectBrand: (brand: BrandCardSummary) => void;
   onSelectChallenger: (challenger: ChallengerItem) => void;
   onOpenStudio: () => void;
   theme?: 'light' | 'dark';
@@ -458,12 +462,12 @@ export function ArcadeLobby({
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setHeroIdx((prev) => (prev + 1) % ICONIC_BRANDS.length);
+      setHeroIdx((prev) => (prev + 1) % ICONIC_BRAND_CARDS.length);
     }, 2600);
     return () => window.clearInterval(id);
   }, []);
 
-  const activeHero = ICONIC_BRANDS[heroIdx] ?? ICONIC_BRANDS[0];
+  const activeHero = ICONIC_BRAND_CARDS[heroIdx] ?? ICONIC_BRAND_CARDS[0];
   const activeArchetype = SLOT7_ARCHETYPES[archetypeIdx] ?? SLOT7_ARCHETYPES[0];
 
   const liveChallengers = challengers.filter((c) => !c.isSeededSample);
@@ -508,7 +512,7 @@ export function ArcadeLobby({
     </article>
   );
 
-  const jarRows = [ICONIC_BRANDS.slice(0, 3), ICONIC_BRANDS.slice(3, 6)];
+  const jarRows = [ICONIC_BRAND_CARDS.slice(0, 3), ICONIC_BRAND_CARDS.slice(3, 6)];
 
   return (
     <div className="flex-1 flex flex-col bg-[#FFF4E2] dark:bg-[#0C0D0F] text-[#0D0F12] dark:text-[#F2F3F5] font-jammie-body relative overflow-x-hidden">

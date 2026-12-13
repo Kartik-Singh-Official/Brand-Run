@@ -3,26 +3,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'motion/react';
-import {
-  getIconicBrand,
-  prepareRunGates,
-  type BrandDefinition,
-  type PreparedGate,
-} from '@/data/iconicBrands';
+import type { BrandDefinition, PreparedGate } from '@/data/iconicBrands';
+import type { BrandCardSummary } from '@/data/iconicBrandCards';
 import type { ChallengerItem } from '@/app/api/stats/route';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
-import type { GatePlayResult } from '@/lib/canvasExporter';
-import { buildSummaryFrom4Gates } from '@/lib/fourGateSummary';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
-import { bgmManager } from '@/lib/bgmManager';
-import { voiceManager } from '@/lib/voiceManager';
-import { decodeCustomBrandPayload } from '@/lib/urlCodec';
 import { recordPersonalBest } from '@/lib/localBestStorage';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
 import { ArcadeLobby } from './ArcadeLobby';
-import { BrandBrief } from './BrandBrief';
 
 const PhaseFallback = () => (
   <div className="px-4 py-8 flex-1 flex items-center justify-center">
@@ -32,6 +21,10 @@ const PhaseFallback = () => (
   </div>
 );
 
+const BrandBrief = dynamic(
+  () => import('./BrandBrief').then((m) => m.BrandBrief),
+  { ssr: false, loading: PhaseFallback }
+);
 const CustomBrandStudio = dynamic(
   () => import('./CustomBrandStudio').then((m) => m.CustomBrandStudio),
   { ssr: false, loading: PhaseFallback }
@@ -97,15 +90,15 @@ function getOrCreateSessionId(): string {
 export function RunMyBrandApp({
   initialBrand = null,
   referralChallenge = null,
-  founderMode = false,
-  refSource = 'direct',
+  founderMode: initialFounderMode = false,
+  refSource: initialRefSource = 'direct',
 }: RunMyBrandAppProps) {
   const router = useRouter();
   const [phase, setPhase] = useState<ScreenPhase>(
     initialBrand
       ? initialBrand.slug === 'minimalist'
         ? 'minimalist-index'
-        : initialBrand.slug === 'cred'
+        : initialBrand.slug === 'cred' || initialBrand.slug === 'zomato'
           ? 'runner'
           : 'brief'
       : 'lobby'
@@ -123,6 +116,8 @@ export function RunMyBrandApp({
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [judgeOpen, setJudgeOpen] = useState(false);
   const [challengeBanner, setChallengeBanner] = useState(referralChallenge);
+  const [founderMode, setFounderMode] = useState(initialFounderMode);
+  const [refSource, setRefSource] = useState(initialRefSource);
 
   const [benchmark, setBenchmark] = useState({
     ceoRate: 38,
@@ -143,6 +138,7 @@ export function RunMyBrandApp({
       const sessionId = getOrCreateSessionId();
       void fetch('/api/track', {
         method: 'POST',
+        keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sessionId,
@@ -155,57 +151,103 @@ export function RunMyBrandApp({
     [challengeBanner, refSource]
   );
 
-  // Hydrate #g= offline custom brand fallback, ?seed= friend challenge seed & initial stats
+  // Hydrate URL params (?brand=, ?by=, ?score=, #g=), stats & deferred non-blocking telemetry
   useEffect(() => {
+    let resolvedBrandSlug = initialBrand?.slug;
+    let resolvedHasChallenge = Boolean(referralChallenge || initialBrand);
+
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
       const rawSeed = Number(sp.get('seed'));
       if (Number.isFinite(rawSeed) && rawSeed > 0) {
         setChallengeSeed(Math.round(rawSeed));
       }
-      if (window.location.hash.startsWith('#g=')) {
+
+      const qMode = sp.get('mode');
+      const qRef = sp.get('ref');
+      if (qRef) setRefSource(qRef);
+      if (qMode === 'founder' || qRef === 'li_founder') {
+        setFounderMode(true);
+      }
+
+      const qBy = sp.get('by');
+      const qScore = Number(sp.get('score'));
+      if (qBy && Number.isFinite(qScore) && !referralChallenge) {
+        resolvedHasChallenge = true;
+        setChallengeBanner({
+          by: qBy.slice(0, 24),
+          score: Math.min(4, Math.max(0, Math.round(qScore))),
+        });
+      }
+
+      const qBrand = sp.get('brand');
+      if (qBrand && !initialBrand) {
+        resolvedBrandSlug = qBrand;
+        void import('@/data/iconicBrands').then(({ getIconicBrand }) => {
+          const found = getIconicBrand(qBrand);
+          if (found) {
+            setActiveBrand(found);
+            setPhase(
+              found.slug === 'minimalist'
+                ? 'minimalist-index'
+                : found.slug === 'cred' || found.slug === 'zomato'
+                  ? 'runner'
+                  : 'brief'
+            );
+          }
+        });
+      }
+
+      if (window.location.hash.startsWith('#g=') && !initialBrand) {
         const encoded = window.location.hash.slice(3);
-        const decoded = decodeCustomBrandPayload(encoded);
-        if (decoded && !initialBrand) {
-          setActiveBrand(decoded);
-          setPhase('brief');
-        }
+        void import('@/lib/urlCodec').then(({ decodeCustomBrandPayload }) => {
+          const decoded = decodeCustomBrandPayload(encoded);
+          if (decoded) {
+            setActiveBrand(decoded);
+            setPhase('brief');
+          }
+        });
       }
     }
 
-    if (challengeBanner || initialBrand) {
-      trackEvent({
-        eventType: 'referral_visit',
-        brandSlug: initialBrand?.slug,
-      });
-    } else {
-      trackEvent({ eventType: 'landing_visit' });
-    }
+    // Fetch edge-cached stats without delaying initial paint
+    const statsTimer = window.setTimeout(() => {
+      fetch('/api/stats')
+        .then((r) => r.json())
+        .then((data: { benchmark?: typeof benchmark; challengers?: ChallengerItem[] }) => {
+          if (data.benchmark) setBenchmark(data.benchmark);
+          if (Array.isArray(data.challengers)) setChallengers(data.challengers);
+        })
+        .catch(() => undefined);
 
-    fetch('/api/stats')
-      .then((r) => r.json())
-      .then((data: { benchmark?: typeof benchmark; challengers?: ChallengerItem[] }) => {
-        if (data.benchmark) setBenchmark(data.benchmark);
-        if (Array.isArray(data.challengers)) setChallengers(data.challengers);
-      })
-      .catch(() => undefined);
+      trackEvent(
+        resolvedHasChallenge || resolvedBrandSlug
+          ? { eventType: 'referral_visit', brandSlug: resolvedBrandSlug }
+          : { eventType: 'landing_visit' }
+      );
+    }, 350);
+
+    return () => window.clearTimeout(statsTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync persisted PlinkFX & Coqui voice preferences & bind browser first-gesture audio unlock
+  // Read lightweight persisted audio prefs synchronously (defer Web Audio allocation & downloads until play)
   useEffect(() => {
-    const initialVol = audioSynth.getVolume();
-    const initialMuted = audioSynth.isMuted();
-    setMuted(initialMuted);
-    setMasterVolume(initialVol);
-    setMusicEnabled(bgmManager.isEnabled());
-    bgmManager.syncMasterAudio(initialMuted, initialVol);
-    setVoiceEnabled(voiceManager.isEnabled());
-    setVoiceVolume(voiceManager.getVoiceVolume());
-    voiceManager.syncMasterVolume(initialVol);
-    audioSynth.unlock();
-    bgmManager.warmup();
-    voiceManager.bindAutoUnlock();
+    setMuted(audioSynth.isMuted());
+    setMasterVolume(audioSynth.getVolume());
+    try {
+      const mSaved = window.localStorage.getItem('rmb_music_enabled');
+      if (mSaved === '0') setMusicEnabled(false);
+      const vSaved = window.localStorage.getItem('rmb_voice_enabled');
+      if (vSaved === '0') setVoiceEnabled(false);
+      const vvSaved = window.localStorage.getItem('rmb_voice_volume');
+      if (vvSaved !== null) {
+        const n = Number(vvSaved);
+        if (Number.isFinite(n)) setVoiceVolume(Math.max(0, Math.min(1, n)));
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   // Sync browser chrome theme-color meta tag with Light / Midnight Console
@@ -220,59 +262,89 @@ export function RunMyBrandApp({
     const next = !muted;
     setMuted(next);
     audioSynth.setMuted(next);
-    bgmManager.syncMasterAudio(next, masterVolume);
+    void import('@/lib/bgmManager').then(({ bgmManager }) => {
+      bgmManager.syncMasterAudio(next, masterVolume);
+    });
   };
 
   const handleToggleMusic = () => {
     const next = !musicEnabled;
     audioSynth.playToggle(next);
     setMusicEnabled(next);
-    bgmManager.setEnabled(next);
+    void import('@/lib/bgmManager').then(({ bgmManager }) => {
+      bgmManager.setEnabled(next);
+    });
   };
 
   const handleChangeMasterVolume = (nextVol: number) => {
     audioSynth.setVolume(nextVol);
     const updated = audioSynth.getVolume();
     setMasterVolume(updated);
-    bgmManager.syncMasterAudio(muted, updated);
-    voiceManager.syncMasterVolume(updated);
+    void import('@/lib/bgmManager').then(({ bgmManager }) => {
+      bgmManager.syncMasterAudio(muted, updated);
+    });
+    void import('@/lib/voiceManager').then(({ voiceManager }) => {
+      voiceManager.syncMasterVolume(updated);
+    });
   };
 
   const handleToggleVoice = () => {
     const next = !voiceEnabled;
     audioSynth.playToggle(next);
     setVoiceEnabled(next);
-    voiceManager.setEnabled(next);
-    if (next) {
-      voiceManager.play('lets-go', { delayMs: 80, priority: 2, cooldownMs: 300 });
-    }
+    void import('@/lib/voiceManager').then(({ voiceManager }) => {
+      voiceManager.setEnabled(next);
+      if (next) {
+        voiceManager.play('lets-go', { delayMs: 80, priority: 2, cooldownMs: 300 });
+      }
+    });
   };
 
   const handleChangeVoiceVolume = (nextVol: number) => {
-    voiceManager.setVoiceVolume(nextVol);
-    setVoiceVolume(voiceManager.getVoiceVolume());
-    setVoiceEnabled(voiceManager.isEnabled());
-    if (nextVol > 0) {
-      voiceManager.play('great', { priority: 2, cooldownMs: 450 });
-    }
+    void import('@/lib/voiceManager').then(({ voiceManager }) => {
+      voiceManager.setVoiceVolume(nextVol);
+      setVoiceVolume(voiceManager.getVoiceVolume());
+      setVoiceEnabled(voiceManager.isEnabled());
+      if (nextVol > 0) {
+        voiceManager.play('great', { priority: 2, cooldownMs: 450 });
+      }
+    });
   };
 
-  const openBrandBrief = (brand: BrandDefinition) => {
-    voiceManager.resetDedupeSession();
-    setActiveBrand(brand);
+  const openBrandBrief = async (brandOrCard: BrandDefinition | BrandCardSummary) => {
+    audioSynth.unlock();
+    void import('@/lib/voiceManager').then(({ voiceManager }) => {
+      voiceManager.bindAutoUnlock();
+      voiceManager.resetDedupeSession();
+    });
+
+    let resolved: BrandDefinition;
+    if ('gates' in brandOrCard) {
+      resolved = brandOrCard;
+    } else {
+      const { getIconicBrand } = await import('@/data/iconicBrands');
+      const full = getIconicBrand(brandOrCard.slug);
+      if (!full) return;
+      resolved = full;
+    }
+
+    setActiveBrand(resolved);
     setWallSummary(null);
-    if (brand.slug === 'minimalist') {
+    if (resolved.slug === 'minimalist') {
       setPhase('minimalist-index');
-    } else if (brand.slug === 'cred' || brand.slug === 'zomato') {
+    } else if (resolved.slug === 'cred' || resolved.slug === 'zomato') {
       setRunNonce((n) => n + 1);
       setPhase('runner');
     } else {
+      void import('@/lib/bgmManager').then(({ bgmManager }) => {
+        bgmManager.syncMasterAudio(muted, masterVolume);
+        bgmManager.warmup();
+      });
       setPhase('brief');
     }
   };
 
   const handleSelectChallenger = async (item: ChallengerItem) => {
-    // Seeded sample or live custom brand: if seeded, generate on the fly; if live, fetch payload or fallback
     if (item.isSeededSample) {
       const res = await fetch('/api/generate-brand', {
         method: 'POST',
@@ -286,25 +358,34 @@ export function RunMyBrandApp({
       });
       const data = (await res.json()) as { brand?: BrandDefinition };
       if (data.brand) {
-        openBrandBrief(data.brand);
+        await openBrandBrief(data.brand);
         return;
       }
     }
     router.push(`/play/${encodeURIComponent(item.slug)}`);
   };
 
-  const handleStartRun = () => {
+  const handleStartRun = async () => {
     if (!activeBrand) return;
     audioSynth.unlock();
+    audioSynth.playRunStart();
+
+    const [{ prepareRunGates }, { bgmManager }, { voiceManager }] = await Promise.all([
+      import('@/data/iconicBrands'),
+      import('@/lib/bgmManager'),
+      import('@/lib/voiceManager'),
+    ]);
+
     voiceManager.unlock();
     voiceManager.resetDedupeSession();
-    audioSynth.playRunStart();
     voiceManager.play('lets-go', {
       delayMs: 170,
       dedupeToken: `run-start-${activeBrand.slug}-${Date.now()}`,
     });
+
     setWallSummary(null);
     setPreparedGates(prepareRunGates(activeBrand.gates, activeBrand.questionBank));
+    bgmManager.syncMasterAudio(muted, masterVolume);
     void bgmManager.start();
     setRunNonce((n) => n + 1);
     setPhase('runner');
@@ -316,7 +397,7 @@ export function RunMyBrandApp({
   };
 
   const handleCompleteRun = (summary: WallRunSummary) => {
-    bgmManager.stop();
+    void import('@/lib/bgmManager').then(({ bgmManager }) => bgmManager.stop());
     recordPersonalBest(summary);
     setWallSummary(summary);
     setPhase('verdict');
@@ -330,7 +411,7 @@ export function RunMyBrandApp({
     });
   };
 
-  const handleRematch = () => {
+  const handleRematch = async () => {
     if (!activeBrand) return;
     audioSynth.unlock();
     setChallengeSeed(undefined);
@@ -345,6 +426,13 @@ export function RunMyBrandApp({
       });
       return;
     }
+
+    const [{ prepareRunGates }, { bgmManager }, { voiceManager }] = await Promise.all([
+      import('@/data/iconicBrands'),
+      import('@/lib/bgmManager'),
+      import('@/lib/voiceManager'),
+    ]);
+
     voiceManager.unlock();
     voiceManager.resetDedupeSession();
     audioSynth.playRunStart();
@@ -353,6 +441,7 @@ export function RunMyBrandApp({
       dedupeToken: `rematch-${activeBrand.slug}-${Date.now()}`,
     });
     setPreparedGates(prepareRunGates(activeBrand.gates, activeBrand.questionBank));
+    bgmManager.syncMasterAudio(muted, masterVolume);
     void bgmManager.start();
     setPhase('runner');
     trackEvent({
@@ -364,8 +453,8 @@ export function RunMyBrandApp({
 
   const handleBackToLobby = () => {
     audioSynth.stopFootsteps();
-    bgmManager.stop();
-    voiceManager.stopAll();
+    void import('@/lib/bgmManager').then(({ bgmManager }) => bgmManager.stop());
+    void import('@/lib/voiceManager').then(({ voiceManager }) => voiceManager.stopAll());
     audioSynth.playBack();
     setChallengeBanner(null);
     setChallengeSeed(undefined);
@@ -395,210 +484,198 @@ export function RunMyBrandApp({
         />
       )}
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={phase}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-          className="flex-1 flex flex-col"
-        >
-          {phase === 'lobby' && (
-            <ArcadeLobby
-              benchmark={benchmark}
-              challengers={challengers}
-              founderMode={founderMode}
-              onSelectBrand={(b) => {
-                setChallengeBanner(null);
-                openBrandBrief(b);
-              }}
-              onSelectChallenger={handleSelectChallenger}
-              onOpenStudio={() => setPhase('studio')}
-              theme={theme}
-              onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+      <div key={phase} className="flex-1 flex flex-col">
+        {phase === 'lobby' && (
+          <ArcadeLobby
+            benchmark={benchmark}
+            challengers={challengers}
+            founderMode={founderMode}
+            onSelectBrand={(b) => {
+              setChallengeBanner(null);
+              void openBrandBrief(b);
+            }}
+            onSelectChallenger={handleSelectChallenger}
+            onOpenStudio={() => setPhase('studio')}
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onOpenStats={() => setJudgeOpen(true)}
+          />
+        )}
+
+        {phase === 'studio' && (
+          <CustomBrandStudio
+            onBack={handleBackToLobby}
+            onCreated={(createdBrand) => {
+              trackEvent({
+                eventType: 'custom_brand_created',
+                brandSlug: createdBrand.slug,
+              });
+              void openBrandBrief(createdBrand);
+            }}
+          />
+        )}
+
+        {phase === 'minimalist-index' && activeBrand && (
+          <MinimalistIndexExperience
+            brand={activeBrand}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onExitToLobby={handleBackToLobby}
+            onTrackEvent={(payload) => trackEvent(payload)}
+          />
+        )}
+
+        {phase === 'brief' && activeBrand && (
+          <BrandBrief
+            brand={activeBrand}
+            referralChallenge={challengeBanner}
+            onStartRun={() => void handleStartRun()}
+            onBack={handleBackToLobby}
+          />
+        )}
+
+        {phase === 'runner' &&
+          activeBrand &&
+          (activeBrand.slug === 'nothing' ? (
+            <NothingGame
+              key={`maze-nothing-${runNonce}`}
+              brand={activeBrand}
               muted={muted}
+              musicEnabled={musicEnabled}
               onToggleMute={handleToggleMute}
-              onOpenStats={() => setJudgeOpen(true)}
-            />
-          )}
-
-          {phase === 'studio' && (
-            <CustomBrandStudio
-              onBack={handleBackToLobby}
-              onCreated={(createdBrand) => {
+              onToggleMusic={handleToggleMusic}
+              onQuitToHome={handleBackToLobby}
+              onComplete={handleCompleteRun}
+              onIdeologyTelemetry={(ideologyId, count) =>
                 trackEvent({
-                  eventType: 'custom_brand_created',
-                  brandSlug: createdBrand.slug,
-                });
-                openBrandBrief(createdBrand);
-              }}
+                  eventType: 'ideology_collected',
+                  brandSlug: 'nothing',
+                  score: count,
+                  missedGate: ideologyId,
+                })
+              }
+              onCaughtTelemetry={(rivalId, count) =>
+                trackEvent({
+                  eventType: 'rival_caught',
+                  brandSlug: 'nothing',
+                  score: count,
+                  missedGate: rivalId,
+                })
+              }
             />
-          )}
-
-          {phase === 'minimalist-index' && activeBrand && (
-            <MinimalistIndexExperience
+          ) : activeBrand.slug === 'netflix' ? (
+            <NetflixGame
+              key={`maze-netflix-${runNonce}`}
+              brand={activeBrand}
+              muted={muted}
+              musicEnabled={musicEnabled}
+              onToggleMute={handleToggleMute}
+              onToggleMusic={handleToggleMusic}
+              onQuitToHome={handleBackToLobby}
+              onComplete={handleCompleteRun}
+              onIdeologyTelemetry={(ideologyId, count) =>
+                trackEvent({
+                  eventType: 'ideology_collected',
+                  brandSlug: 'netflix',
+                  score: count,
+                  missedGate: ideologyId,
+                })
+              }
+              onCaughtTelemetry={(rivalId, count) =>
+                trackEvent({
+                  eventType: 'rival_caught',
+                  brandSlug: 'netflix',
+                  score: count,
+                  missedGate: rivalId,
+                })
+              }
+            />
+          ) : activeBrand.slug === 'cred' ? (
+            <CredStatementZero
+              key={`cred-statement-${runNonce}`}
               brand={activeBrand}
               muted={muted}
               onToggleMute={handleToggleMute}
-              onExitToLobby={handleBackToLobby}
+              onQuitToHome={handleBackToLobby}
+              onComplete={handleCompleteRun}
               onTrackEvent={(payload) => trackEvent(payload)}
             />
-          )}
-
-          {phase === 'brief' && activeBrand && (
-            <BrandBrief
+          ) : activeBrand.slug === 'zomato' ? (
+            <ZomatoBiryaniGame
+              key={`zomato-biryani-${runNonce}`}
               brand={activeBrand}
-              referralChallenge={challengeBanner}
-              onStartRun={handleStartRun}
-              onBack={handleBackToLobby}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              onQuitToHome={handleBackToLobby}
+              onComplete={handleCompleteRun}
+              onTrackEvent={(payload) => trackEvent(payload)}
             />
-          )}
+          ) : (
+            <BulletTimeHUD
+              key={`${activeBrand.slug}-${runNonce}`}
+              brand={activeBrand}
+              gates={preparedGates}
+              muted={muted}
+              musicEnabled={musicEnabled}
+              onToggleMute={handleToggleMute}
+              onToggleMusic={handleToggleMusic}
+              onQuitToHome={handleBackToLobby}
+              onComplete={(results) => {
+                void import('@/lib/fourGateSummary').then(({ buildSummaryFrom4Gates }) => {
+                  handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand));
+                });
+              }}
+            />
+          ))}
 
-          {phase === 'runner' &&
-            activeBrand &&
-            (activeBrand.slug === 'nothing' ? (
-              <NothingGame
-                key={`maze-nothing-${runNonce}`}
-                brand={activeBrand}
-                muted={muted}
-                musicEnabled={musicEnabled}
-                onToggleMute={handleToggleMute}
-                onToggleMusic={handleToggleMusic}
-                onQuitToHome={handleBackToLobby}
-                onComplete={handleCompleteRun}
-                onIdeologyTelemetry={(ideologyId, count) =>
-                  trackEvent({
-                    eventType: 'ideology_collected',
-                    brandSlug: 'nothing',
-                    score: count,
-                    missedGate: ideologyId,
-                  })
-                }
-                onCaughtTelemetry={(rivalId, count) =>
-                  trackEvent({
-                    eventType: 'rival_caught',
-                    brandSlug: 'nothing',
-                    score: count,
-                    missedGate: rivalId,
-                  })
-                }
-              />
-            ) : activeBrand.slug === 'netflix' ? (
-              <NetflixGame
-                key={`maze-netflix-${runNonce}`}
-                brand={activeBrand}
-                muted={muted}
-                musicEnabled={musicEnabled}
-                onToggleMute={handleToggleMute}
-                onToggleMusic={handleToggleMusic}
-                onQuitToHome={handleBackToLobby}
-                onComplete={handleCompleteRun}
-                onIdeologyTelemetry={(ideologyId, count) =>
-                  trackEvent({
-                    eventType: 'ideology_collected',
-                    brandSlug: 'netflix',
-                    score: count,
-                    missedGate: ideologyId,
-                  })
-                }
-                onCaughtTelemetry={(rivalId, count) =>
-                  trackEvent({
-                    eventType: 'rival_caught',
-                    brandSlug: 'netflix',
-                    score: count,
-                    missedGate: rivalId,
-                  })
-                }
-              />
-            ) : activeBrand.slug === 'cred' ? (
-              <CredStatementZero
-                key={`cred-statement-${runNonce}`}
-                brand={activeBrand}
-                muted={muted}
-                onToggleMute={handleToggleMute}
-                onQuitToHome={handleBackToLobby}
-                onComplete={handleCompleteRun}
-                onTrackEvent={(payload) => trackEvent(payload)}
-              />
-            ) : activeBrand.slug === 'zomato' ? (
-              <ZomatoBiryaniGame
-                key={`zomato-biryani-${runNonce}`}
-                brand={activeBrand}
-                muted={muted}
-                onToggleMute={handleToggleMute}
-                onQuitToHome={handleBackToLobby}
-                onComplete={handleCompleteRun}
-                onTrackEvent={(payload) => trackEvent(payload)}
-              />
-            ) : (
-              <BulletTimeHUD
-                key={`${activeBrand.slug}-${runNonce}`}
-                brand={activeBrand}
-                gates={
-                  preparedGates.length > 0
-                    ? preparedGates
-                    : prepareRunGates(activeBrand.gates, activeBrand.questionBank)
-                }
-                muted={muted}
-                musicEnabled={musicEnabled}
-                onToggleMute={handleToggleMute}
-                onToggleMusic={handleToggleMusic}
-                onQuitToHome={handleBackToLobby}
-                onComplete={(results) =>
-                  handleCompleteRun(buildSummaryFrom4Gates(results, activeBrand))
-                }
-              />
-            ))}
+        {phase === 'verdict' && activeBrand && wallSummary && (
+          <div className="px-3.5 py-4 space-y-4 pb-10">
+            <VerdictPlaybook
+              brand={activeBrand}
+              summary={wallSummary}
+              referralChallenge={challengeBanner}
+              onSaveCardEvent={() =>
+                trackEvent({
+                  eventType: 'card_saved',
+                  brandSlug: activeBrand.slug,
+                  score: wallSummary.legacyScore4,
+                })
+              }
+              onRematch={() => void handleRematch()}
+              onBackToLobby={handleBackToLobby}
+              onPlayBrand={(nextBrand) => {
+                setChallengeBanner(null);
+                void openBrandBrief(nextBrand);
+              }}
+              onOpenStudio={() => setPhase('studio')}
+            />
+            <WaitlistBridge
+              brand={activeBrand}
+              summary={wallSummary}
+              onWaitlistClick={(missed) =>
+                trackEvent({
+                  eventType: 'waitlist_clicked',
+                  brandSlug: activeBrand.slug,
+                  score: wallSummary.legacyScore4,
+                  missedGate: missed || null,
+                })
+              }
+            />
+          </div>
+        )}
+      </div>
 
-          {phase === 'verdict' && activeBrand && wallSummary && (
-            <div className="px-3.5 py-4 space-y-4 pb-10">
-              <VerdictPlaybook
-                brand={activeBrand}
-                summary={wallSummary}
-                referralChallenge={challengeBanner}
-                onSaveCardEvent={() =>
-                  trackEvent({
-                    eventType: 'card_saved',
-                    brandSlug: activeBrand.slug,
-                    score: wallSummary.legacyScore4,
-                  })
-                }
-                onRematch={handleRematch}
-                onBackToLobby={handleBackToLobby}
-                onPlayBrand={(nextBrand) => {
-                  setChallengeBanner(null);
-                  openBrandBrief(nextBrand);
-                }}
-                onOpenStudio={() => setPhase('studio')}
-              />
-              <WaitlistBridge
-                brand={activeBrand}
-                summary={wallSummary}
-                onWaitlistClick={(missed) =>
-                  trackEvent({
-                    eventType: 'waitlist_clicked',
-                    brandSlug: activeBrand.slug,
-                    score: wallSummary.legacyScore4,
-                    missedGate: missed || null,
-                  })
-                }
-              />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-
-      <JudgeDrawer
-        open={judgeOpen}
-        onClose={() => {
-          audioSynth.playMenu(false);
-          setJudgeOpen(false);
-        }}
-      />
+      {judgeOpen && (
+        <JudgeDrawer
+          open={judgeOpen}
+          onClose={() => {
+            audioSynth.playMenu(false);
+            setJudgeOpen(false);
+          }}
+        />
+      )}
     </ConsoleShell>
   );
 }
-
-// Re-export helper for SSR resolution convenience
-export { getIconicBrand };
