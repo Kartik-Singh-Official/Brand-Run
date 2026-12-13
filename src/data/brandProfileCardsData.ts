@@ -130,7 +130,7 @@ export interface CompletionStickerSpec {
 const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   zomato: {
     editionLabel: 'EDITION #01',
-    gameTag: 'NIGHT SHIFT',
+    gameTag: 'BIRYANI RUN',
     pattern: 'stripes',
     shellBgFrom: '#E23744',
     shellBgTo: '#C51F2D',
@@ -204,7 +204,7 @@ const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   },
   minimalist: {
     editionLabel: 'EDITION #04',
-    gameTag: 'THE INDEX',
+    gameTag: 'MINIMALIST INDEX',
     pattern: 'molecular-mist',
     shellBgFrom: '#E0F2EE',
     shellBgTo: '#BFE4DC',
@@ -253,7 +253,7 @@ const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   },
   rapido: {
     editionLabel: 'EDITION #06',
-    gameTag: 'BRAND WALLS',
+    gameTag: 'SILK BOARD RUSH',
     pattern: 'checker-street',
     shellBgFrom: '#F9C935',
     shellBgTo: '#E5AE15',
@@ -285,7 +285,7 @@ export function getBrandProfileCardTheme(brand: BrandDefinition): BrandProfileCa
   const accent = brand.accentColor || '#E63946';
   return {
     editionLabel: 'EDITION #07',
-    gameTag: 'CUSTOM STUDIO RUN',
+    gameTag: 'FOUNDER BLITZ',
     pattern: 'studio-grid',
     shellBgFrom: accent,
     shellBgTo: '#161822',
@@ -536,7 +536,7 @@ export function buildSynchronizedProfileCardData(params: {
     accentColor: brand.accentColor,
     spriteEmotion: emotion,
     editionBadge: theme.editionLabel,
-    gameTitleBadge: brand.slug === 'rapido' ? 'BRAND WALLS' : theme.gameTag,
+    gameTitleBadge: brand.slug === 'rapido' ? 'SILK BOARD RUSH' : theme.gameTag,
     roleHeadline,
     roleSubline: duel ? `DUEL ${duel.shortBadge}` : '25s STRATEGY RUN',
     playerBannerName: (playerName?.trim() || diagnosis.percentileBadge).toUpperCase(),
@@ -585,7 +585,7 @@ export function buildMinimalistProfileCardData(
     accentColor: brand.accentColor || '#0F766E',
     spriteEmotion: 'hyped',
     editionBadge: theme.editionLabel,
-    gameTitleBadge: 'THE INDEX',
+    gameTitleBadge: 'MINIMALIST INDEX',
     roleHeadline: `INDEX #${result.dominant.archiveNumber} · ${result.dominant.word}`,
     roleSubline: '8Q CLARITY SCAN',
     playerBannerName: (playerName?.trim() || result.dominant.word).toUpperCase(),

@@ -1,10 +1,12 @@
-// Lightweight metadata for the 6 iconic brand jars & Slot #7 archetypes rendered on the Arcade Lobby
+// Lightweight metadata for the 6 iconic brand jars, game titles & Slot #7 archetypes rendered on the Arcade Lobby
 import type { ArchetypeSlug, SpriteSlug } from '@/lib/caricatureSvg';
 
 export interface BrandCardSummary {
   slug: 'nothing' | 'cred' | 'rapido' | 'zomato' | 'minimalist' | 'netflix';
   romCode: string;
   name: string;
+  gameTitle: string;
+  shortGameTag: string;
   handle: string;
   mascotSlug: SpriteSlug;
   accentColor: string;
@@ -30,6 +32,8 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'nothing',
     romCode: 'ROM-01',
     name: 'NOTHING',
+    gameTitle: 'GLYPH CHASE',
+    shortGameTag: 'GLYPH CHASE',
     handle: '@nothing',
     mascotSlug: 'nothing',
     accentColor: '#E11D48',
@@ -38,6 +42,8 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'cred',
     romCode: 'ROM-02',
     name: 'CRED',
+    gameTitle: 'STATEMENT ZERO',
+    shortGameTag: 'STATEMENT ZERO',
     handle: '@cred_club',
     mascotSlug: 'cred',
     accentColor: '#D4AF37',
@@ -46,6 +52,8 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'rapido',
     romCode: 'ROM-03',
     name: 'RAPIDO',
+    gameTitle: 'SILK BOARD RUSH',
+    shortGameTag: 'SILK BOARD RUSH',
     handle: '@rapidoapp',
     mascotSlug: 'rapido',
     accentColor: '#F59E0B',
@@ -54,6 +62,8 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'zomato',
     romCode: 'ROM-04',
     name: 'ZOMATO',
+    gameTitle: "DON'T SPILL THE BIRYANI",
+    shortGameTag: 'BIRYANI RUN',
     handle: '@zomato',
     mascotSlug: 'zomato',
     accentColor: '#E23744',
@@ -62,6 +72,8 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'minimalist',
     romCode: 'ROM-05',
     name: 'MINIMALIST',
+    gameTitle: 'THE MINIMALIST INDEX',
+    shortGameTag: 'MINIMALIST INDEX',
     handle: '@beminimalist__',
     mascotSlug: 'minimalist',
     accentColor: '#94A3B8',
@@ -70,8 +82,27 @@ export const ICONIC_BRAND_CARDS: BrandCardSummary[] = [
     slug: 'netflix',
     romCode: 'ROM-06',
     name: 'NETFLIX',
+    gameTitle: 'STREAMVERSE ESCAPE',
+    shortGameTag: 'STREAMVERSE',
     handle: '@netflix_in',
     mascotSlug: 'netflix',
     accentColor: '#E50914',
   },
 ];
+
+const GAME_TITLES_BY_SLUG: Record<string, { gameTitle: string; shortGameTag: string }> =
+  Object.fromEntries(
+    ICONIC_BRAND_CARDS.map((b) => [b.slug, { gameTitle: b.gameTitle, shortGameTag: b.shortGameTag }])
+  );
+
+export function getBrandGameTitle(slug: string, brandName?: string): {
+  gameTitle: string;
+  shortGameTag: string;
+} {
+  return (
+    GAME_TITLES_BY_SLUG[slug] ?? {
+      gameTitle: `${(brandName || slug).toUpperCase()} BLITZ`,
+      shortGameTag: 'FOUNDER BLITZ',
+    }
+  );
+}

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '26px', fontWeight: 800 }}>
             <div style={{ width: '18px', height: '18px', borderRadius: '999px', backgroundColor: '#D7192F' }} />
-            <span>RUN MY BRAND × JAMMIE</span>
+            <span>BRAND ARCADE × JAMMIE</span>
           </div>
           <div
             style={{

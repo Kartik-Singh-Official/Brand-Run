@@ -75,12 +75,12 @@ export function ConsoleHeader({
           onGoHome?.();
         }}
         className="flex items-center gap-2 text-left min-h-[36px] touch-manipulation"
-        aria-label="Run My Brand Home"
+        aria-label="Brand Arcade Home"
       >
         <span className="w-3 h-3 rounded-full bg-[var(--jam)] border border-[var(--console-ink)] shrink-0" />
         <div className="leading-none">
           <div className="font-display font-extrabold text-sm tracking-tight flex items-center gap-1.5">
-            <span>RUN MY BRAND</span>
+            <span>BRAND ARCADE</span>
             <span className="text-[10px] font-mono-hud text-[var(--jam)]">× JAMMIE</span>
           </div>
           <div className="flex items-center gap-2 mt-0.5">

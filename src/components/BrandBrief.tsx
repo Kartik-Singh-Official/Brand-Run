@@ -11,6 +11,7 @@ import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
+import { getBrandGameTitle } from '@/data/iconicBrandCards';
 
 export function BrandBrief({
   brand,
@@ -123,9 +124,14 @@ export function BrandBrief({
             </motion.div>
           </div>
 
-          <h2 className="font-display font-extrabold text-2xl tracking-tight text-[#F6F3EC]">
-            {brand.name}
-          </h2>
+          <div className="space-y-0.5">
+            <div className="font-mono-hud text-[10px] font-extrabold tracking-[0.14em] text-[#FDE047] uppercase">
+              {getBrandGameTitle(brand.slug, brand.name).gameTitle}
+            </div>
+            <h2 className="font-display font-extrabold text-2xl tracking-tight text-[#F6F3EC]">
+              {brand.name}
+            </h2>
+          </div>
           <p className="text-[11px] font-mono-hud text-[#9CA3AF]">
             {brand.slug === 'nothing'
               ? 'Grab 4 Nothing ideologies before Samsung & Apple catch you'

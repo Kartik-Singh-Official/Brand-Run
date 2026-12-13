@@ -5,16 +5,16 @@ import { RunMyBrandApp } from '@/components/RunMyBrandApp';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'RUN MY BRAND × JAMMIE — Can Your Brand Outrun AI Slop?',
+  title: 'BRAND ARCADE × JAMMIE — Play 6 Iconic Brand Games',
   description:
-    'Pick a brand jar and survive 45 seconds of real brand challenges. Made with Jammie.',
+    'Pick a brand game—Glyph Chase, Statement Zero, Silk Board Rush, Biryani Run, Minimalist Index, Streamverse Escape. Made with Jammie.',
   openGraph: {
-    title: 'RUN MY BRAND × JAMMIE — Can Your Brand Outrun AI Slop?',
+    title: 'BRAND ARCADE × JAMMIE — Can Your Brand Outrun AI Slop?',
     images: [{ url: '/api/og?brand=cred&score=4', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'RUN MY BRAND × JAMMIE — Can Your Brand Outrun AI Slop?',
+    title: 'BRAND ARCADE × JAMMIE — Can Your Brand Outrun AI Slop?',
     images: ['/api/og?brand=cred&score=4'],
   },
 };

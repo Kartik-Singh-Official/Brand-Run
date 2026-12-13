@@ -14,8 +14,8 @@ export interface ChallengerItem {
 
 const SAMPLE_CHALLENGERS: ChallengerItem[] = [
   {
-    slug: 'sample-kopi-house',
-    brandName: 'Kopi House',
+    slug: 'sample-urban-roast',
+    brandName: 'Urban Roast',
     mascotBody: 'coffee-cup',
     accentColor: '#D97706',
     playCount: 24,

@@ -361,7 +361,7 @@ export async function exportCompletionStickerPng(
   ctx.fillStyle = sticker.textHex;
   ctx.globalAlpha = 0.65;
   ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('BRAND RUN × JAMMIE COMPLETION GIFT', cx, footY);
+  ctx.fillText('BRAND ARCADE × JAMMIE GIFT', cx, footY);
   ctx.globalAlpha = 1;
 
   return {

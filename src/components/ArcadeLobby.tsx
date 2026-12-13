@@ -600,7 +600,7 @@ export function ArcadeLobby({
         <div className="relative z-10 anim-title flex flex-col items-center text-center gap-0.5 mb-2.5">
           <div className="inline-flex items-center gap-2">
             <span className="font-jammie-display text-[36px] leading-[34px] font-black tracking-[-0.25px] text-white title-ink-shadow">
-              run my brand
+              brand arcade
             </span>
             <span className="font-mono-hud text-[12px] font-bold px-2 py-0.5 rounded-full bg-[#0D0F12] text-[#FFF4E2] border border-[#FFF4E2]/30">
               × jammie
@@ -724,7 +724,7 @@ export function ArcadeLobby({
               ● LIVE TRACK · {benchmark.ceoRate}% CEO
             </span>
             <span className="font-mono-hud text-[10px] text-[#FFF4E2]/90 tabular-nums">
-              {activeHero.name.toUpperCase()} · SPRINTING
+              {activeHero.name} · {activeHero.shortGameTag}
             </span>
           </div>
         </div>
@@ -849,9 +849,12 @@ export function ArcadeLobby({
                         />
 
                         <div
-                          className={`w-5/6 mx-auto py-1.5 px-1 rounded-b-[12px] border-2 border-t-0 border-[#0D0F12] dark:border-[#262A2F] text-center truncate shadow-sm ${visual.plinthClass}`}
+                          className={`w-11/12 mx-auto py-1 px-1 rounded-b-[12px] border-2 border-t-0 border-[#0D0F12] dark:border-[#262A2F] text-center shadow-sm ${visual.plinthClass}`}
                         >
-                          <span className="text-[13px] font-bold leading-none">{visual.label}</span>
+                          <div className="text-[12.5px] font-bold leading-tight truncate">{visual.label}</div>
+                          <div className="font-mono-hud text-[7.5px] font-extrabold tracking-wide opacity-80 leading-tight truncate uppercase">
+                            {brand.shortGameTag}
+                          </div>
                         </div>
                       </button>
                     );

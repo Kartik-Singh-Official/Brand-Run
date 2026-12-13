@@ -76,15 +76,15 @@ function resolveMetadataBase(): URL {
   try {
     return new URL(raw);
   } catch {
-    return new URL('https://runmybrand.vercel.app');
+    return new URL('https://brandrun.vercel.app');
   }
 }
 
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
-  title: 'RUN MY BRAND × JAMMIE — Can Your Brand Outrun AI Slop?',
+  title: 'BRAND ARCADE × JAMMIE — Play 6 Iconic Brand Games',
   description:
-    'Survive 4 real brand calls in 25 seconds, get your Executive Title Card & Playbook, and put your own brand on the track. Made with Jammie.',
+    'Play bespoke brand arcade games for Nothing, CRED, Rapido, Zomato, Minimalist & Netflix—or put your own brand on the track. Made with Jammie.',
 };
 
 export default function RootLayout({
