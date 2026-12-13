@@ -45,6 +45,12 @@ import { voiceManager } from '@/lib/voiceManager';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BreadJamCard } from './BreadJamCard';
+import { TradingProfileCard } from './TradingProfileCard';
+import { CompletionStickersVault } from './CompletionStickersVault';
+import {
+  buildSynchronizedProfileCardData,
+  getCompletionGiftStickers,
+} from '@/data/brandProfileCardsData';
 import { HardwareButton } from './ui/ConsolePrimitives';
 
 export function VerdictPlaybook({
@@ -67,6 +73,7 @@ export function VerdictPlaybook({
   onOpenStudio?: () => void;
 }) {
   const [cardFormat, setCardFormat] = useState<SocialCardFormat>('ig-story');
+  const [cardStyle, setCardStyle] = useState<'profile' | 'bread'>('profile');
   const [debriefOpen, setDebriefOpen] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [avatarRoll, setAvatarRoll] = useState(0);
@@ -93,6 +100,18 @@ export function VerdictPlaybook({
 
   const diagnosis = getFounderDiagnosis(brand, summary, challengeUrl);
   const duel = getDuelVerdict(referralChallenge, summary, brand.name);
+  const profileCardData = buildSynchronizedProfileCardData({
+    brand,
+    summary,
+    diagnosis,
+    duel,
+    playerName,
+    challengeUrl,
+  });
+  const completionStickers = getCompletionGiftStickers({
+    brand,
+    cardData: profileCardData,
+  });
 
   // Smooth RAF odometer count-up for score & Brain Match %
   useEffect(() => {
@@ -187,6 +206,7 @@ export function VerdictPlaybook({
         playerName: playerName.trim() || undefined,
         referralChallenge,
         challengeUrl,
+        cardStyle: activeFormat === 'bread-sticker' ? 'bread' : cardStyle,
       });
       setExportedImageUrl(exported.dataUrl);
 
@@ -236,7 +256,9 @@ export function VerdictPlaybook({
       toast.success(
         activeFormat === 'bread-sticker'
           ? `Transparent Bread Sticker saved! Drop onto any IG Story & tag ${brand.handle}`
-          : `Bread Verdict Card ready! Tag ${brand.handle} + @jammie.ai`,
+          : cardStyle === 'profile'
+            ? `${brand.name} 9:16 Profile Card ready! Tag ${brand.handle} + @jammie.ai`
+            : `Bread Verdict Card ready! Tag ${brand.handle} + @jammie.ai`,
         {
           description: 'Link & caption copied — drop into IG Stories, LinkedIn, or chat.',
         }
@@ -309,21 +331,60 @@ export function VerdictPlaybook({
         </motion.div>
       )}
 
-      {/* HERO: Collectible Stitch Bread & Jam Verdict (Immediate Above-the-Fold Centerpiece) */}
-      <BreadJamCard
-        brand={brand}
-        summary={summary}
-        diagnosis={diagnosis}
-        duel={duel}
-        playerName={playerName}
-        mode={cardFormat === 'bread-sticker' ? 'cutout' : 'foil'}
-      />
+      {/* Card Style Switcher: Synchronized 9:16 Trading Card vs Classic Bread Edition */}
+      <div className="flex items-center justify-between gap-1.5 rounded-xl bg-[var(--console-surface)] border-[2px] border-[var(--console-ink)] p-1 shadow-[0_2px_0_#111114]">
+        <button
+          type="button"
+          onClick={() => {
+            audioSynth.playTabSwitch();
+            setCardStyle('profile');
+            if (cardFormat === 'bread-sticker') setCardFormat('ig-story');
+            setExportedImageUrl(null);
+          }}
+          className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-extrabold tracking-wider uppercase transition-colors ${
+            cardStyle === 'profile' && cardFormat !== 'bread-sticker'
+              ? 'bg-[var(--console-ink)] text-white'
+              : 'text-[var(--console-muted)] hover:text-[var(--console-ink)]'
+          }`}
+        >
+          ✦ 9:16 PROFILE CARD
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            audioSynth.playTabSwitch();
+            setCardStyle('bread');
+            setExportedImageUrl(null);
+          }}
+          className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-extrabold tracking-wider uppercase transition-colors ${
+            cardStyle === 'bread' || cardFormat === 'bread-sticker'
+              ? 'bg-[var(--jam)] text-white'
+              : 'text-[var(--console-muted)] hover:text-[var(--console-ink)]'
+          }`}
+        >
+          🍞 BREAD EDITION
+        </button>
+      </div>
 
-      {/* 4-Mode Shareable Bread Asset Selector (Story Card / Transparent Sticker / Feed / LinkedIn) */}
+      {/* HERO: Brand-Synchronized Stitch Profile Card OR Collectible Bread & Jam Card */}
+      {cardStyle === 'profile' && cardFormat !== 'bread-sticker' ? (
+        <TradingProfileCard data={profileCardData} />
+      ) : (
+        <BreadJamCard
+          brand={brand}
+          summary={summary}
+          diagnosis={diagnosis}
+          duel={duel}
+          playerName={playerName}
+          mode={cardFormat === 'bread-sticker' ? 'cutout' : 'foil'}
+        />
+      )}
+
+      {/* 4-Mode Shareable Asset Selector (Story Card / Transparent Sticker / Feed / LinkedIn) */}
       <div className="grid grid-cols-4 gap-1.5">
         {(
           [
-            { id: 'ig-story', label: '9:16 BREAD' },
+            { id: 'ig-story', label: cardStyle === 'profile' ? '9:16 STORY' : '9:16 BREAD' },
             { id: 'bread-sticker', label: '🍞 STICKER' },
             { id: 'ig-feed', label: '4:5 FEED' },
             { id: 'linkedin', label: 'LINKEDIN' },
@@ -593,6 +654,13 @@ export function VerdictPlaybook({
           <ArrowRight className="w-4 h-4 text-[var(--amber)] shrink-0 group-hover:translate-x-0.5 transition-transform" />
         </motion.button>
       )}
+
+      {/* Downloadable Quiz Completion Gift Stickers Vault */}
+      <CompletionStickersVault
+        brandName={brand.name}
+        stickers={completionStickers}
+        onStickerDownload={() => onSaveCardEvent()}
+      />
 
       {/* Tangible Value Takeaway: Copy-Paste AI & Agency Brand Guardrail Playbook */}
       <section className="rounded-[18px] bg-[#111114] text-[#F6F3EC] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_5px_0_#111114] space-y-2.5">

@@ -33,6 +33,13 @@ import {
 import { audioSynth } from '@/lib/audioSynth';
 import { WaitlistBridge } from '../WaitlistBridge';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
+import {
+  buildMinimalistProfileCardData,
+  getCompletionGiftStickers,
+} from '@/data/brandProfileCardsData';
+import { exportTradingProfileCardPng } from '@/lib/tradingCardExporter';
+import { TradingProfileCard } from '../TradingProfileCard';
+import { CompletionStickersVault } from '../CompletionStickersVault';
 
 type ExperiencePhase = 'opening' | 'questions' | 'synthesizing' | 'reveal';
 
@@ -135,6 +142,7 @@ export function MinimalistIndexExperience({
   const [revealStep, setRevealStep] = useState(0); // 0..5 progressive reveal phases
   const [playerName, setPlayerName] = useState('');
   const [shareFormat, setShareFormat] = useState<MinimalistShareFormat>('ig-story');
+  const [revealCardStyle, setRevealCardStyle] = useState<'profile' | 'certificate'>('profile');
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -278,6 +286,23 @@ export function MinimalistIndexExperience({
     return `${base}/?brand=minimalist&ref=index`;
   }, []);
 
+  const minimalistProfileCard = useMemo(
+    () => (result ? buildMinimalistProfileCardData(brand, result, playerName) : null),
+    [brand, result, playerName]
+  );
+
+  const minimalistStickers = useMemo(
+    () =>
+      result && minimalistProfileCard
+        ? getCompletionGiftStickers({
+            brand,
+            cardData: minimalistProfileCard,
+            minimalistResult: result,
+          })
+        : [],
+    [brand, result, minimalistProfileCard]
+  );
+
   const handleExportCard = async (targetFormat: MinimalistShareFormat) => {
     if (!result || exporting) return;
     setShareFormat(targetFormat);
@@ -285,11 +310,18 @@ export function MinimalistIndexExperience({
     audioSynth.playShareExportStart();
 
     try {
-      const exported = await exportMinimalistIndexPng({
-        format: targetFormat,
-        result,
-        playerName: playerName.trim() || undefined,
-      });
+      const exported =
+        revealCardStyle === 'profile' && minimalistProfileCard
+          ? await exportTradingProfileCardPng({
+              format: targetFormat === 'ig-story' ? 'ig-story' : 'linkedin',
+              cardData: minimalistProfileCard,
+              challengeUrl,
+            })
+          : await exportMinimalistIndexPng({
+              format: targetFormat,
+              result,
+              playerName: playerName.trim() || undefined,
+            });
       setExportedUrl(exported.dataUrl);
 
       const shareText = `My Minimalist Index archetype: ${result.dominant.word} (${result.dominant.title}) — "${result.personalization.oneLineStatement}" Discover the science of you: ${challengeUrl}`;
@@ -686,8 +718,44 @@ export function MinimalistIndexExperience({
             </button>
           </div>
 
-          {/* Archival Editorial Certificate Card */}
-          <motion.section
+          {/* Card Style Switcher: Clinical 9:16 Profile Card vs Archival Lab Certificate */}
+          <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white border border-[#D4D4D8] p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => {
+                audioSynth.playTabSwitch();
+                setRevealCardStyle('profile');
+                setExportedUrl(null);
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-bold tracking-wider uppercase transition-colors ${
+                revealCardStyle === 'profile'
+                  ? 'bg-[#0F766E] text-white'
+                  : 'text-[#52525B] hover:text-[#141416]'
+              }`}
+            >
+              ✦ 9:16 PROFILE CARD
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioSynth.playTabSwitch();
+                setRevealCardStyle('certificate');
+                setExportedUrl(null);
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-bold tracking-wider uppercase transition-colors ${
+                revealCardStyle === 'certificate'
+                  ? 'bg-[#141416] text-white'
+                  : 'text-[#52525B] hover:text-[#141416]'
+              }`}
+            >
+              🔬 LAB CERTIFICATE
+            </button>
+          </div>
+
+          {revealCardStyle === 'profile' && minimalistProfileCard ? (
+            <TradingProfileCard data={minimalistProfileCard} />
+          ) : (
+            <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.36 }}
@@ -805,12 +873,13 @@ export function MinimalistIndexExperience({
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-[#E4E4E7] font-mono-hud text-[9.5px] tracking-[0.16em] text-[#71717A] uppercase">
+                <div className="pt-2 border-t border-[#E4E4D8] font-mono-hud text-[9.5px] tracking-[0.16em] text-[#71717A] uppercase">
                   DISCOVER THE SCIENCE OF YOU · MADE WITH JAMMIE
                 </div>
               </motion.div>
             )}
           </motion.section>
+          )}
 
           {/* Name Input + Shareable Certificate Controls */}
           <div className="space-y-2">
@@ -871,6 +940,20 @@ export function MinimalistIndexExperience({
                 className="w-52 mx-auto rounded-lg border border-[#D4D4D8] shadow-sm"
               />
             </div>
+          )}
+
+          {minimalistStickers.length > 0 && (
+            <CompletionStickersVault
+              brandName={brand.name}
+              stickers={minimalistStickers}
+              onStickerDownload={(stickerId) =>
+                onTrackEvent({
+                  eventType: 'personality_sticker_saved',
+                  brandSlug: 'minimalist',
+                  missedGate: stickerId,
+                })
+              }
+            />
           )}
 
           {/* Preserved Jammie Waitlist Invitation */}

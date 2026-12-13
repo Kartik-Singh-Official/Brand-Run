@@ -430,13 +430,34 @@ export async function exportWallShareCardPng(params: {
   playerName?: string;
   referralChallenge?: { by: string; score: number } | null;
   challengeUrl?: string;
+  cardStyle?: 'profile' | 'bread';
 }): Promise<ExportCardResult> {
-  const { format, brand, summary, playerName, referralChallenge, challengeUrl } = params;
+  const { format, brand, summary, playerName, referralChallenge, challengeUrl, cardStyle = 'profile' } = params;
   const diagnosis = getFounderDiagnosis(brand, summary, challengeUrl);
   const duel = getDuelVerdict(referralChallenge, summary, brand.name);
-  const skin = getBreadJamSkin(brand);
 
   const isSticker = format === 'bread-sticker';
+  if (!isSticker && cardStyle === 'profile') {
+    const [{ buildSynchronizedProfileCardData }, { exportTradingProfileCardPng }] = await Promise.all([
+      import('@/data/brandProfileCardsData'),
+      import('./tradingCardExporter'),
+    ]);
+    const cardData = buildSynchronizedProfileCardData({
+      brand,
+      summary,
+      diagnosis,
+      duel,
+      playerName,
+      challengeUrl,
+    });
+    return exportTradingProfileCardPng({
+      format,
+      cardData,
+      challengeUrl,
+    });
+  }
+
+  const skin = getBreadJamSkin(brand);
   const isStory = format === 'ig-story';
   const width = 1080;
   const height = isSticker ? 980 : isStory ? 1920 : 1350;
