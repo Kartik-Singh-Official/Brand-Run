@@ -125,7 +125,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
         )}
 
         {/* TOP HEADER BAR: Edition # + Game Mode Tag */}
-        <div className="relative z-10 flex items-center justify-between gap-1.5 mb-2 px-0.5">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5 mb-2 px-0.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className="px-2 py-0.5 rounded-full text-[8.5px] font-mono-hud font-extrabold tracking-[0.1em] border-[1.5px] whitespace-nowrap shrink-0"
@@ -249,8 +249,10 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
           }}
         >
           <div
-            className={`font-display font-extrabold leading-tight tracking-tight uppercase text-[14px] sm:text-[15px] ${
-              theme.dotMatrixHeadline ? 'font-mono-hud tracking-[0.14em] text-[12.5px]' : ''
+            className={`font-display font-extrabold leading-tight tracking-tight uppercase break-words ${
+              theme.dotMatrixHeadline
+                ? 'font-mono-hud tracking-[0.1em] text-[12px] sm:text-[12.5px]'
+                : 'text-[13px] sm:text-[14px]'
             }`}
           >
             {data.roleHeadline}
@@ -272,8 +274,8 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
               >
                 <div
                   className={`font-jammie-display font-black leading-none tracking-tight ${
-                    metric.value.length >= 6
-                      ? 'text-[13px] sm:text-[14px]'
+                    metric.value.length >= 5
+                      ? 'text-[12.5px] sm:text-[13.5px]'
                       : 'text-[16px] sm:text-[17px]'
                   }`}
                 >

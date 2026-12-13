@@ -619,7 +619,11 @@ export function ArcadeLobby({
 
                   {/* Dark Capsule Name Pill */}
                   <div className="w-full h-[25px] mt-1 rounded-full bg-[#14110F] text-[#FFF3DC] border-[1.5px] border-[#14110F] dark:border-[#FFF3DC]/25 hard-shadow-dark flex items-center justify-center px-1">
-                    <span className="text-[9.5px] font-extrabold tracking-tight leading-none whitespace-nowrap">
+                    <span
+                      className={`font-extrabold tracking-tight leading-none whitespace-nowrap ${
+                        brand.name.length >= 9 ? 'text-[8.5px]' : 'text-[9.5px]'
+                      }`}
+                    >
                       {brand.name}
                     </span>
                   </div>

@@ -241,10 +241,29 @@ function drawStickerEmblem(
   ctx.restore();
 }
 
+function fitCanvasFontSize(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  makeFont: (px: number) => string,
+  startPx: number,
+  minPx: number,
+  maxWidth: number
+): number {
+  let size = startPx;
+  while (size > minPx) {
+    ctx.font = makeFont(size);
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 2;
+  }
+  ctx.font = makeFont(size);
+  return size;
+}
+
 export async function exportCompletionStickerPng(
   sticker: CompletionStickerSpec
 ): Promise<{ dataUrl: string; filename: string }> {
   const isRound = sticker.shape === 'circle-seal' || sticker.shape === 'shield-crest';
+  const isShield = sticker.shape === 'shield-crest';
   const width = 920;
   const height = isRound ? 920 : 620;
 
@@ -310,24 +329,34 @@ export async function exportCompletionStickerPng(
   ctx.strokeStyle = '#111114';
   ctx.stroke();
 
-  // Subtle glossy top sheen
+  // Clip all interior elements strictly inside the inner sticker border
   ctx.save();
   traceInner();
   ctx.clip();
+
+  // Subtle glossy top sheen
   const sheenGrad = ctx.createLinearGradient(0, 80, 0, height * 0.55);
   sheenGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
   sheenGrad.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = sheenGrad;
   ctx.fillRect(0, 0, width, height * 0.55);
-  ctx.restore();
 
   // 3. Edition & Highlight Top Pill
-  const topY = isRound ? 210 : 158;
+  const topY = isShield ? 196 : isRound ? 210 : 158;
   ctx.font = '800 22px "JetBrains Mono", ui-monospace, monospace';
   const tagText = `${sticker.editionStamp} · ${sticker.topTag}`;
-  const tagW = Math.min(540, ctx.measureText(tagText).width + 52);
+  const tagMaxW = isShield ? 470 : isRound ? 490 : 560;
+  const tagFontSize = fitCanvasFontSize(
+    ctx,
+    tagText,
+    (px) => `800 ${px}px "JetBrains Mono", ui-monospace, monospace`,
+    22,
+    14,
+    tagMaxW - 44
+  );
+  const tagW = Math.min(tagMaxW, ctx.measureText(tagText).width + 48);
   ctx.fillStyle = sticker.accentHex;
-  drawRoundedRectPath(ctx, cx - tagW / 2, topY - 24, tagW, 48, 24);
+  drawRoundedRectPath(ctx, cx - tagW / 2, topY - 22, tagW, 44, 22);
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = '#111114';
@@ -336,33 +365,49 @@ export async function exportCompletionStickerPng(
   ctx.fillStyle = sticker.badgeTextHex;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.font = `800 ${tagFontSize}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.fillText(tagText, cx, topY);
 
   // 4. Center Emblem Illustration
-  const iconY = isRound ? cy - 68 : cy - 52;
+  const iconY = isShield ? cy - 86 : isRound ? cy - 70 : cy - 54;
   drawStickerEmblem(ctx, sticker.icon, cx, iconY, sticker.accentHex, sticker.textHex);
 
-  // 5. Bold Headline & Subtitle
-  const titleY = isRound ? cy + 78 : cy + 70;
+  // 5. Bold Headline & Subtitle (dynamically scaled so text never clips or squishes)
+  const titleY = isShield ? cy + 44 : isRound ? cy + 72 : cy + 66;
+  const textMaxW = isShield ? 440 : isRound ? 510 : 650;
   ctx.fillStyle = sticker.textHex;
-  ctx.font = '900 64px "Syne", "Space Grotesk", ui-sans-serif, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(sticker.title, cx, titleY, isRound ? 560 : 680);
+  fitCanvasFontSize(
+    ctx,
+    sticker.title,
+    (px) => `900 ${px}px "Sofia Sans Extra Condensed", "Syne", ui-sans-serif, system-ui, sans-serif`,
+    64,
+    34,
+    textMaxW
+  );
+  ctx.fillText(sticker.title, cx, titleY, textMaxW);
 
-  const subY = titleY + 62;
-  ctx.font = '700 26px "JetBrains Mono", ui-monospace, monospace';
+  const subY = titleY + 56;
+  fitCanvasFontSize(
+    ctx,
+    sticker.subtitle,
+    (px) => `700 ${px}px "JetBrains Mono", ui-monospace, monospace`,
+    25,
+    15,
+    textMaxW
+  );
   ctx.globalAlpha = 0.88;
-  ctx.fillText(sticker.subtitle, cx, subY, isRound ? 540 : 660);
+  ctx.fillText(sticker.subtitle, cx, subY, textMaxW);
   ctx.globalAlpha = 1;
 
-  // 6. Bottom Verified Footer Stamp
-  const footY = isRound ? height - 188 : height - 134;
+  // 6. Bottom Verified Footer Stamp (kept comfortably above tapered shield/circle rim)
+  const footY = isShield ? cy + 168 : isRound ? height - 196 : height - 134;
   ctx.fillStyle = sticker.textHex;
   ctx.globalAlpha = 0.65;
-  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('BRAND ARCADE × JAMMIE GIFT', cx, footY);
-  ctx.globalAlpha = 1;
+  ctx.font = '700 17px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText('BRAND ARCADE × JAMMIE', cx, footY);
+  ctx.restore();
 
   return {
     dataUrl: canvas.toDataURL('image/png'),
