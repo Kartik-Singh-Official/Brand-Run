@@ -28,6 +28,7 @@ import {
   type MazeChaseState,
 } from '@/lib/games/mazeChaseEngine';
 import { audioSynth } from '@/lib/audioSynth';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { MazeRenderer2D } from './MazeRenderer2D';
@@ -723,6 +724,15 @@ export function MazeChaseGame({
                 <Home className="w-3.5 h-3.5" />
                 <span>QUIT TO HOME</span>
               </button>
+              <a
+                href={getJammieWaitlistUrl(0, brand.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => audioSynth.playWaitlistClick()}
+                className="w-full py-2.5 rounded-xl bg-[#0D7A56] text-white border border-[#10B981]/50 font-mono-hud text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <span>JOIN JAMMIE WAITLIST ↗</span>
+              </a>
             </div>
           </div>
         </div>

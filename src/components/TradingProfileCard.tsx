@@ -98,7 +98,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
       className="relative w-full max-w-[368px] mx-auto select-none"
     >
       <div
-        className="relative rounded-[26px] border-[3px] p-3 overflow-hidden shadow-[0_10px_0_#111114] transition-transform duration-200 ease-out"
+        className="relative rounded-[24px] border-[3px] p-2.5 overflow-hidden shadow-[0_8px_0_#111114] transition-transform duration-200 ease-out"
         style={{
           ...shellStyle,
           borderColor: theme.shellBorderHex,
@@ -125,10 +125,10 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
         )}
 
         {/* TOP HEADER BAR: Edition # + Game Mode Tag */}
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-2.5 px-1">
+        <div className="relative z-10 flex items-center justify-between gap-1.5 mb-2 px-0.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className="px-2 py-0.5 rounded-full text-[9px] font-mono-hud font-extrabold tracking-[0.14em] border-[1.5px]"
+              className="px-2 py-0.5 rounded-full text-[8.5px] font-mono-hud font-extrabold tracking-[0.1em] border-[1.5px] whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: theme.roleBannerBgHex,
                 color: theme.roleBannerTextHex,
@@ -138,7 +138,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
               {data.editionBadge}
             </span>
             <span
-              className="font-mono-hud text-[9.5px] font-extrabold tracking-[0.08em] truncate uppercase"
+              className="font-mono-hud text-[9px] font-extrabold tracking-[0.06em] whitespace-nowrap truncate uppercase"
               style={{ color: headerTextColor }}
             >
               {data.gameTitleBadge}
@@ -146,21 +146,21 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
           </div>
 
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-mono-hud font-bold uppercase shrink-0 border"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-mono-hud font-bold uppercase whitespace-nowrap shrink-0 border"
             style={{
               backgroundColor: isPerfect ? theme.statHighlightBgHex : 'rgba(17,17,20,0.72)',
               color: isPerfect ? theme.statHighlightTextHex : '#FFFFFF',
               borderColor: theme.isLightShell ? '#111114' : 'rgba(255,255,255,0.22)',
             }}
           >
-            <Sparkles className="w-2.5 h-2.5" />
+            <Sparkles className="w-2.5 h-2.5 shrink-0" />
             {data.rarityTag}
           </span>
         </div>
 
         {/* HERO VIEWPORT: Mascot Breaking Finish Ribbon */}
         <div
-          className="relative z-10 rounded-[18px] border-[2.5px] overflow-hidden px-3 pt-3 pb-2.5 mb-2.5"
+          className="relative z-10 rounded-[16px] border-[2.5px] overflow-hidden px-3 pt-2.5 pb-2 mb-2"
           style={{
             backgroundColor: theme.viewportBgHex,
             borderColor: theme.viewportBorderHex,
@@ -186,11 +186,11 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
           </div>
 
           {/* Centerpiece Mascot + Action Finish Ribbon */}
-          <div className="relative z-10 h-[126px] flex items-center justify-center">
+          <div className="relative z-10 h-[108px] flex items-center justify-center">
             {/* Diagonal / wavy action ribbon behind/across mascot */}
             <svg
               viewBox="0 0 320 74"
-              className="absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-[64px] pointer-events-none"
+              className="absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-[58px] pointer-events-none"
               aria-hidden="true"
             >
               <path
@@ -210,7 +210,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
             <motion.div
               animate={{ y: [0, -4, 0], rotate: [-1.5, 1.5, -1.5] }}
               transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="relative z-10 w-[106px] h-[106px] drop-shadow-[0_6px_0_rgba(17,17,20,0.28)]"
+              className="relative z-10 w-[96px] h-[96px] drop-shadow-[0_6px_0_rgba(17,17,20,0.28)]"
             >
               <BrandSprite
                 slug={data.mascotSlug}
@@ -258,22 +258,22 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
         </div>
 
         {/* 3-CELL SYNCHRONIZED TELEMETRY STRIP */}
-        <div className="relative z-10 grid grid-cols-3 gap-1.5 mb-2.5">
+        <div className="relative z-10 grid grid-cols-3 gap-1.5 mb-2">
           {data.metrics.map((metric, idx) => {
             const isCenterHighlight = idx === 1;
             return (
               <div
                 key={metric.label}
-                className="rounded-xl border-[2px] border-[#111114] px-2 py-2 text-center shadow-[0_2px_0_#111114]"
+                className="rounded-xl border-[2px] border-[#111114] px-2 py-1.5 text-center shadow-[0_2px_0_#111114]"
                 style={{
                   backgroundColor: isCenterHighlight ? theme.statHighlightBgHex : theme.statBoxBgHex,
                   color: isCenterHighlight ? theme.statHighlightTextHex : theme.statBoxTextHex,
                 }}
               >
-                <div className="font-display font-extrabold text-[17px] leading-none tracking-tight">
+                <div className="font-display font-extrabold text-[16px] leading-none tracking-tight">
                   {metric.value}
                 </div>
-                <div className="font-mono-hud text-[7.8px] font-bold uppercase tracking-wider opacity-80 mt-1 truncate">
+                <div className="font-mono-hud text-[7.5px] font-bold uppercase tracking-wider opacity-80 mt-0.5 truncate">
                   {metric.label}
                 </div>
               </div>
@@ -283,7 +283,7 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
 
         {/* GAME-SYNCHRONIZED QUOTE CARD */}
         <div
-          className="relative z-10 rounded-xl border-[2px] px-3 py-2.5 mb-2.5"
+          className="relative z-10 rounded-xl border-[2px] px-3 py-2 mb-2"
           style={{
             backgroundColor: theme.quoteBgHex,
             borderColor: '#111114',
@@ -292,11 +292,11 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
             borderLeftColor: theme.quoteBorderHex,
           }}
         >
-          <p className="text-[11.5px] font-medium leading-snug">
+          <p className="text-[11px] font-medium leading-snug">
             &ldquo;{data.quoteText}&rdquo;
           </p>
           <div
-            className="font-mono-hud text-[8.5px] font-bold uppercase tracking-wider mt-1.5"
+            className="font-mono-hud text-[8px] font-bold uppercase tracking-wider mt-1"
             style={{ color: theme.quoteAccentHex }}
           >
             {data.quoteSubline}
@@ -304,13 +304,13 @@ export function TradingProfileCard({ data }: { data: SynchronizedProfileCardData
         </div>
 
         {/* 4 GAME-SYNCHRONIZED STATUS PILLS */}
-        <div className="relative z-10 grid grid-cols-4 gap-1 mb-2.5">
+        <div className="relative z-10 grid grid-cols-4 gap-1 mb-2">
           {data.pills.map((pill) => {
             const pass = pill.passed !== false;
             return (
               <div
                 key={pill.label}
-                className="rounded-full border-[1.5px] px-1.5 py-1 flex items-center justify-center gap-1 font-mono-hud text-[7.8px] font-bold uppercase tracking-tight truncate"
+                className="rounded-full border-[1.5px] px-1 py-1 flex items-center justify-center gap-0.5 font-mono-hud text-[7.5px] font-bold uppercase tracking-tight whitespace-nowrap overflow-hidden"
                 style={{
                   backgroundColor: pass ? theme.viewportBgHex : '#FEE2E2',
                   color: pass ? '#111114' : '#991B1B',

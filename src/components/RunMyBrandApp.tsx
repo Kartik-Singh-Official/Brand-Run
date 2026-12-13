@@ -10,6 +10,7 @@ import type { WallRunSummary } from '@/engine/brandWallsTypes';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import { audioSynth } from '@/lib/audioSynth';
 import { recordPersonalBest } from '@/lib/localBestStorage';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import { ConsoleHeader, ConsoleShell } from './ui/ConsolePrimitives';
 import { ArcadeLobby } from './ArcadeLobby';
 
@@ -481,6 +482,17 @@ export function RunMyBrandApp({
           onGoHome={handleBackToLobby}
           rightBadge={activeBrand ? activeBrand.romCode : undefined}
           isAudioLive={false}
+          waitlistHref={getJammieWaitlistUrl(
+            wallSummary?.legacyScore4 ?? 0,
+            activeBrand?.slug ?? 'console'
+          )}
+          onWaitlistClick={() =>
+            trackEvent({
+              eventType: 'waitlist_clicked',
+              brandSlug: activeBrand?.slug || 'header',
+              score: wallSummary?.legacyScore4,
+            })
+          }
         />
       )}
 
@@ -501,12 +513,24 @@ export function RunMyBrandApp({
             muted={muted}
             onToggleMute={handleToggleMute}
             onOpenStats={() => setJudgeOpen(true)}
+            onWaitlistClick={() =>
+              trackEvent({
+                eventType: 'waitlist_clicked',
+                brandSlug: 'lobby',
+              })
+            }
           />
         )}
 
         {phase === 'studio' && (
           <CustomBrandStudio
             onBack={handleBackToLobby}
+            onWaitlistClick={() =>
+              trackEvent({
+                eventType: 'waitlist_clicked',
+                brandSlug: 'custom_studio',
+              })
+            }
             onCreated={(createdBrand) => {
               trackEvent({
                 eventType: 'custom_brand_created',
@@ -533,6 +557,12 @@ export function RunMyBrandApp({
             referralChallenge={challengeBanner}
             onStartRun={() => void handleStartRun()}
             onBack={handleBackToLobby}
+            onWaitlistClick={() =>
+              trackEvent({
+                eventType: 'waitlist_clicked',
+                brandSlug: activeBrand.slug,
+              })
+            }
           />
         )}
 
@@ -548,22 +578,6 @@ export function RunMyBrandApp({
               onToggleMusic={handleToggleMusic}
               onQuitToHome={handleBackToLobby}
               onComplete={handleCompleteRun}
-              onIdeologyTelemetry={(ideologyId, count) =>
-                trackEvent({
-                  eventType: 'ideology_collected',
-                  brandSlug: 'nothing',
-                  score: count,
-                  missedGate: ideologyId,
-                })
-              }
-              onCaughtTelemetry={(rivalId, count) =>
-                trackEvent({
-                  eventType: 'rival_caught',
-                  brandSlug: 'nothing',
-                  score: count,
-                  missedGate: rivalId,
-                })
-              }
             />
           ) : activeBrand.slug === 'netflix' ? (
             <NetflixGame
@@ -575,22 +589,6 @@ export function RunMyBrandApp({
               onToggleMusic={handleToggleMusic}
               onQuitToHome={handleBackToLobby}
               onComplete={handleCompleteRun}
-              onIdeologyTelemetry={(ideologyId, count) =>
-                trackEvent({
-                  eventType: 'ideology_collected',
-                  brandSlug: 'netflix',
-                  score: count,
-                  missedGate: ideologyId,
-                })
-              }
-              onCaughtTelemetry={(rivalId, count) =>
-                trackEvent({
-                  eventType: 'rival_caught',
-                  brandSlug: 'netflix',
-                  score: count,
-                  missedGate: rivalId,
-                })
-              }
             />
           ) : activeBrand.slug === 'cred' ? (
             <CredStatementZero

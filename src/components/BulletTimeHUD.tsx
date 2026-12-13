@@ -20,6 +20,7 @@ import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { resolveBrandWorldTheme } from '@/engine/jammieWorldScene';
 import { RunnerCanvas } from './RunnerCanvas';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 
 const BULLET_TIME_SEC = 10.0;
 const CRUISE_TIME_SEC = 0.95;
@@ -742,6 +743,15 @@ export function BulletTimeHUD({
                   QUIT TO HOME ⌂
                 </button>
               )}
+              <a
+                href={getJammieWaitlistUrl(0, brand.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => audioSynth.playWaitlistClick()}
+                className="w-full rounded-xl py-2 font-mono-hud text-[11px] font-extrabold uppercase bg-[#0D7A56] text-white border-[2px] border-[#111114] shadow-[0_3px_0_#111114] text-center block"
+              >
+                JOIN JAMMIE WAITLIST ↗
+              </a>
             </div>
           </div>
         </div>

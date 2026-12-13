@@ -1,10 +1,26 @@
-import type { BrandDefinition } from '@/data/iconicBrands';
+import type { BrandDefinition, GateDimension } from '@/data/iconicBrands';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
 import type { DuelVerdict, FounderDiagnosis } from '@/lib/founderDiagnosis';
 import type { MinimalistIndexResult } from '@/lib/games/minimalistScoring';
 import { getFounderDiagnosis } from '@/lib/founderDiagnosis';
-import { deriveGatePillStates } from '@/lib/breadJamTheme';
 import type { SpriteEmotion } from '@/lib/caricatureSvg';
+
+function deriveGatePillStates(summary: WallRunSummary): Array<{
+  dimension: GateDimension;
+  shortLabel: string;
+  passed: boolean | null;
+}> {
+  const dims: Array<{ dimension: GateDimension; shortLabel: string }> = [
+    { dimension: 'buyer', shortLabel: 'Buyer' },
+    { dimension: 'brief', shortLabel: 'Brief' },
+    { dimension: 'ai_slop', shortLabel: 'Slop' },
+    { dimension: 'rival', shortLabel: 'Rival' },
+  ];
+  return dims.map(({ dimension, shortLabel }) => {
+    const rec = summary.wallHistory.find((w) => w.scenario.dimension === dimension);
+    return { dimension, shortLabel, passed: rec ? rec.isCorrect : summary.legacyScore4 >= 4 ? true : null };
+  });
+}
 
 export type TradingCardPattern =
   | 'stripes'
@@ -114,7 +130,7 @@ export interface CompletionStickerSpec {
 const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   zomato: {
     editionLabel: 'EDITION #01',
-    gameTag: "DON'T SPILL THE BIRYANI",
+    gameTag: 'NIGHT SHIFT',
     pattern: 'stripes',
     shellBgFrom: '#E23744',
     shellBgTo: '#C51F2D',
@@ -188,7 +204,7 @@ const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   },
   minimalist: {
     editionLabel: 'EDITION #04',
-    gameTag: 'THE MINIMALIST INDEX',
+    gameTag: 'THE INDEX',
     pattern: 'molecular-mist',
     shellBgFrom: '#E0F2EE',
     shellBgTo: '#BFE4DC',
@@ -213,7 +229,7 @@ const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   },
   netflix: {
     editionLabel: 'EDITION #05',
-    gameTag: 'STREAMVERSE ESCAPE',
+    gameTag: 'STREAMVERSE',
     pattern: 'cinema-strips',
     shellBgFrom: '#1C1014',
     shellBgTo: '#09090B',
@@ -237,7 +253,7 @@ const BRAND_THEMES: Record<string, BrandProfileCardTheme> = {
   },
   rapido: {
     editionLabel: 'EDITION #06',
-    gameTag: '4-GATE BRAND WALLS',
+    gameTag: 'BRAND WALLS',
     pattern: 'checker-street',
     shellBgFrom: '#F9C935',
     shellBgTo: '#E5AE15',
@@ -318,7 +334,6 @@ export function buildSynchronizedProfileCardData(params: {
   const theme = getBrandProfileCardTheme(brand);
   const s4 = summary.legacyScore4;
   const cleanHandle = brand.handle.startsWith('@') ? brand.handle : `@${brand.handle}`;
-  const bannerName = (playerName?.trim() || diagnosis.percentileBadge).toUpperCase();
   const emotion: SpriteEmotion = s4 >= 3 ? 'hyped' : s4 === 2 ? 'sprint' : 'panicked';
 
   // BRAND 01: ZOMATO — Don't Spill the Biryani (Monsoon Night Delivery)
@@ -347,8 +362,8 @@ export function buildSynchronizedProfileCardData(params: {
       editionBadge: theme.editionLabel,
       gameTitleBadge: theme.gameTag,
       roleHeadline,
-      roleSubline: duel ? `DUEL ${duel.shortBadge}` : summary.rarePersonalityWord || diagnosis.percentileBadge,
-      playerBannerName: bannerName,
+      roleSubline: duel ? `DUEL ${duel.shortBadge}` : 'ORDER #402 · MONSOON',
+      playerBannerName: (playerName?.trim() || summary.rarePersonalityWord || diagnosis.percentileBadge).toUpperCase(),
       metrics: [
         { label: 'BIRYANI INTACT', value: `${foodPct}%` },
         { label: 'CLOSE DODGES', value: `${dodges}×` },
@@ -362,7 +377,7 @@ export function buildSynchronizedProfileCardData(params: {
       pills: [
         { label: 'NO SPILL', passed: won && foodPct >= 88 },
         { label: 'CROSSWIND', passed: won },
-        { label: `${dodges}× DODGE`, passed: dodges >= 2 },
+        { label: `${dodges}× DODGE`, passed: dodges >= 1 },
         { label: 'HOT GATE', passed: won },
       ],
       footerTagline: 'POWERED BY JAMMIE.AI · WE PULL FOUNDERS, FOUNDERS OWN THE NIGHT SHIFT.',
@@ -396,8 +411,8 @@ export function buildSynchronizedProfileCardData(params: {
       editionBadge: theme.editionLabel,
       gameTitleBadge: theme.gameTag,
       roleHeadline,
-      roleSubline: duel ? `DUEL ${duel.shortBadge}` : summary.rarePersonalityWord || 'HIGH CREDIT AURA',
-      playerBannerName: bannerName,
+      roleSubline: duel ? `DUEL ${duel.shortBadge}` : 'BILL CONTROL · ₹18.5K',
+      playerBannerName: (playerName?.trim() || summary.rarePersonalityWord || 'CREDIT ELITE').toUpperCase(),
       metrics: [
         { label: 'STATEMENT DUE', value: statementZero ? '₹0' : 'OPEN' },
         { label: 'BILL SCORE', value: `${s4}/4` },
@@ -474,8 +489,8 @@ export function buildSynchronizedProfileCardData(params: {
       editionBadge: theme.editionLabel,
       gameTitleBadge: theme.gameTag,
       roleHeadline,
-      roleSubline: duel ? `DUEL ${duel.shortBadge}` : summary.rarePersonalityWord || diagnosis.percentileBadge,
-      playerBannerName: bannerName,
+      roleSubline: duel ? `DUEL ${duel.shortBadge}` : isNothing ? '2D MAZE RUN' : 'STREAMVERSE MAZE',
+      playerBannerName: (playerName?.trim() || summary.rarePersonalityWord || diagnosis.percentileBadge).toUpperCase(),
       metrics: [
         { label: isNothing ? 'IDEOLOGIES' : 'SIGNALS', value: `${collectedCount}/4` },
         { label: isNothing ? 'MAZE CLOCK' : 'RUNTIME', value: escapeVal },
@@ -521,10 +536,10 @@ export function buildSynchronizedProfileCardData(params: {
     accentColor: brand.accentColor,
     spriteEmotion: emotion,
     editionBadge: theme.editionLabel,
-    gameTitleBadge: brand.slug === 'rapido' ? '4-GATE BRAND WALLS' : theme.gameTag,
+    gameTitleBadge: brand.slug === 'rapido' ? 'BRAND WALLS' : theme.gameTag,
     roleHeadline,
-    roleSubline: duel ? `DUEL ${duel.shortBadge}` : diagnosis.percentileBadge,
-    playerBannerName: bannerName,
+    roleSubline: duel ? `DUEL ${duel.shortBadge}` : '25s STRATEGY RUN',
+    playerBannerName: (playerName?.trim() || diagnosis.percentileBadge).toUpperCase(),
     metrics: [
       { label: 'FOUNDER DNA', value: `${diagnosis.brainMatchPct}%` },
       { label: 'WALL STREAK', value: `${summary.highestCombo}×` },
@@ -570,9 +585,9 @@ export function buildMinimalistProfileCardData(
     accentColor: brand.accentColor || '#0F766E',
     spriteEmotion: 'hyped',
     editionBadge: theme.editionLabel,
-    gameTitleBadge: 'THE MINIMALIST INDEX',
+    gameTitleBadge: 'THE INDEX',
     roleHeadline: `INDEX #${result.dominant.archiveNumber} · ${result.dominant.word}`,
-    roleSubline: result.dominant.title,
+    roleSubline: '8Q CLARITY SCAN',
     playerBannerName: (playerName?.trim() || result.dominant.word).toUpperCase(),
     metrics: [
       { label: 'TOP AXIS', value: `${topDim.score}` },

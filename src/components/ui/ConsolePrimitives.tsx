@@ -44,6 +44,8 @@ export function ConsoleHeader({
   onGoHome,
   rightBadge,
   isAudioLive = false,
+  waitlistHref,
+  onWaitlistClick,
 }: {
   muted: boolean;
   onToggleMute: () => void;
@@ -59,6 +61,8 @@ export function ConsoleHeader({
   onGoHome?: () => void;
   rightBadge?: string;
   isAudioLive?: boolean;
+  waitlistHref?: string;
+  onWaitlistClick?: () => void;
 }) {
   const [volOpen, setVolOpen] = useState(false);
 
@@ -89,7 +93,21 @@ export function ConsoleHeader({
       </button>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        {rightBadge && (
+        {waitlistHref && (
+          <a
+            href={waitlistHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              audioSynth.playWaitlistClick();
+              onWaitlistClick?.();
+            }}
+            className="font-mono-hud text-[9.5px] font-extrabold px-2 py-1 rounded-full bg-[#0D7A56] text-white border border-[var(--console-ink)] whitespace-nowrap hover:brightness-110 transition"
+          >
+            WAITLIST ↗
+          </a>
+        )}
+        {rightBadge && !waitlistHref && (
           <span className="font-mono-hud text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--console-surface)] border border-[var(--console-ink)]">
             {rightBadge}
           </span>

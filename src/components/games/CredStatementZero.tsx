@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import { BrandSprite } from '@/components/ui/ConsolePrimitives';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import type { SpriteEmotion } from '@/lib/caricatureSvg';
 import {
   CRED_EDUCATION_CARDS,
@@ -325,13 +326,6 @@ export function CredStatementZero({
           activeCard.note
         );
       }
-
-      onTrackEvent({
-        eventType: 'statement_tx_sorted',
-        brandSlug: 'cred',
-        score: next.sortAccuracyCount,
-        missedGate: activeCard.id,
-      });
 
       const remainingAfter = next.scenario.transactions.filter((tx) => !next.sortedMap[tx.id]);
       if (remainingAfter.length === 0) {
@@ -1288,6 +1282,15 @@ export function CredStatementZero({
                 <Home className="w-3.5 h-3.5" />
                 <span>QUIT TO HOME</span>
               </button>
+              <a
+                href={getJammieWaitlistUrl(0, brand.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => audioSynth.playWaitlistClick()}
+                className="w-full py-2.5 rounded-xl bg-[#0D7A56] text-white border border-[#10B981]/50 font-mono-hud text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <span>JOIN JAMMIE WAITLIST ↗</span>
+              </a>
             </div>
           </div>
         </div>

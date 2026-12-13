@@ -13,6 +13,7 @@ import {
 import { buildZomatoVerdictSummary, ZOMATO_SHIFT_BANTER } from '@/data/games/zomatoBiryaniData';
 import { BrandSprite } from '@/components/ui/ConsolePrimitives';
 import { audioSynth } from '@/lib/audioSynth';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 
 type DeliveryScreenState = 'start' | 'playing' | 'win' | 'lose';
 
@@ -558,6 +559,15 @@ export function ZomatoBiryaniGame({
                 <Home className="w-3.5 h-3.5" />
                 <span>QUIT TO HOME</span>
               </button>
+              <a
+                href={getJammieWaitlistUrl(0, brand.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => audioSynth.playWaitlistClick()}
+                className="w-full py-2.5 rounded-xl bg-[#0D7A56] text-white border border-[#10B981]/50 text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <span>JOIN JAMMIE WAITLIST ↗</span>
+              </a>
             </div>
           </div>
         </div>

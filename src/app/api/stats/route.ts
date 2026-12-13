@@ -78,13 +78,37 @@ async function fetchStatsPayload(
   const referralCompletedSessions = new Set<string>();
   let ceoCount = 0;
 
+  const START_EVENTS = new Set([
+    'run_started',
+    'zomato_delivery_started',
+    'statement_started',
+    'personality_started',
+  ]);
+  const COMPLETE_EVENTS = new Set([
+    'run_completed',
+    'zomato_delivery_won',
+    'zomato_delivery_lost',
+    'statement_reconciled',
+    'personality_completed',
+  ]);
+  const CARD_EVENTS = new Set(['card_saved', 'personality_card_saved']);
+
   for (const row of rows) {
     if (row.event_type in counts) {
       counts[row.event_type] += 1;
+    } else if (START_EVENTS.has(row.event_type)) {
+      counts.run_started += 1;
+    } else if (COMPLETE_EVENTS.has(row.event_type)) {
+      counts.run_completed += 1;
+    } else if (CARD_EVENTS.has(row.event_type)) {
+      counts.card_saved += 1;
     }
-    if (row.event_type === 'run_completed') {
+
+    if (COMPLETE_EVENTS.has(row.event_type)) {
       completedSessions.add(row.session_id);
-      if (row.score === 4) ceoCount += 1;
+      if ((row.score ?? 0) >= 3 || row.event_type === 'zomato_delivery_won' || row.event_type === 'personality_completed') {
+        ceoCount += 1;
+      }
       if (row.ref_source === 'friend_share') {
         referralCompletedSessions.add(row.session_id);
       }

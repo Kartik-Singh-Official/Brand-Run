@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, Play, Swords } from 'lucide-react';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import { preloadBrandSprites } from '@/lib/spriteResolver';
 import { audioSynth } from '@/lib/audioSynth';
@@ -16,11 +17,13 @@ export function BrandBrief({
   referralChallenge,
   onStartRun,
   onBack,
+  onWaitlistClick,
 }: {
   brand: BrandDefinition;
   referralChallenge?: { by: string; score: number } | null;
   onStartRun: () => void;
   onBack: () => void;
+  onWaitlistClick?: () => void;
 }) {
   useEffect(() => {
     preloadBrandSprites(brand.mascotSlug, brand.accentColor);
@@ -173,11 +176,25 @@ export function BrandBrief({
               : 'START 25s RUN →'}
           </span>
         </HardwareButton>
-        <p className="text-center font-mono-hud text-[10px] text-[var(--console-muted)]">
-          {brand.slug === 'nothing' || brand.slug === 'netflix'
-            ? 'SWIPE MAZE, TAP D-PAD, OR PRESS ARROWS / WASD'
-            : 'SWIPE, TAP LANE CARDS, OR PRESS ← ↑ → / A W D'}
-        </p>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <p className="font-mono-hud text-[9.5px] text-[var(--console-muted)] truncate">
+            {brand.slug === 'nothing' || brand.slug === 'netflix'
+              ? 'SWIPE MAZE OR ARROWS / WASD'
+              : 'SWIPE OR PRESS ← ↑ →'}
+          </p>
+          <a
+            href={getJammieWaitlistUrl(0, brand.slug)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              audioSynth.playWaitlistClick();
+              onWaitlistClick?.();
+            }}
+            className="font-mono-hud text-[9.5px] font-extrabold text-[#0D7A56] underline whitespace-nowrap shrink-0"
+          >
+            Join Jammie Waitlist ↗
+          </a>
+        </div>
       </div>
     </div>
   );

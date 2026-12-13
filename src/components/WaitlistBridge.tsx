@@ -47,8 +47,8 @@ export function WaitlistBridge({
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: 0.12 }}
-      className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_5px_0_#111114] space-y-3"
+      transition={{ duration: 0.25 }}
+      className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_4px_0_#111114] space-y-2.5"
     >
       <div className="flex items-center justify-between font-mono-hud text-[10px] text-[var(--console-muted)]">
         <span className="font-bold flex items-center gap-1 text-[var(--console-ink)]">

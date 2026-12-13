@@ -9,15 +9,18 @@ import { audioSynth } from '@/lib/audioSynth';
 import Avatar from './cartoon-avatar/avatar/Avatar';
 import { seedFounderAvatar } from './cartoon-avatar/util/founderAvatar';
 import { BrandSprite, CrtScreen, HardwareButton } from './ui/ConsolePrimitives';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 
 const PRESET_COLORS = ['#D7192F', '#D97706', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
 
 export function CustomBrandStudio({
   onCreated,
   onBack,
+  onWaitlistClick,
 }: {
   onCreated: (brand: BrandDefinition) => void;
   onBack: () => void;
+  onWaitlistClick?: () => void;
 }) {
   const [mascotBody, setMascotBody] = useState<ArchetypeSlug>('coffee-cup');
   const [accentColor, setAccentColor] = useState('#D97706');
@@ -304,11 +307,25 @@ export function CustomBrandStudio({
           </div>
         </div>
 
-        <div className="sticky bottom-0 z-20 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
+        <div className="sticky bottom-0 z-20 space-y-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--console-bg)] via-[var(--console-bg)] to-transparent">
           <HardwareButton type="submit" disabled={scanning} variant="crimson" sfx="none" className="w-full py-3.5">
             {scanning ? <Cpu className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             <span>{scanning ? 'MINTING BRAND TRACK...' : 'MINT MY 25s BRAND RUN →'}</span>
           </HardwareButton>
+          <div className="text-center">
+            <a
+              href={getJammieWaitlistUrl(0, 'custom_studio')}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                audioSynth.playWaitlistClick();
+                onWaitlistClick?.();
+              }}
+              className="font-mono-hud text-[10px] font-bold text-[#0D7A56] underline"
+            >
+              Want Jammie running {brandName.trim() || 'your brand'} daily? Join Waitlist ↗
+            </a>
+          </div>
         </div>
       </form>
     </div>

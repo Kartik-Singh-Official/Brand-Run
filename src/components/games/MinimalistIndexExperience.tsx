@@ -2,18 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Copy,
-  Download,
-  RotateCcw,
-  Share2,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Download, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrandDefinition } from '@/data/iconicBrands';
 import {
@@ -26,10 +15,6 @@ import {
   type MinimalistIndexResult,
   type MinimalistPersonalization,
 } from '@/lib/games/minimalistScoring';
-import {
-  exportMinimalistIndexPng,
-  type MinimalistShareFormat,
-} from '@/lib/games/minimalistCardExporter';
 import { audioSynth } from '@/lib/audioSynth';
 import { WaitlistBridge } from '../WaitlistBridge';
 import type { WallRunSummary } from '@/engine/brandWallsTypes';
@@ -40,6 +25,7 @@ import {
 import { exportTradingProfileCardPng } from '@/lib/tradingCardExporter';
 import { TradingProfileCard } from '../TradingProfileCard';
 import { CompletionStickersVault } from '../CompletionStickersVault';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 
 type ExperiencePhase = 'opening' | 'questions' | 'synthesizing' | 'reveal';
 
@@ -139,10 +125,7 @@ export function MinimalistIndexExperience({
   const [answers, setAnswers] = useState<MinimalistAnswerMap>({});
   const [selectingKey, setSelectingKey] = useState<MinimalistOptionKey | null>(null);
   const [result, setResult] = useState<MinimalistIndexResult | null>(null);
-  const [revealStep, setRevealStep] = useState(0); // 0..5 progressive reveal phases
   const [playerName, setPlayerName] = useState('');
-  const [shareFormat, setShareFormat] = useState<MinimalistShareFormat>('ig-story');
-  const [revealCardStyle, setRevealCardStyle] = useState<'profile' | 'certificate'>('profile');
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -173,7 +156,6 @@ export function MinimalistIndexExperience({
       const deterministic = calculateMinimalistIndex(finalAnswers);
       setResult(deterministic);
       setStage('synthesizing');
-      setRevealStep(0);
       audioSynth.playTabSwitch();
 
       onTrackEvent({
@@ -216,19 +198,6 @@ export function MinimalistIndexExperience({
     [onTrackEvent]
   );
 
-  // Staggered 5-phase reveal choreography once on reveal screen
-  useEffect(() => {
-    if (stage !== 'reveal') return;
-    setRevealStep(1);
-    const timers = [
-      setTimeout(() => setRevealStep(2), 180),
-      setTimeout(() => setRevealStep(3), 380),
-      setTimeout(() => setRevealStep(4), 560),
-      setTimeout(() => setRevealStep(5), 760),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, [stage]);
-
   const handleSelectOption = (optionKey: MinimalistOptionKey) => {
     if (selectingKey) return;
     audioSynth.unlock();
@@ -238,13 +207,6 @@ export function MinimalistIndexExperience({
     const nextAnswers: MinimalistAnswerMap = { ...answers, [qId]: optionKey };
     setAnswers(nextAnswers);
     setSelectingKey(optionKey);
-
-    onTrackEvent({
-      eventType: 'personality_question',
-      brandSlug: 'minimalist',
-      score: questionIndex + 1,
-      missedGate: `${qId}:${optionKey}`,
-    });
 
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     advanceTimerRef.current = setTimeout(() => {
@@ -303,25 +265,17 @@ export function MinimalistIndexExperience({
     [brand, result, minimalistProfileCard]
   );
 
-  const handleExportCard = async (targetFormat: MinimalistShareFormat) => {
-    if (!result || exporting) return;
-    setShareFormat(targetFormat);
+  const handleExportCard = async () => {
+    if (!result || !minimalistProfileCard || exporting) return;
     setExporting(true);
     audioSynth.playShareExportStart();
 
     try {
-      const exported =
-        revealCardStyle === 'profile' && minimalistProfileCard
-          ? await exportTradingProfileCardPng({
-              format: targetFormat === 'ig-story' ? 'ig-story' : 'linkedin',
-              cardData: minimalistProfileCard,
-              challengeUrl,
-            })
-          : await exportMinimalistIndexPng({
-              format: targetFormat,
-              result,
-              playerName: playerName.trim() || undefined,
-            });
+      const exported = await exportTradingProfileCardPng({
+        format: 'ig-story',
+        cardData: minimalistProfileCard,
+        challengeUrl,
+      });
       setExportedUrl(exported.dataUrl);
 
       const shareText = `My Minimalist Index archetype: ${result.dominant.word} (${result.dominant.title}) — "${result.personalization.oneLineStatement}" Discover the science of you: ${challengeUrl}`;
@@ -362,14 +316,14 @@ export function MinimalistIndexExperience({
       onTrackEvent({
         eventType: 'personality_card_saved',
         brandSlug: 'minimalist',
-        missedGate: `${result.dominant.id}:${targetFormat}`,
+        missedGate: result.dominant.id,
       });
       audioSynth.playShareExportReady();
-      toast.success('Personality certificate saved!', {
+      toast.success('9:16 Profile Card saved!', {
         description: 'Ready to post on Instagram Stories or LinkedIn.',
       });
     } catch {
-      toast.error('Could not export certificate — try copying the challenge link.');
+      toast.error('Could not export card — try copying the challenge link.');
     } finally {
       setExporting(false);
     }
@@ -381,11 +335,6 @@ export function MinimalistIndexExperience({
       await navigator.clipboard.writeText(challengeUrl).catch(() => undefined);
       setCopiedLink(true);
       audioSynth.playCopySuccess();
-      onTrackEvent({
-        eventType: 'personality_link_copied',
-        brandSlug: 'minimalist',
-        missedGate: result.dominant.id,
-      });
       toast.success('Discovery link copied! Invite a friend to find their Index.');
       setTimeout(() => setCopiedLink(false), 2500);
     }
@@ -536,8 +485,21 @@ export function MinimalistIndexExperience({
             </motion.div>
           </div>
 
-          <div className="text-center font-mono-hud text-[10px] tracking-[0.18em] text-[#71717A] uppercase">
-            DISCOVER THE SCIENCE OF YOU
+          <div className="text-center">
+            <a
+              href={getJammieWaitlistUrl(4, 'minimalist_intro')}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                onTrackEvent({
+                  eventType: 'waitlist_clicked',
+                  brandSlug: 'minimalist',
+                })
+              }
+              className="font-mono-hud text-[10px] font-bold tracking-[0.14em] text-[#0D7A56] uppercase underline"
+            >
+              BUILT ON JAMMIE · JOIN WAITLIST ↗
+            </a>
           </div>
         </motion.div>
       )}
@@ -698,8 +660,8 @@ export function MinimalistIndexExperience({
           animate={{ opacity: 1 }}
           className="relative z-10 flex-1 px-3.5 py-4 pb-10 space-y-4 overflow-y-auto"
         >
-          {/* Minimalist top nav */}
-          <div className="flex items-center justify-between">
+          {/* Minimalist top nav with Jammie Waitlist link */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onExitToLobby}
@@ -708,183 +670,40 @@ export function MinimalistIndexExperience({
               <ArrowLeft className="w-3 h-3" />
               <span>ALL BRANDS</span>
             </button>
-            <button
-              type="button"
-              onClick={handleRestart}
-              className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#0F766E] px-2.5 py-1 rounded-full border border-[#0F766E]/35 bg-white/80"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>RETAKE INDEX</span>
-            </button>
-          </div>
-
-          {/* Card Style Switcher: Clinical 9:16 Profile Card vs Archival Lab Certificate */}
-          <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white border border-[#D4D4D8] p-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => {
-                audioSynth.playTabSwitch();
-                setRevealCardStyle('profile');
-                setExportedUrl(null);
-              }}
-              className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-bold tracking-wider uppercase transition-colors ${
-                revealCardStyle === 'profile'
-                  ? 'bg-[#0F766E] text-white'
-                  : 'text-[#52525B] hover:text-[#141416]'
-              }`}
-            >
-              ✦ 9:16 PROFILE CARD
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                audioSynth.playTabSwitch();
-                setRevealCardStyle('certificate');
-                setExportedUrl(null);
-              }}
-              className={`flex-1 py-1.5 px-2 rounded-lg font-mono-hud text-[9.5px] font-bold tracking-wider uppercase transition-colors ${
-                revealCardStyle === 'certificate'
-                  ? 'bg-[#141416] text-white'
-                  : 'text-[#52525B] hover:text-[#141416]'
-              }`}
-            >
-              🔬 LAB CERTIFICATE
-            </button>
-          </div>
-
-          {revealCardStyle === 'profile' && minimalistProfileCard ? (
-            <TradingProfileCard data={minimalistProfileCard} />
-          ) : (
-            <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.36 }}
-            className="relative rounded-[26px] bg-white/95 backdrop-blur-md border border-[#D4D4D8] p-5 shadow-[0_14px_34px_rgba(20,20,22,0.08)] space-y-4 text-center"
-          >
-            {/* Subtle corner brackets */}
-            <span className="pointer-events-none absolute top-3 left-3 w-3.5 h-3.5 border-t border-l border-[#94A3B8]" />
-            <span className="pointer-events-none absolute top-3 right-3 w-3.5 h-3.5 border-t border-r border-[#94A3B8]" />
-            <span className="pointer-events-none absolute bottom-3 left-3 w-3.5 h-3.5 border-b border-l border-[#94A3B8]" />
-            <span className="pointer-events-none absolute bottom-3 right-3 w-3.5 h-3.5 border-b border-r border-[#94A3B8]" />
-
-            <div className="font-mono-hud text-[10px] font-bold tracking-[0.18em] text-[#52525B] uppercase">
-              THE MINIMALIST INDEX · ARCHIVE NO. {result.dominant.archiveNumber}
+            <div className="flex items-center gap-1.5">
+              <a
+                href={getJammieWaitlistUrl(4, 'minimalist')}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  onTrackEvent({
+                    eventType: 'waitlist_clicked',
+                    brandSlug: 'minimalist',
+                    score: 4,
+                  })
+                }
+                className="inline-flex items-center gap-1 font-mono-hud text-[9.5px] font-extrabold text-white px-2.5 py-1 rounded-full bg-[#0D7A56] border border-[#141416]"
+              >
+                WAITLIST ↗
+              </a>
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="inline-flex items-center gap-1 font-mono-hud text-[10px] font-bold text-[#0F766E] px-2.5 py-1 rounded-full border border-[#0F766E]/35 bg-white/80"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>RETAKE</span>
+              </button>
             </div>
+          </div>
 
-            {/* Phase 3: Rare Personality Word */}
-            {revealStep >= 1 && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.35 }}
-                className="space-y-1.5"
-              >
-                <h1 className="font-editorial text-[36px] sm:text-[40px] leading-none tracking-tight text-[#141416]">
-                  {result.dominant.word}
-                </h1>
-                <p className="font-editorial italic text-sm text-[#52525B]">
-                  {result.dominant.wordMeaning}
-                </p>
-              </motion.div>
-            )}
+          {/* Synchronized 9:16 Trading Profile Card */}
+          {minimalistProfileCard && <TradingProfileCard data={minimalistProfileCard} />}
 
-            {/* Phase 4: Title Pill & Personalized Narrative */}
-            {revealStep >= 2 && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-3"
-              >
-                <div className="inline-flex items-center px-3.5 py-1 rounded-full font-mono-hud text-[10.5px] font-extrabold tracking-wider border"
-                  style={{
-                    backgroundColor: result.dominant.badgeTintHex,
-                    borderColor: result.dominant.accentHex,
-                    color: '#0F172A',
-                  }}
-                >
-                  {result.dominant.title}
-                </div>
-
-                <p className="text-[14.5px] text-[#27272A] leading-relaxed px-1">
-                  &ldquo;{result.personalization.explanation}&rdquo;
-                </p>
-
-                <p className="font-mono-hud text-[10px] text-[#71717A] uppercase tracking-wider">
-                  SECONDARY UNDERTONE: {result.secondary.word} · {result.secondary.title}
-                </p>
-              </motion.div>
-            )}
-
-            {/* Phase 5: Signature Qualities + 6 Preference Dimensions */}
-            {revealStep >= 3 && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-3 pt-1"
-              >
-                <div className="space-y-1.5">
-                  <div className="font-mono-hud text-[9.5px] font-bold tracking-[0.16em] text-[#71717A] uppercase">
-                    YOUR SIGNATURE QUALITIES
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    {result.personalization.signatureQualities.map((q) => (
-                      <span
-                        key={q}
-                        className="px-3 py-1 rounded-lg bg-[#FAF9F6] border border-[#D4D4D8] font-mono-hud text-[11px] font-bold text-[#141416]"
-                      >
-                        {q}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#E4E4E7] space-y-2.5 text-left">
-                  <div className="flex items-center justify-between font-mono-hud text-[9.5px] font-bold text-[#71717A] uppercase">
-                    <span>YOUR PERSONALITY DIMENSIONS</span>
-                    <span>PREFERENCE INDICATORS</span>
-                  </div>
-                  {result.rankedDimensions.map((dim, idx) => (
-                    <div key={dim.key} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#141416]">{dim.label}</span>
-                        <span
-                          className="font-mono-hud font-bold tabular-nums"
-                          style={{ color: result.dominant.accentHex }}
-                        >
-                          {dim.score}
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-[#E4E4E7] overflow-hidden">
-                        <motion.div
-                          initial={{ width: '0%' }}
-                          animate={{ width: `${dim.score}%` }}
-                          transition={{
-                            duration: 0.55,
-                            delay: 0.1 + idx * 0.05,
-                            ease: [0.23, 1, 0.32, 1],
-                          }}
-                          className="h-full rounded-full"
-                          style={{ backgroundColor: result.dominant.accentHex }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2 border-t border-[#E4E4D8] font-mono-hud text-[9.5px] tracking-[0.16em] text-[#71717A] uppercase">
-                  DISCOVER THE SCIENCE OF YOU · MADE WITH JAMMIE
-                </div>
-              </motion.div>
-            )}
-          </motion.section>
-          )}
-
-          {/* Name Input + Shareable Certificate Controls */}
+          {/* Compact Name Input + 9:16 Share & Copy Link */}
           <div className="space-y-2">
-            <div className="rounded-xl bg-white border border-[#D4D4D8] px-3 py-2 flex items-center gap-2">
-              <span className="font-mono-hud text-[10px] font-bold text-[#71717A] shrink-0">
+            <div className="rounded-xl bg-white border border-[#D4D4D8] px-3 py-1.5 flex items-center gap-2">
+              <span className="font-mono-hud text-[9.5px] font-bold text-[#71717A] shrink-0">
                 NAME:
               </span>
               <input
@@ -892,8 +711,8 @@ export function MinimalistIndexExperience({
                 maxLength={24}
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Personalize your certificate card"
-                className="w-full bg-transparent text-base font-medium outline-none placeholder:text-[#A1A1AA]"
+                placeholder="Tag your name on the 9:16 card"
+                className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#A1A1AA]"
               />
             </div>
 
@@ -901,43 +720,33 @@ export function MinimalistIndexExperience({
               <button
                 type="button"
                 disabled={exporting}
-                onClick={() => void handleExportCard('ig-story')}
-                className="py-3 px-3 rounded-xl bg-[#0F766E] text-white font-mono-hud text-[11px] font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60"
+                onClick={() => void handleExportCard()}
+                className="py-2.5 px-3 rounded-xl bg-[#0F766E] text-white font-mono-hud text-[11px] font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{exporting && shareFormat === 'ig-story' ? 'PREPARING...' : 'SAVE 9:16 STORY'}</span>
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{exporting ? 'EXPORTING...' : 'SHARE 9:16'}</span>
               </button>
 
               <button
                 type="button"
-                disabled={exporting}
-                onClick={() => void handleExportCard('linkedin')}
-                className="py-3 px-3 rounded-xl bg-white text-[#141416] border border-[#D4D4D8] font-mono-hud text-[11px] font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] disabled:opacity-60"
+                onClick={() => void handleCopyChallenge()}
+                className="py-2.5 px-3 rounded-xl bg-white border border-[#D4D4D8] font-mono-hud text-[11px] font-bold tracking-wider uppercase text-[#141416] flex items-center justify-center gap-1.5 active:scale-[0.98]"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>{exporting && shareFormat === 'linkedin' ? 'PREPARING...' : 'SAVE LINKEDIN 4:5'}</span>
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#0F766E]" /> : <Copy className="w-3.5 h-3.5" />}
+                <span className="whitespace-nowrap">{copiedLink ? 'COPIED!' : 'COPY LINK'}</span>
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => void handleCopyChallenge()}
-              className="w-full py-2.5 px-4 rounded-xl bg-white border border-[#D4D4D8] font-mono-hud text-[11px] font-bold tracking-wider uppercase text-[#141416] flex items-center justify-center gap-1.5 active:scale-[0.98]"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-[#0F766E]" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? 'DISCOVERY LINK COPIED' : 'COPY CHALLENGE LINK'}</span>
-            </button>
           </div>
 
           {exportedUrl && (
-            <div className="rounded-xl bg-white border border-[#D4D4D8] p-3 text-center space-y-2">
-              <div className="font-mono-hud text-[10px] font-bold text-[#0F766E] uppercase">
-                LONG-PRESS CERTIFICATE TO SAVE · LINK COPIED
+            <div className="rounded-xl bg-white border border-[#D4D4D8] p-2.5 text-center space-y-1.5">
+              <div className="font-mono-hud text-[9.5px] font-bold text-[#0F766E] uppercase">
+                LONG-PRESS 9:16 CARD TO SAVE · LINK COPIED
               </div>
               <img
                 src={exportedUrl}
-                alt="The Minimalist Index Certificate"
-                className="w-52 mx-auto rounded-lg border border-[#D4D4D8] shadow-sm"
+                alt="The Minimalist Index 9:16 Card"
+                className="w-44 mx-auto rounded-lg border border-[#D4D4D8] shadow-sm"
               />
             </div>
           )}
@@ -948,7 +757,7 @@ export function MinimalistIndexExperience({
               stickers={minimalistStickers}
               onStickerDownload={(stickerId) =>
                 onTrackEvent({
-                  eventType: 'personality_sticker_saved',
+                  eventType: 'personality_card_saved',
                   brandSlug: 'minimalist',
                   missedGate: stickerId,
                 })

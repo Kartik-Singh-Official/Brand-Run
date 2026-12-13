@@ -172,16 +172,16 @@ export function CompletionStickersVault({
   };
 
   return (
-    <section className="rounded-[20px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3.5 shadow-[0_5px_0_#111114] space-y-3">
+    <section className="rounded-[18px] bg-[var(--console-surface)] border-[2.5px] border-[var(--console-ink)] p-3 shadow-[0_4px_0_#111114] space-y-2.5">
       {/* Header row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="space-y-0.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 font-mono-hud text-[9.5px] font-extrabold tracking-widest text-[var(--jam)] uppercase">
-            <Gift className="w-3.5 h-3.5 shrink-0" />
-            <span>COMPLETION GIFT STICKERS · UNLOCKED</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-1 font-mono-hud text-[9px] font-extrabold tracking-widest text-[var(--jam)] uppercase">
+            <Gift className="w-3 h-3 shrink-0" />
+            <span>COMPLETION GIFT STICKERS · PNG</span>
           </div>
-          <h3 className="font-display font-extrabold text-[15px] leading-tight text-[var(--console-ink)]">
-            {brandName} Die-Cut Sticker Pack (Transparent PNG)
+          <h3 className="font-display font-extrabold text-[13.5px] leading-tight text-[var(--console-ink)] truncate">
+            {brandName} Collectible Drop (3)
           </h3>
         </div>
 

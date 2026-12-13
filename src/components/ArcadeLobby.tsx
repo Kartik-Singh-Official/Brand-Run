@@ -16,6 +16,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { getJammieWaitlistUrl } from '@/lib/urlCodec';
 import {
   ICONIC_BRAND_CARDS,
   SLOT7_ARCHETYPES,
@@ -439,6 +440,7 @@ export function ArcadeLobby({
   muted = false,
   onToggleMute,
   onOpenStats,
+  onWaitlistClick,
 }: {
   benchmark: { ceoRate: number; caughtRate: number; totalCompleted: number; isSample: boolean };
   challengers: ChallengerItem[];
@@ -451,6 +453,7 @@ export function ArcadeLobby({
   muted?: boolean;
   onToggleMute?: () => void;
   onOpenStats?: () => void;
+  onWaitlistClick?: () => void;
 }) {
   const [heroIdx, setHeroIdx] = useState(0);
   const [archetypeIdx, setArchetypeIdx] = useState(0);
@@ -529,12 +532,21 @@ export function ArcadeLobby({
 
         {/* Minimal Floating Pill Controls */}
         <header className="relative z-10 flex items-center justify-between gap-2 mb-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF4E2] text-[#0D0F12] border-2 border-[#0D0F12] shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-[#D7192F] shrink-0" aria-hidden="true" />
-            <span className="font-mono-hud text-[11px] font-bold tracking-[0.3px]">
-              25s brand survival
+          <a
+            href={getJammieWaitlistUrl(0, 'lobby_top')}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              audioSynth.playWaitlistClick();
+              onWaitlistClick?.();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D7A56] text-white border-2 border-[#0D0F12] shadow-sm hover:brightness-110 transition"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#FFE07A] shrink-0" aria-hidden="true" />
+            <span className="font-mono-hud text-[10.5px] font-extrabold tracking-[0.3px] whitespace-nowrap">
+              JAMMIE WAITLIST ↗
             </span>
-          </div>
+          </a>
 
           <div className="flex items-center gap-1.5">
             {onOpenStats && (
@@ -853,11 +865,20 @@ export function ArcadeLobby({
         {/* 3. MAKE YOUR OWN BRAND */}
         {!founderMode && <section>{slot7Card}</section>}
 
-        {/* Tiny 1-line Footer */}
-        <footer className="relative z-10 text-center">
-          <p className="font-mono-hud text-[11px] font-medium tracking-[0.3px] text-[#696F79] dark:text-[#8D939C]">
-            Made with Jammie · From ShopOS
-          </p>
+        {/* Jammie Waitlist Footer CTA */}
+        <footer className="relative z-10 pt-1 text-center">
+          <a
+            href={getJammieWaitlistUrl(0, 'lobby_footer')}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              audioSynth.playWaitlistClick();
+              onWaitlistClick?.();
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0D7A56] text-white border-2 border-[#0D0F12] font-mono-hud text-[11px] font-extrabold tracking-wide shadow-[0_3px_0_#0D0F12] active:translate-y-0.5 transition"
+          >
+            <span>MADE WITH JAMMIE · JOIN WAITLIST ↗</span>
+          </a>
         </footer>
       </main>
     </div>
