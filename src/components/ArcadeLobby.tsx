@@ -33,367 +33,7 @@ import { bgmManager } from '@/lib/bgmManager';
 import { voiceManager } from '@/lib/voiceManager';
 import { readRetentionSnapshot, type RetentionSnapshot } from '@/lib/localBestStorage';
 import { getJammieWaitlistUrl } from '@/lib/urlCodec';
-
-type JarEyeType = 'wink' | 'hearts' | 'cool' | 'happy' | 'wide' | 'hyped';
-type JarPropType = 'phone' | 'creditcard' | 'stopwatch' | 'awning' | 'dropper' | 'clapper';
-
-interface JarVisualConfig {
-  label: string;
-  lidFill: string;
-  jarFill: string;
-  jarTopFill: string;
-  eyeType: JarEyeType;
-  propType: JarPropType;
-}
-
-const JAR_VISUALS: Record<string, JarVisualConfig> = {
-  nothing: {
-    label: 'NOTHING',
-    lidFill: '#E5E7EB',
-    jarFill: 'rgba(209, 213, 219, 0.80)',
-    jarTopFill: 'rgba(243, 244, 246, 0.88)',
-    eyeType: 'wink',
-    propType: 'phone',
-  },
-  cred: {
-    label: 'CRED',
-    lidFill: '#FEF08A',
-    jarFill: 'rgba(24, 26, 32, 0.90)',
-    jarTopFill: 'rgba(39, 42, 52, 0.94)',
-    eyeType: 'hearts',
-    propType: 'creditcard',
-  },
-  rapido: {
-    label: 'rapido',
-    lidFill: '#FEE2E2',
-    jarFill: 'rgba(249, 201, 53, 0.88)',
-    jarTopFill: 'rgba(253, 224, 71, 0.94)',
-    eyeType: 'cool',
-    propType: 'stopwatch',
-  },
-  zomato: {
-    label: 'zomato',
-    lidFill: '#FFEDD5',
-    jarFill: 'rgba(226, 55, 68, 0.88)',
-    jarTopFill: 'rgba(244, 63, 94, 0.90)',
-    eyeType: 'happy',
-    propType: 'awning',
-  },
-  minimalist: {
-    label: 'Minimalist',
-    lidFill: '#DBEAFE',
-    jarFill: 'rgba(219, 234, 254, 0.86)',
-    jarTopFill: 'rgba(239, 246, 255, 0.94)',
-    eyeType: 'wide',
-    propType: 'dropper',
-  },
-  netflix: {
-    label: 'NETFLIX',
-    lidFill: '#FCE7F3',
-    jarFill: 'rgba(24, 24, 27, 0.92)',
-    jarTopFill: 'rgba(39, 39, 42, 0.94)',
-    eyeType: 'hyped',
-    propType: 'clapper',
-  },
-};
-
-function JarEyes({ type }: { type: JarEyeType }) {
-  if (type === 'hearts') {
-    return (
-      <g className="jar-eyes">
-        <path
-          d="M34 21C34 21 30 18.2 30 15.8C30 14.3 31.2 13.4 32.4 13.4C33.3 13.4 34 14 34 14C34 14 34.7 13.4 35.6 13.4C36.8 13.4 38 14.3 38 15.8C38 18.2 34 21 34 21Z"
-          fill="#E63946"
-          stroke="#14110F"
-          strokeWidth="1.3"
-        />
-        <path
-          d="M50 21C50 21 46 18.2 46 15.8C46 14.3 47.2 13.4 48.4 13.4C49.3 13.4 50 14 50 14C50 14 50.7 13.4 51.6 13.4C52.8 13.4 54 14.3 54 15.8C54 18.2 50 21 50 21Z"
-          fill="#E63946"
-          stroke="#14110F"
-          strokeWidth="1.3"
-        />
-      </g>
-    );
-  }
-  if (type === 'wink') {
-    return (
-      <g className="jar-eyes">
-        <path d="M30 17.5C32 15 35 15 37 17.5" stroke="#14110F" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="49" cy="17.5" r="4.3" fill="#FFFFFF" stroke="#14110F" strokeWidth="2" />
-        <circle cx="49.5" cy="17.5" r="1.9" fill="#14110F" />
-      </g>
-    );
-  }
-  if (type === 'hyped') {
-    return (
-      <g className="jar-eyes">
-        <path
-          d="M31 14.5L36 17.5L31 20.5"
-          stroke="#D7192F"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M53 14.5L48 17.5L53 20.5"
-          stroke="#D7192F"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-    );
-  }
-  if (type === 'happy') {
-    return (
-      <g className="jar-eyes">
-        <path d="M30 18.5C31.5 15.5 35.5 15.5 37 18.5" stroke="#14110F" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M47 18.5C48.5 15.5 52.5 15.5 54 18.5" stroke="#14110F" strokeWidth="2.2" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (type === 'wide') {
-    return (
-      <g className="jar-eyes">
-        <circle cx="34" cy="17.5" r="5" fill="#FFFFFF" stroke="#14110F" strokeWidth="2" />
-        <circle cx="34" cy="17.5" r="2.2" fill="#14110F" />
-        <circle cx="50" cy="17.5" r="5" fill="#FFFFFF" stroke="#14110F" strokeWidth="2" />
-        <circle cx="50" cy="17.5" r="2.2" fill="#14110F" />
-      </g>
-    );
-  }
-  return (
-    <g className="jar-eyes">
-      <rect x="28" y="13.5" width="12" height="7.5" rx="2" fill="#14110F" />
-      <rect x="44" y="13.5" width="12" height="7.5" rx="2" fill="#14110F" />
-      <line x1="40" y1="16.5" x2="44" y2="16.5" stroke="#14110F" strokeWidth="2" />
-      <line x1="30" y1="15.5" x2="33" y2="15.5" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
-      <line x1="46" y1="15.5" x2="49" y2="15.5" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
-    </g>
-  );
-}
-
-function JarProp({ type }: { type: JarPropType }) {
-  if (type === 'phone') {
-    return (
-      <g transform="translate(57, 3) rotate(14)">
-        <rect x="0" y="0" width="14" height="22" rx="3" fill="#E5E7EB" stroke="#14110F" strokeWidth="2" />
-        <rect x="2.5" y="3" width="9" height="14" rx="1.2" fill="#FFFFFF" />
-        <circle cx="7" cy="9" r="3" fill="none" stroke="#E63946" strokeWidth="1.2" strokeDasharray="2 1.5" />
-        <circle cx="7" cy="19" r="1" fill="#14110F" />
-      </g>
-    );
-  }
-  if (type === 'creditcard') {
-    return (
-      <g transform="translate(52, 2) rotate(14)">
-        <rect x="0" y="0" width="22" height="15" rx="3" fill="#16181B" stroke="#14110F" strokeWidth="2" />
-        <rect x="3" y="4.5" width="5.5" height="4" rx="1" fill="#FFD64A" />
-        <line x1="3" y1="11.5" x2="15" y2="11.5" stroke="#FFD64A" strokeWidth="1.6" strokeLinecap="round" />
-      </g>
-    );
-  }
-  if (type === 'stopwatch') {
-    return (
-      <>
-        <rect x="37" y="-2" width="10" height="5" rx="1.5" fill="#EF4444" stroke="#14110F" strokeWidth="2" />
-        <line x1="42" y1="3" x2="42" y2="7" stroke="#14110F" strokeWidth="2.2" />
-        <g transform="translate(58, 5) rotate(20)">
-          <circle cx="7.5" cy="7.5" r="7.5" fill="#FFD64A" stroke="#14110F" strokeWidth="2" />
-          <circle cx="7.5" cy="7.5" r="4.8" fill="#FFFFFF" />
-          <path d="M7.5 7.5V4.8M7.5 7.5L10 8.5" stroke="#14110F" strokeWidth="1.5" strokeLinecap="round" />
-        </g>
-      </>
-    );
-  }
-  if (type === 'awning') {
-    return (
-      <>
-        <path d="M17 9L22 2H62L67 9Z" fill="#FB923C" stroke="#14110F" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M27 2L25 9M37 2L36 9M47 2L48 9M57 2L59 9" stroke="#FFFFFF" strokeWidth="2.5" />
-        <path
-          d="M17 9C17 12 22 12 24 9C26 12 31 12 33 9C35 12 40 12 42 9C44 12 49 12 51 9C53 12 58 12 60 9C62 12 67 12 67 9"
-          fill="#FB923C"
-          stroke="#14110F"
-          strokeWidth="1.8"
-        />
-      </>
-    );
-  }
-  if (type === 'dropper') {
-    return (
-      <g transform="translate(57, 2) rotate(16)">
-        <rect x="4" y="0" width="6" height="6" rx="2" fill="#14110F" />
-        <rect x="2" y="5" width="10" height="3" rx="1" fill="#2563EB" stroke="#14110F" strokeWidth="1.6" />
-        <rect x="1.5" y="8" width="11" height="13" rx="2.5" fill="#DBEAFE" stroke="#14110F" strokeWidth="2" />
-        <line x1="4" y1="12" x2="10" y2="12" stroke="#14110F" strokeWidth="1.4" strokeLinecap="round" />
-      </g>
-    );
-  }
-  return (
-    <g transform="translate(50, -3) rotate(12)">
-      <rect x="0" y="6" width="22" height="14" rx="2" fill="#EC4899" stroke="#14110F" strokeWidth="2" />
-      <path d="M0 6L22 1V5L0 10Z" fill="#18181B" stroke="#14110F" strokeWidth="1.8" />
-      <line x1="5" y1="5" x2="8" y2="9" stroke="#FFFFFF" strokeWidth="2" />
-      <line x1="12" y1="3.5" x2="15" y2="7.5" stroke="#FFFFFF" strokeWidth="2" />
-    </g>
-  );
-}
-
-function JarBrandLogo({ slug }: { slug: string }) {
-  if (slug === 'nothing') {
-    return (
-      <>
-        <circle
-          cx="42"
-          cy="68"
-          r="14"
-          fill="#FFFFFF"
-          fillOpacity="0.78"
-          stroke="#E63946"
-          strokeWidth="2.2"
-          strokeDasharray="4 3"
-        />
-        <g fill="#14110F">
-          <circle cx="35.5" cy="62" r="1.8" />
-          <circle cx="35.5" cy="68" r="1.8" />
-          <circle cx="35.5" cy="74" r="1.8" />
-          <circle cx="39.8" cy="65" r="1.8" />
-          <circle cx="44.2" cy="71" r="1.8" />
-          <circle cx="48.5" cy="62" r="1.8" />
-          <circle cx="48.5" cy="68" r="1.8" />
-          <circle cx="48.5" cy="74" r="1.8" />
-        </g>
-      </>
-    );
-  }
-  if (slug === 'cred') {
-    return (
-      <>
-        <rect x="28" y="56" width="28" height="24" rx="5" fill="#14110F" stroke="#FFD64A" strokeWidth="1.8" />
-        <rect x="32.5" y="62" width="8.5" height="6.5" rx="1.5" fill="#FFD64A" />
-        <path
-          d="M46 61L49.5 68L46 75"
-          stroke="#FFD64A"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </>
-    );
-  }
-  if (slug === 'rapido') {
-    return (
-      <>
-        <circle cx="42" cy="68" r="14" fill="#FFFFFF" stroke="#14110F" strokeWidth="2.2" />
-        <path d="M44 58L36.5 69H42.5L39.5 78L48.5 66H42.5L44 58Z" fill="#14110F" />
-      </>
-    );
-  }
-  if (slug === 'zomato') {
-    return (
-      <>
-        <rect x="28" y="55" width="28" height="26" rx="6" fill="#FFFFFF" stroke="#14110F" strokeWidth="2" />
-        <path
-          d="M35 62H49L35 74H49"
-          stroke="#E23744"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </>
-    );
-  }
-  if (slug === 'minimalist') {
-    return (
-      <>
-        <rect x="29" y="55" width="26" height="26" rx="4" fill="#FFFFFF" stroke="#14110F" strokeWidth="2.2" />
-        <path
-          d="M35 74V62L42 69L49 62V74"
-          stroke="#14110F"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </>
-    );
-  }
-  return (
-    <>
-      <rect x="29" y="55" width="26" height="26" rx="4" fill="#14110F" stroke="#E50914" strokeWidth="1.8" />
-      <path
-        d="M35 75V61L49 75V61"
-        stroke="#E50914"
-        strokeWidth="3.6"
-        strokeLinecap="square"
-        strokeLinejoin="bevel"
-      />
-    </>
-  );
-}
-
-function TransparentBrandJarSvg({
-  slug,
-  visual,
-  idx,
-}: {
-  slug: string;
-  visual: JarVisualConfig;
-  idx: number;
-}) {
-  const delay = idx * 240;
-
-  return (
-    <svg
-      viewBox="0 0 84 108"
-      className="jar-wobble w-full h-[64px] sm:h-[72px] overflow-visible"
-      style={{ animationDelay: `${delay}ms` }}
-      aria-hidden="true"
-    >
-      <g className="jar-lid-anim" style={{ animationDelay: `${delay}ms` }}>
-        <JarProp type={visual.propType} />
-        <rect x="20" y="7" width="44" height="17" rx="5" fill={visual.lidFill} stroke="#14110F" strokeWidth="2.4" />
-        <line x1="22" y1="11.5" x2="62" y2="11.5" stroke="#14110F" strokeWidth="1.2" strokeOpacity="0.22" />
-        <JarEyes type={visual.eyeType} />
-      </g>
-
-      <rect
-        x="22"
-        y="30"
-        width="40"
-        height="7"
-        rx="3.5"
-        fill="rgba(255,255,255,0.88)"
-        stroke="#14110F"
-        strokeWidth="2.3"
-      />
-
-      <rect
-        x="15"
-        y="36"
-        width="54"
-        height="66"
-        rx="14"
-        fill={visual.jarTopFill}
-        stroke="#14110F"
-        strokeWidth="2.6"
-      />
-
-      <path
-        className="jar-liquid"
-        style={{ animationDelay: `${delay}ms` }}
-        d="M16.5 47C26 44 35 49 44 46.5C53 44 60 48 67.5 46V88C67.5 95 62 100.5 55 100.5H29C22 100.5 16.5 95 16.5 88V47Z"
-        fill={visual.jarFill}
-      />
-
-      <JarBrandLogo slug={slug} />
-
-      <path d="M21 44V89" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeOpacity="0.72" />
-      <path d="M63 48V70" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.45" />
-    </svg>
-  );
-}
+import { BrandSprite } from './ui/ConsolePrimitives';
 
 function ArchetypeLucideIcon({ slug }: { slug: ArchetypeSlug }) {
   const cls = 'w-[22px] h-[22px] text-[#C8333A] dark:text-[#FFD64A]';
@@ -797,7 +437,7 @@ export function ArcadeLobby({
           </h1>
 
           <p className="mt-1.5 text-[12px] font-jammie-body font-bold leading-snug text-[#FFF3DC]/90">
-            Tap any jar for a 45s challenge &amp; unlock stickers + Jammie cards.
+            Tap any brand mascot for a 45s challenge &amp; unlock stickers + Jammie cards.
           </p>
 
           <div className="mt-2.5 flex items-center gap-2">
@@ -813,7 +453,7 @@ export function ArcadeLobby({
             <div className="h-[36px] px-3 rounded-full bg-[#14110F]/25 border border-[#FFF3DC]/30 inline-flex items-center gap-1.5 text-[10.5px] font-mono-hud font-bold text-[#FFF3DC] whitespace-nowrap">
               <Zap className="w-3 h-3 text-[#FFD64A] shrink-0" />
               {retention.masteredSlugs.length > 0 ? (
-                <span>{retention.masteredSlugs.length}/6 CEO JARS</span>
+                <span>{retention.masteredSlugs.length}/6 CEO RUNS</span>
               ) : retention.streakDays > 0 ? (
                 <span>{retention.streakDays}D STREAK</span>
               ) : (
@@ -894,7 +534,7 @@ export function ArcadeLobby({
           </button>
         </section>
 
-        {/* 4. BRAND GAMES 3x2 JAR GRID */}
+        {/* 4. BRAND GAMES 3x2 MASCOT SPRITE GRID */}
         <section aria-labelledby="grid-title" className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -907,13 +547,12 @@ export function ArcadeLobby({
               </span>
             </div>
             <span className="text-[10.5px] font-bold text-[#4A4338] dark:text-[#D6D0C4]">
-              Tap any jar to play
+              Tap any mascot to play
             </span>
           </div>
 
           <div id="brand-grid" className="grid grid-cols-3 gap-2">
             {ICONIC_BRAND_CARDS.map((brand, idx) => {
-              const visual = JAR_VISUALS[brand.slug] ?? JAR_VISUALS.nothing;
               const isRolling = brand.slug === surpriseSlug;
               const isMastered = retention.masteredSlugs.includes(brand.slug);
               const isDaily = retention.todaySlug === brand.slug;
@@ -957,16 +596,35 @@ export function ArcadeLobby({
                             : '·'}
                   </span>
 
-                  <TransparentBrandJarSvg slug={brand.slug} visual={visual} idx={idx} />
+                  {/* Bouncy Brand Sprite Stage */}
+                  <div className="relative w-full h-[68px] sm:h-[74px] flex items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="absolute w-[56px] h-[56px] rounded-full opacity-20 blur-[1px]"
+                      style={{ backgroundColor: brand.accentColor }}
+                    />
+                    <div
+                      className="jar-wobble relative z-10 flex items-center justify-center"
+                      style={{ animationDelay: `${idx * 180}ms` }}
+                    >
+                      <BrandSprite
+                        slug={brand.mascotSlug}
+                        emotion={isRolling || isMastered ? 'hyped' : 'sprint'}
+                        accentColor={brand.accentColor}
+                        alt={`${brand.name} mascot`}
+                        className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] drop-shadow-[0_4px_0_rgba(20,17,15,0.2)]"
+                      />
+                    </div>
+                  </div>
 
                   {/* Dark Capsule Name Pill */}
                   <div className="w-full h-[25px] mt-1 rounded-full bg-[#14110F] text-[#FFF3DC] border-[1.5px] border-[#14110F] dark:border-[#FFF3DC]/25 hard-shadow-dark flex items-center justify-center px-1">
-                    <span className="text-[10px] font-extrabold tracking-tight leading-none whitespace-nowrap">
-                      {visual.label}
+                    <span className="text-[9.5px] font-extrabold tracking-tight leading-none whitespace-nowrap">
+                      {brand.name}
                     </span>
                   </div>
 
-                  {/* Canonical Game Title Underneath (wraps cleanly without ellipsis) */}
+                  {/* Canonical Game Title Underneath */}
                   <span className="mt-1 text-[9.5px] font-mono-hud font-bold leading-[1.15] text-[#4A4338] dark:text-[#D6D0C4] text-center break-words">
                     {brand.shortGameTag}
                   </span>

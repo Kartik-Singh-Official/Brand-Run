@@ -377,22 +377,6 @@
   80% { transform: translateY(-2px) rotate(-1deg) scaleX(0.99) scaleY(1.01); }
 }
 
-@keyframes lidIdle {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  30% { transform: translateY(-3px) rotate(-3deg); }
-  65% { transform: translateY(0px) rotate(2deg); }
-}
-
-@keyframes eyeBlink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.15); }
-}
-
-@keyframes liquidWave {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-1.5px); }
-}
-
 .jar-wobble {
   transform-origin: bottom center;
   animation: jarWobble 2.8s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
@@ -401,26 +385,6 @@
 
 .jar-tile:active .jar-wobble {
   transform: scaleX(1.08) scaleY(0.91) translateY(3px);
-}
-
-.jar-lid-anim {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lidIdle 2.8s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
-}
-
-.jar-tile:active .jar-lid-anim {
-  transform: translateY(-6px) rotate(-6deg);
-}
-
-.jar-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: eyeBlink 4.2s ease-in-out infinite;
-}
-
-.jar-liquid {
-  animation: liquidWave 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -434,10 +398,7 @@
   .jar-lid,
   .jar-shadow,
   .ticker-track,
-  .jar-wobble,
-  .jar-lid-anim,
-  .jar-eyes,
-  .jar-liquid {
+  .jar-wobble {
     animation: none !important;
   }
 }
