@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { ArchetypeSlug } from '@/lib/caricatureSvg';
 import type { BrandDefinition, BrandGate } from '@/data/iconicBrands';
 import { getSupabaseServerClient } from '@/lib/supabase';
+import { getGeminiApiKeys, requestGeminiJson } from '@/lib/geminiClient';
 
 interface GenerateBrandRequest {
   brandName?: string;
@@ -211,14 +212,9 @@ async function generateWithGemini(
   mascotBody: ArchetypeSlug,
   siteContext = ''
 ): Promise<GeminiBrandPayload | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey.includes('your_gemini')) return null;
+  if (getGeminiApiKeys().length === 0) return null;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6500);
-
-  try {
-    const prompt = `You are a sharp D2C & cultural brand strategist AND playable-ad architect at Jammie.ai reviewing "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
+  const prompt = `You are a sharp D2C & cultural brand strategist AND playable-ad architect at Jammie.ai reviewing "${brandName}" (mascot: ${mascotBody}, pitch: "${pitch}"${siteContext ? `, live site meta: "${siteContext}"` : ''}).
 
 TASK:
 1. Define ${brandName}'s sharp brand identity (forWho, voice, enemy, coldRead).
@@ -264,39 +260,16 @@ Return STRICT JSON matching this exact shape:
   ]
 }`;
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.7,
-          },
-        }),
-      }
-    );
+  const parsed = await requestGeminiJson<GeminiBrandPayload>({
+    prompt,
+    temperature: 0.7,
+    timeoutMs: 7500,
+  });
 
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
-
-    const parsed = JSON.parse(rawText) as GeminiBrandPayload;
-    if (!parsed || !Array.isArray(parsed.gates) || parsed.gates.length !== 4) {
-      return null;
-    }
-    return parsed;
-  } catch {
+  if (!parsed || !Array.isArray(parsed.gates) || parsed.gates.length !== 4) {
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
+  return parsed;
 }
 
 export async function POST(request: Request) {

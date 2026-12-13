@@ -7,6 +7,7 @@ import {
   type MinimalistOptionKey,
 } from '@/data/games/minimalistIndexData';
 import type { MinimalistPersonalization } from '@/lib/games/minimalistScoring';
+import { getGeminiApiKeys, requestGeminiJson } from '@/lib/geminiClient';
 
 interface PersonalizeRequest {
   answers?: Record<string, MinimalistOptionKey>;
@@ -52,8 +53,7 @@ export async function POST(request: Request) {
     body.secondaryId && MINIMALIST_ARCHETYPES[body.secondaryId] ? body.secondaryId : 'eunoia';
   const fallback = buildFallback(dominantId, secondaryId);
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey.includes('your_gemini')) {
+  if (getGeminiApiKeys().length === 0) {
     return NextResponse.json({ personalization: fallback }, { status: 200 });
   }
 
@@ -95,65 +95,34 @@ Return STRICT JSON matching:
   "shareTagline": "..."
 }`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3800);
+  const parsed = await requestGeminiJson<Partial<GeminiPersonalizeJson>>({
+    prompt,
+    temperature: 0.72,
+    timeoutMs: 4200,
+  });
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.72,
-          },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      return NextResponse.json({ personalization: fallback }, { status: 200 });
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) {
-      return NextResponse.json({ personalization: fallback }, { status: 200 });
-    }
-
-    const parsed = JSON.parse(raw) as Partial<GeminiPersonalizeJson>;
-    if (
-      typeof parsed.explanation !== 'string' ||
-      typeof parsed.oneLineStatement !== 'string' ||
-      typeof parsed.shareTagline !== 'string' ||
-      !Array.isArray(parsed.signatureQualities) ||
-      parsed.signatureQualities.length < 3
-    ) {
-      return NextResponse.json({ personalization: fallback }, { status: 200 });
-    }
-
-    const clean: MinimalistPersonalization = {
-      explanation: parsed.explanation.trim().slice(0, 260),
-      oneLineStatement: parsed.oneLineStatement.trim().slice(0, 140),
-      signatureQualities: [
-        String(parsed.signatureQualities[0]).trim(),
-        String(parsed.signatureQualities[1]).trim(),
-        String(parsed.signatureQualities[2]).trim(),
-      ],
-      shareTagline: parsed.shareTagline.trim().slice(0, 90),
-      source: 'gemini',
-    };
-
-    return NextResponse.json({ personalization: clean }, { status: 200 });
-  } catch {
+  if (
+    !parsed ||
+    typeof parsed.explanation !== 'string' ||
+    typeof parsed.oneLineStatement !== 'string' ||
+    typeof parsed.shareTagline !== 'string' ||
+    !Array.isArray(parsed.signatureQualities) ||
+    parsed.signatureQualities.length < 3
+  ) {
     return NextResponse.json({ personalization: fallback }, { status: 200 });
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const clean: MinimalistPersonalization = {
+    explanation: parsed.explanation.trim().slice(0, 260),
+    oneLineStatement: parsed.oneLineStatement.trim().slice(0, 140),
+    signatureQualities: [
+      String(parsed.signatureQualities[0]).trim(),
+      String(parsed.signatureQualities[1]).trim(),
+      String(parsed.signatureQualities[2]).trim(),
+    ],
+    shareTagline: parsed.shareTagline.trim().slice(0, 90),
+    source: 'gemini',
+  };
+
+  return NextResponse.json({ personalization: clean }, { status: 200 });
 }
