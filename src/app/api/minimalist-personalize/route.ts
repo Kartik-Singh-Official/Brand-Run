@@ -98,29 +98,31 @@ Return STRICT JSON matching:
   const parsed = await requestGeminiJson<Partial<GeminiPersonalizeJson>>({
     prompt,
     temperature: 0.72,
-    timeoutMs: 4200,
+    timeoutMs: 5200,
+    validate: (p) =>
+      Boolean(
+        p &&
+          typeof p.explanation === 'string' &&
+          typeof p.oneLineStatement === 'string' &&
+          typeof p.shareTagline === 'string' &&
+          Array.isArray(p.signatureQualities) &&
+          p.signatureQualities.length >= 3
+      ),
   });
 
-  if (
-    !parsed ||
-    typeof parsed.explanation !== 'string' ||
-    typeof parsed.oneLineStatement !== 'string' ||
-    typeof parsed.shareTagline !== 'string' ||
-    !Array.isArray(parsed.signatureQualities) ||
-    parsed.signatureQualities.length < 3
-  ) {
+  if (!parsed) {
     return NextResponse.json({ personalization: fallback }, { status: 200 });
   }
 
   const clean: MinimalistPersonalization = {
-    explanation: parsed.explanation.trim().slice(0, 260),
-    oneLineStatement: parsed.oneLineStatement.trim().slice(0, 140),
+    explanation: parsed.explanation!.trim().slice(0, 260),
+    oneLineStatement: parsed.oneLineStatement!.trim().slice(0, 140),
     signatureQualities: [
-      String(parsed.signatureQualities[0]).trim(),
-      String(parsed.signatureQualities[1]).trim(),
-      String(parsed.signatureQualities[2]).trim(),
+      String(parsed.signatureQualities![0]).trim(),
+      String(parsed.signatureQualities![1]).trim(),
+      String(parsed.signatureQualities![2]).trim(),
     ],
-    shareTagline: parsed.shareTagline.trim().slice(0, 90),
+    shareTagline: parsed.shareTagline!.trim().slice(0, 90),
     source: 'gemini',
   };
 

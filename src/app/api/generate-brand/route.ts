@@ -263,12 +263,10 @@ Return STRICT JSON matching this exact shape:
   const parsed = await requestGeminiJson<GeminiBrandPayload>({
     prompt,
     temperature: 0.7,
-    timeoutMs: 7500,
+    timeoutMs: 8000,
+    validate: (p) => Boolean(p && Array.isArray(p.gates) && p.gates.length === 4),
   });
 
-  if (!parsed || !Array.isArray(parsed.gates) || parsed.gates.length !== 4) {
-    return null;
-  }
   return parsed;
 }
 
